@@ -8,6 +8,15 @@ import { NAV_GROUPS, PORTAL_LINK } from '@/data/navigation.js';
 import MegaArt from '@/components/MegaArt.jsx';
 
 const EASE = [0.22, 1, 0.36, 1];
+
+/** A tiny four-point sparkle that glints beside the logo during the holidays. */
+function BrandSparkle() {
+  return (
+    <svg className="site-brand__sparkle" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2 13.6 10.4 22 12 13.6 13.6 12 22 10.4 13.6 2 12 10.4 10.4Z" fill="currentColor" />
+    </svg>
+  );
+}
 const OPEN_DELAY = 90;
 const CLOSE_DELAY = 220;
 
@@ -287,6 +296,7 @@ export default function Header() {
         <div className="site-header__inner evo-container">
           <Link to="/" className="site-brand">
             <img src="/logo-holiday.png" alt="EVOBRAND" />
+            <BrandSparkle />
             <span>Digital agency<br />since 1999</span>
           </Link>
 

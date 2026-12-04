@@ -2,15 +2,16 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
 
-/** A small holly sprig, for the copyright line during the holidays. */
+/** A small Christmas tree, for the copyright line during the holidays. */
 function HollySprig() {
   return (
     <svg className="site-footer__sprig" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 14c-2.5-4-6.5-5-9-3 1 3 4.5 5 9 3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M12 14c2.5-4 6.5-5 9-3-1 3-4.5 5-9 3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <circle cx="10.5" cy="17" r="1.4" fill="#c0392b" />
-      <circle cx="13.5" cy="17.6" r="1.4" fill="#c0392b" />
-      <circle cx="12" cy="19.2" r="1.4" fill="#c0392b" />
+      <path
+        d="M12 2.5 15 8.5 12.8 8.5 16.2 13.5 13.6 13.5 17.5 19.5 6.5 19.5 10.4 13.5 7.8 13.5 11.2 8.5 9 8.5Z"
+        fill="currentColor"
+      />
+      <rect x="10.9" y="19.5" width="2.2" height="2" fill="currentColor" />
+      <circle cx="12" cy="2.5" r="1.1" fill="#f2b33d" />
     </svg>
   );
 }
@@ -18,6 +19,22 @@ function HollySprig() {
 const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
   ? 'http://localhost:5000'
   : window.location.origin;
+
+const SNOWFLAKES = [
+  { left: '4%', size: 3, duration: 15, delay: -2 },
+  { left: '12%', size: 4, duration: 12, delay: -7 },
+  { left: '19%', size: 3, duration: 17, delay: -1 },
+  { left: '27%', size: 5, duration: 13, delay: -9 },
+  { left: '35%', size: 3, duration: 16, delay: -4 },
+  { left: '43%', size: 4, duration: 11, delay: -6 },
+  { left: '51%', size: 3, duration: 18, delay: -3 },
+  { left: '58%', size: 5, duration: 14, delay: -10 },
+  { left: '66%', size: 3, duration: 12, delay: -5 },
+  { left: '74%', size: 4, duration: 17, delay: -8 },
+  { left: '82%', size: 3, duration: 15, delay: -1 },
+  { left: '90%', size: 5, duration: 13, delay: -6 },
+  { left: '96%', size: 4, duration: 16, delay: -3 },
+];
 
 const SOCIALS = [
   ['Facebook', 'http://facebook.com/evobrandconcepts', Facebook],
@@ -71,6 +88,19 @@ export default function Footer() {
 
   return (
     <footer className="site-footer">
+      <div className="site-footer__snow" aria-hidden="true">
+        {SNOWFLAKES.map((f, i) => (
+          <span
+            key={i}
+            style={{
+              left: f.left,
+              '--flake-size': `${f.size}px`,
+              '--flake-duration': `${f.duration}s`,
+              '--flake-delay': `${f.delay}s`,
+            }}
+          />
+        ))}
+      </div>
       <div className="evo-container">
         <div className="site-footer__statement">
           <p className="evo-eyebrow">EVOBRAND Concepts</p>
