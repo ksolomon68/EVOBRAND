@@ -1347,7 +1347,15 @@ html {
 .studio-closing__action { display: grid; justify-items: start; gap: var(--space-l); padding-bottom: 0.4rem; }
 .studio-closing__action p { color: var(--evo-subtle); font-size: var(--step--1); }
 
-.site-footer { overflow: hidden; padding-block: var(--space-3xl) var(--space-m); border-top: 1px solid var(--evo-line); background: var(--evo-bg-deep); color: var(--evo-text); }
+.site-footer {
+  overflow: hidden;
+  padding-block: var(--space-3xl) var(--space-m);
+  border-top: 1px solid color-mix(in srgb, var(--paper) 14%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ink-950) 38%, transparent), color-mix(in srgb, var(--ink-950) 58%, transparent));
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: var(--evo-text);
+}
 .site-footer__statement { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-xl); padding-bottom: var(--space-2xl); border-bottom: 1px solid var(--evo-line); }
 .site-footer__statement .evo-eyebrow { grid-column: 1 / -1; }
 .site-footer__statement h2 { font-size: clamp(2.75rem, 1.2rem + 6vw, 6.75rem); line-height: 0.92; }
