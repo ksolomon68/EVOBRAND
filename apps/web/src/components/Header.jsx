@@ -187,7 +187,7 @@ export default function Header() {
         >
           <div className="site-menu__top evo-container">
             <Link to="/" className="site-brand">
-              <img src="/logo.png" alt="EVOBRAND" />
+              <img src="/logo-holiday.png" alt="EVOBRAND" />
             </Link>
             <button ref={closeButtonRef} type="button" className="site-menu__close tap-target" onClick={() => setMobileMenuOpen(false)} aria-label="Close navigation menu">
               <X size={24} aria-hidden="true" />
@@ -286,7 +286,7 @@ export default function Header() {
       >
         <div className="site-header__inner evo-container">
           <Link to="/" className="site-brand">
-            <img src="/logo.png" alt="EVOBRAND" />
+            <img src="/logo-holiday.png" alt="EVOBRAND" />
             <span>Digital agency<br />since 1999</span>
           </Link>
 

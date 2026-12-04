@@ -69,7 +69,7 @@ export default function Footer() {
 
         <div className="site-footer__grid">
           <div className="site-footer__brand">
-            <Link to="/"><img src="/logo.png" alt="EVOBRAND home" /></Link>
+            <Link to="/"><img src="/logo-holiday.png" alt="EVOBRAND home" /></Link>
             <p>Websites, applications, and practical AI workflows, designed around how your organization really works.</p>
             <div className="site-footer__socials">
               {SOCIALS.map(([label, href, Icon]) => (
