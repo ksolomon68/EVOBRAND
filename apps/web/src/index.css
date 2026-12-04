@@ -1588,9 +1588,9 @@ html {
   padding: var(--space-l);
   border-radius: var(--evo-radius);
   border: 1px solid color-mix(in srgb, var(--paper) 14%, transparent);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--ink-950) 66%, transparent), color-mix(in srgb, var(--ink-950) 28%, transparent));
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--ink-950) 38%, transparent), color-mix(in srgb, var(--ink-950) 14%, transparent));
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 .bp-hero__steps {
   display: grid;

@@ -165,10 +165,10 @@ export default function HomePage() {
         canonical="https://evobrand.net/"
       />
       <ScrollSequenceBackdrop
-        src="/brand/home-sequence-temp"
-        frames={62}
+        src="/brand/home-sequence-holiday"
+        frames={75}
         focus={0.5}
-        alt="A glowing EVOBRAND pod opens to reveal an AI assistant surrounded by holographic dashboards."
+        alt="Operation Christmas Delivery — Santa's sleigh ride across the night sky."
       />
 
       <div className="bp-thread">
@@ -178,24 +178,16 @@ export default function HomePage() {
 
       <section className="bp-hero" data-bp-tone="ink" data-bp-name="Blueprint" aria-labelledby="bp-hero-heading">
         <div className="bp-hero__copy">
-          <Eyebrow>EVOBRAND Concepts · Strategy, design & technology</Eyebrow>
+          <Eyebrow>OPERATION CHRISTMAS DELIVERY</Eyebrow>
           <h1 id="bp-hero-heading" className="evo-heading evo-heading--display">
-            <span className="block">Better systems.</span> <em>A stronger brand.</em>
+            <span className="block">Santa Delivers Presents.</span> <em>We Deliver Possibilities.</em>
           </h1>
           <p className="evo-intro">
-            Websites, custom applications, and AI workflows that make your organization easier to run and easier to choose.
+            Custom Software. Intelligent Automation. Limitless Innovation.
           </p>
-          <ol className="bp-hero__steps">
-            {STEPS.map(([n, title, body], i) => (
-              <li key={n} className={`bp-hero__step ${i === step ? 'is-active' : ''} ${i < step ? 'is-done' : ''}`}>
-                <span className="bp-hero__num">{n}</span>
-                <span>
-                  <strong>{title}</strong>
-                  <span className="bp-hero__body" aria-hidden={i !== step}>{body}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
+          <p className="evo-eyebrow" style={{ marginTop: '-0.25rem' }}>
+            Happy Holidays from EVOBRAND
+          </p>
           <div className="flex flex-wrap gap-space-s">
             <ButtonLink to="/book-consultation">Book a strategy call</ButtonLink>
             <ButtonLink to="/our-work" variant="secondary">View EVOBRAND work</ButtonLink>
