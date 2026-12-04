@@ -113,7 +113,6 @@ export default function HomePage() {
     const ctx = gsap.context(() => {
       // 1. The hero pins while the background sequence advances with scroll.
       const hero = root.querySelector('.bp-hero');
-      const orb = root.querySelector('.bp-hero__orb');
       const tl = gsap.timeline({
         defaults: { ease: 'none' },
         scrollTrigger: {
@@ -126,16 +125,6 @@ export default function HomePage() {
         },
       });
       tl.to({}, { duration: 3.6 });
-
-      // The brand sphere rests on the card, then launches toward the viewer
-      // as the steps reach "Build it in the open".
-      if (orb) {
-        tl.fromTo(orb, { scale: 0.55, z: -260, x: 0, y: 0, rotateY: -12, autoAlpha: 0.75 }, {
-          scale: 1, z: 40, x: 0, y: 0, rotateY: 6, autoAlpha: 1, duration: 1.6,
-        }, 0)
-          .to(orb, { scale: 2, z: 280, x: 150, y: 70, rotateY: 16, duration: 2 }, 1.6);
-        gsap.to(orb, { rotateZ: 360, duration: 22, repeat: -1, ease: 'none' });
-      }
 
       // 2. Keep the progress-thread chapter in sync with each section.
       root.querySelectorAll('[data-bp-tone]').forEach((section) => {
@@ -188,42 +177,29 @@ export default function HomePage() {
       </div>
 
       <section className="bp-hero" data-bp-tone="ink" data-bp-name="Blueprint" aria-labelledby="bp-hero-heading">
-        <div className="bp-hero__stage">
-          <div className="bp-hero__copy">
-            <Eyebrow>EVOBRAND Concepts · Strategy, design & technology</Eyebrow>
-            <h1 id="bp-hero-heading" className="evo-heading evo-heading--display">
-              <span className="block">Better systems.</span> <em>A stronger brand.</em>
-            </h1>
-            <p className="evo-intro">
-              Websites, custom applications, and AI workflows that make your organization easier to run and easier to choose.
-            </p>
-            <ol className="bp-hero__steps">
-              {STEPS.map(([n, title, body], i) => (
-                <li key={n} className={`bp-hero__step ${i === step ? 'is-active' : ''} ${i < step ? 'is-done' : ''}`}>
-                  <span className="bp-hero__num">{n}</span>
-                  <span>
-                    <strong>{title}</strong>
-                    <span className="bp-hero__body" aria-hidden={i !== step}>{body}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <div className="flex flex-wrap gap-space-s">
-              <ButtonLink to="/book-consultation">Book a strategy call</ButtonLink>
-              <ButtonLink to="/our-work" variant="secondary">View EVOBRAND work</ButtonLink>
-            </div>
+        <div className="bp-hero__copy">
+          <Eyebrow>EVOBRAND Concepts · Strategy, design & technology</Eyebrow>
+          <h1 id="bp-hero-heading" className="evo-heading evo-heading--display">
+            <span className="block">Better systems.</span> <em>A stronger brand.</em>
+          </h1>
+          <p className="evo-intro">
+            Websites, custom applications, and AI workflows that make your organization easier to run and easier to choose.
+          </p>
+          <ol className="bp-hero__steps">
+            {STEPS.map(([n, title, body], i) => (
+              <li key={n} className={`bp-hero__step ${i === step ? 'is-active' : ''} ${i < step ? 'is-done' : ''}`}>
+                <span className="bp-hero__num">{n}</span>
+                <span>
+                  <strong>{title}</strong>
+                  <span className="bp-hero__body" aria-hidden={i !== step}>{body}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className="flex flex-wrap gap-space-s">
+            <ButtonLink to="/book-consultation">Book a strategy call</ButtonLink>
+            <ButtonLink to="/our-work" variant="secondary">View EVOBRAND work</ButtonLink>
           </div>
-          {status !== 'off' && (
-            <img
-              className="bp-hero__orb"
-              src="/brand/evo-sphere-512.webp"
-              width="512"
-              height="512"
-              alt=""
-              aria-hidden="true"
-              decoding="async"
-            />
-          )}
         </div>
         {status !== 'off' && <p className="bp-hero__cue">Scroll</p>}
       </section>
