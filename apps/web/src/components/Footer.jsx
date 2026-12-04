@@ -20,22 +20,6 @@ const API_BASE = window.location.hostname === 'localhost' || window.location.hos
   ? 'http://localhost:5000'
   : window.location.origin;
 
-const SNOWFLAKES = [
-  { left: '4%', size: 3, duration: 15, delay: -2 },
-  { left: '12%', size: 4, duration: 12, delay: -7 },
-  { left: '19%', size: 3, duration: 17, delay: -1 },
-  { left: '27%', size: 5, duration: 13, delay: -9 },
-  { left: '35%', size: 3, duration: 16, delay: -4 },
-  { left: '43%', size: 4, duration: 11, delay: -6 },
-  { left: '51%', size: 3, duration: 18, delay: -3 },
-  { left: '58%', size: 5, duration: 14, delay: -10 },
-  { left: '66%', size: 3, duration: 12, delay: -5 },
-  { left: '74%', size: 4, duration: 17, delay: -8 },
-  { left: '82%', size: 3, duration: 15, delay: -1 },
-  { left: '90%', size: 5, duration: 13, delay: -6 },
-  { left: '96%', size: 4, duration: 16, delay: -3 },
-];
-
 const SOCIALS = [
   ['Facebook', 'http://facebook.com/evobrandconcepts', Facebook],
   ['LinkedIn', 'https://www.linkedin.com/company/evobrand-concepts/', Linkedin],
@@ -88,19 +72,6 @@ export default function Footer() {
 
   return (
     <footer className="site-footer">
-      <div className="site-footer__snow" aria-hidden="true">
-        {SNOWFLAKES.map((f, i) => (
-          <span
-            key={i}
-            style={{
-              left: f.left,
-              '--flake-size': `${f.size}px`,
-              '--flake-duration': `${f.duration}s`,
-              '--flake-delay': `${f.delay}s`,
-            }}
-          />
-        ))}
-      </div>
       <div className="evo-container">
         <div className="site-footer__statement">
           <p className="evo-eyebrow">EVOBRAND Concepts</p>
