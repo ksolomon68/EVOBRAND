@@ -89,6 +89,36 @@ export function useHeadlineReveal(rootRef, enabled = true) {
 }
 
 /**
+ * Capability rows: each row launches toward the viewer as it scrolls into
+ * view — tilted back, pulled into the screen and slightly small, then
+ * flattening to full scale and depth as it settles into place.
+ */
+export function useCapabilityReveal(rootRef, enabled = true) {
+  const motion = useMotion();
+  const loadedAtFirstRender = useRef(getLoadedMotion() !== null).current;
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!enabled || !motion || !root) return undefined;
+    const { gsap } = motion;
+    if (inViewport(root) && !loadedAtFirstRender) return undefined;
+
+    const rows = gsap.utils.toArray(root.querySelectorAll('.studio-capability'));
+    const triggers = rows.map((row) => gsap.fromTo(row, {
+      autoAlpha: 0, y: 44, z: -240, rotateX: 18, scale: 0.94,
+    }, {
+      autoAlpha: 1, y: 0, z: 0, rotateX: 0, scale: 1, duration: 1, ease: EASE,
+      scrollTrigger: { trigger: row, start: 'top 85%', once: true },
+    }).scrollTrigger);
+
+    return () => {
+      triggers.forEach((t) => t?.kill());
+      gsap.set(rows, { clearProps: 'all' });
+    };
+  }, [motion, enabled, rootRef]);
+}
+
+/**
  * Credential ledger: rules draw left to right, values rise into place, and
  * items marked `count` tick up to their number. Widths are reserved up front,
  * so nothing shifts while counting.

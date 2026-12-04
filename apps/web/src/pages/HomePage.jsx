@@ -5,6 +5,7 @@ import SEO from '@/components/SEO.jsx';
 import FlipReel from '@/components/blueprint/FlipReel.jsx';
 import ScrollSequenceBackdrop from '@/components/cinematic/ScrollSequenceBackdrop.jsx';
 import { useMotionState } from '@/lib/motion.js';
+import { useCapabilityReveal } from '@/components/system/motionHooks.js';
 import { ButtonLink, Eyebrow, ProofLedger, Section, SectionHeading } from '@/components/system/Section.jsx';
 
 // Homepage: a cinematic sequence advances with the page while the hero pins
@@ -98,8 +99,11 @@ const PROCESS = [
 export default function HomePage() {
   const { engine, status } = useMotionState();
   const rootRef = useRef(null);
+  const capabilityListRef = useRef(null);
   const [step, setStep] = useState(status === 'off' ? 2 : 0);
   const [chapter, setChapter] = useState('Blueprint');
+
+  useCapabilityReveal(capabilityListRef, status !== 'off');
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -241,7 +245,7 @@ export default function HomePage() {
             </ButtonLink>
           </div>
 
-          <div className="studio-capability-list">
+          <div className="studio-capability-list" ref={capabilityListRef}>
             {CAPABILITIES.map((item) => (
               <Link className="studio-capability" to={`/services#${item.anchor}`} key={item.index}>
                 <span className="studio-capability__index" aria-hidden="true">{item.index}</span>

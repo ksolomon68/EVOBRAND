@@ -1288,7 +1288,7 @@ html {
   align-items: end;
   gap: var(--space-xl);
 }
-.studio-capability-list { margin-top: var(--space-2xl); border-top: 1px solid var(--evo-line); }
+.studio-capability-list { margin-top: var(--space-2xl); border-top: 1px solid var(--evo-line); perspective: 1600px; }
 .studio-capability {
   position: relative;
   display: grid;
