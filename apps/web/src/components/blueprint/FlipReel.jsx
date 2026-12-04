@@ -118,13 +118,18 @@ export default function FlipReel({ label, lead, emphasis, intro, projects }) {
           },
         });
 
-        // Cards rise and settle as they reach the middle of the stage.
+        // Cards launch toward the viewer as they reach the middle of the stage:
+        // tilted back and small as they enter from the right, flattening to full
+        // size and depth as they near the center.
         cards.forEach((card) => {
-          gsap.fromTo(card, { y: 60, rotate: 2 }, {
+          gsap.fromTo(card, { y: 60, z: -340, rotateX: 26, scale: 0.84, autoAlpha: 0.5 }, {
             y: 0,
-            rotate: 0,
+            z: 0,
+            rotateX: 0,
+            scale: 1,
+            autoAlpha: 1,
             ease: 'none',
-            scrollTrigger: { trigger: card, containerAnimation: slide, start: 'left right', end: 'left 80%', scrub: true },
+            scrollTrigger: { trigger: card, containerAnimation: slide, start: 'left right', end: 'left 72%', scrub: true },
           });
         });
 

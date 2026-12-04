@@ -1814,6 +1814,7 @@ html {
     max-width: none;
     margin-inline: 0;
     padding-inline: max(var(--gutter), calc((100vw - 1240px) / 2)) 12vw;
+    perspective: 1800px;
   }
   .flip-reel:not(.flip-reel--static) .flip-card {
     width: clamp(20rem, 27vw, 26rem);
