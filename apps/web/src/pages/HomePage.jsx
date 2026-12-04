@@ -161,8 +161,8 @@ export default function HomePage() {
         canonical="https://evobrand.net/"
       />
       <ScrollSequenceBackdrop
-        src="/brand/home-sequence-hd"
-        frames={152}
+        src="/brand/home-sequence-temp"
+        frames={62}
         focus={0.5}
         alt="A glowing EVOBRAND pod opens to reveal an AI assistant surrounded by holographic dashboards."
       />
