@@ -2,6 +2,19 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
 
+/** A small holly sprig, for the copyright line during the holidays. */
+function HollySprig() {
+  return (
+    <svg className="site-footer__sprig" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 14c-2.5-4-6.5-5-9-3 1 3 4.5 5 9 3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M12 14c2.5-4 6.5-5 9-3-1 3-4.5 5-9 3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      <circle cx="10.5" cy="17" r="1.4" fill="#c0392b" />
+      <circle cx="13.5" cy="17.6" r="1.4" fill="#c0392b" />
+      <circle cx="12" cy="19.2" r="1.4" fill="#c0392b" />
+    </svg>
+  );
+}
+
 const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
   ? 'http://localhost:5000'
   : window.location.origin;
@@ -120,7 +133,7 @@ export default function Footer() {
         </div>
 
         <div className="site-footer__bottom">
-          <span>© {new Date().getFullYear()} EVOBRAND Concepts</span>
+          <span className="site-footer__copyright"><HollySprig /> © {new Date().getFullYear()} EVOBRAND Concepts</span>
           <span>SBE · WBE · MBE certified</span>
           <Link to="/accessibility-statement">Accessibility</Link>
         </div>
