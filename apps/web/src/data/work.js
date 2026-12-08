@@ -35,13 +35,13 @@ export const FLAGSHIP = [
   {
     id: 300,
     title: 'EVOCORE',
-    subtitle: 'Dual-Screen Simulator',
+    subtitle: 'Field + Office OS',
     category: 'SaaS Platform',
     industry: 'SaaS / Operations',
-    image: '/projects/evocore.jpeg',
-    highlights: ['Interactive Prototype', 'Mobile Crew App', 'Admin Portal', 'Real-Time Sync'],
-    description: 'Interactive simulator showing how the Mobile Crew App and Admin Portal sync in real-time.',
-    link: 'https://evobrandconcepts.com/evocore/'
+    image: '/projects/optimized/evocore-1024.webp',
+    highlights: ['Dispatch', 'Client Approvals', 'Real-Time Job Costing', 'Verified Crew Hours'],
+    description: 'Custom field operations software that unifies dispatch, client approvals, real-time job costing, and verified crew hours into one shared operating record.',
+    link: 'https://evobrand.net/evocore/'
   },
   {
     id: 311,
