@@ -63,7 +63,7 @@ const HISTORY = [
     meta: 'Today',
     title: 'Animation, systems, and AI',
     body: 'Keisha’s longtime passion for animation now shapes how she brings digital ideas to life. Today, she enjoys implementing AI throughout her workflows while continuing to lead EVOBRAND’s strategy, design, development, and platform work.',
-    link: 'https://evobrandacademy.com',
+    link: 'https://evobrandai.com/',
     linkLabel: 'Explore the AI literacy course',
   },
 ];

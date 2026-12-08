@@ -142,9 +142,9 @@ export default function OurWorkPage() {
   return (
     <>
       <SEO
-        title="Our Work: Platforms, Websites, Academy and Case Studies"
-        description="Selected EVOBRAND work for government agencies, nonprofits, and businesses: government contracting platforms, membership systems, live dashboard demos, websites, and EVOBRAND Academy's AI Executive Sandbox."
-        keywords="EVOBRAND portfolio, AI Executive Sandbox, EVOBRAND Academy, web development portfolio, Ellis County web design, SaaS development, government contracting platform"
+        title="Our Work: Platforms, Websites, EVOBRAND AI and Case Studies"
+        description="Selected EVOBRAND work for government agencies, nonprofits, and businesses: government contracting platforms, membership systems, live dashboard demos, websites, and the EVOBRAND AI executive cohort."
+        keywords="EVOBRAND portfolio, EVOBRAND AI, applied AI for leadership, web development portfolio, Ellis County web design, SaaS development, government contracting platform"
         canonical="https://evobrand.net/our-work"
       />
 
@@ -163,10 +163,10 @@ export default function OurWorkPage() {
             { label: 'Flagship', value: `${FLAGSHIP.length} platforms we built and run` },
             { label: 'Live demos', value: `${DASHBOARD_DEMOS.length} portals you can click through` },
             { label: 'Launches', value: `${RECENT_LAUNCHES.length} recent websites` },
-            { label: 'Academy', value: 'The AI Executive Sandbox' },
+            { label: 'AI cohort', value: 'EVOBRAND AI' },
           ]}
           jumps={[
-            { href: '#academy', label: 'EVOBRAND Academy' },
+            { href: '#academy', label: 'EVOBRAND AI' },
             { href: '#flagship', label: 'Flagship platforms' },
             { href: '#dashboard-demos', label: 'Live demos' },
             { href: '#recent-launches', label: 'Recent launches' },

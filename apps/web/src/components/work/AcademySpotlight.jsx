@@ -75,23 +75,24 @@ export default function AcademySpotlight() {
         <div className="academy__copy">
           <p className="academy__eyebrow">
             <img src="/brand/evo-sphere-256.webp" alt="" width="28" height="28" />
-            EVOBRAND Academy · Featured
+            EVOBRAND AI · Featured
           </p>
           <h2 id="academy-heading" className="academy__title">
             Applied AI for leadership. <em>Built, not watched.</em>
           </h2>
           <p className="academy__intro">
-            {ACADEMY.name} is an eight-month cohort where leaders don’t watch demos. They build.
+            {ACADEMY.name} is an eight-session cohort, offered weekly or monthly, where leaders
+            don’t watch demos. They build.
             Every 90-minute, in-person session ends with a working asset you can deploy the next
             morning, with remote 1:1 coaching between sessions. Led by Keisha Solomon.
           </p>
           <ProofLedger className="academy__stats" items={ACADEMY.stats} />
           <div className="academy__actions">
             <a className="academy__btn academy__btn--primary" href={ACADEMY.url} target="_blank" rel="noopener noreferrer">
-              Visit EVOBRAND Academy <ArrowUpRight size={16} aria-hidden="true" />
+              Visit EVOBRAND AI <ArrowUpRight size={16} aria-hidden="true" />
               <span className="sr-only"> (opens in new tab)</span>
             </a>
-            <a className="academy__btn" href={`${ACADEMY.url}/#syllabus`} target="_blank" rel="noopener noreferrer">
+            <a className="academy__btn" href={`${ACADEMY.url}#syllabus`} target="_blank" rel="noopener noreferrer">
               See the full syllabus<span className="sr-only"> (opens in new tab)</span>
             </a>
           </div>
@@ -104,7 +105,7 @@ export default function AcademySpotlight() {
           onFocus={() => setPaused(true)}
         >
           <p className="academy__label">Eight sessions · seven working assets</p>
-          <div className="academy__tabs" role="tablist" aria-label="Academy sessions" onKeyDown={onKey}>
+          <div className="academy__tabs" role="tablist" aria-label="EVOBRAND AI sessions" onKeyDown={onKey}>
             {ACADEMY.sessions.map((s, i) => (
               <button
                 key={s.title}
@@ -134,7 +135,7 @@ export default function AcademySpotlight() {
                 exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10 }}
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               >
-                <p className="academy__meta">Session {active + 1} · Month {active + 1} · {session.focus}</p>
+                <p className="academy__meta">Session {active + 1} · {session.focus}</p>
                 <h3 className="academy__session">{session.title}</h3>
                 <p className="academy__deliverable">
                   <span>{active === ACADEMY.sessions.length - 1 ? 'Outcome' : 'Deliverable'}</span>

@@ -337,22 +337,22 @@ export const TESTIMONIALS = [
   }
 ];
 
-// EVOBRAND Academy: The AI Executive Sandbox. Facts from evobrandacademy.com.
+// EVOBRAND AI: Applied AI for Leadership & Business Innovation. Facts from evobrandai.com.
 export const ACADEMY = {
-  url: 'https://evobrandacademy.com',
-  name: 'The AI Executive Sandbox',
+  url: 'https://evobrandai.com/',
+  name: 'EVOBRAND AI',
   stats: [
-    { value: 8, label: 'Monthly sessions', count: true },
+    { value: 8, label: 'Cohort sessions', count: true },
     { value: 90, label: 'Minutes per session', count: true },
     { value: 7, label: 'Working assets built', count: true },
     { value: '0', label: 'Coding required' },
   ],
   runOfShow: [
-    { minutes: 10, title: 'Welcome & Readiness Baseline', tone: 'navy' },
+    { minutes: 10, title: 'The Brag Board', tone: 'navy' },
     { minutes: 25, title: 'Interactive Concept & Executive Framework', tone: 'cyan' },
     { minutes: 35, title: 'The Build Lab', tone: 'gold' },
     { minutes: 15, title: 'Peer Review & Stress Testing', tone: 'cyan' },
-    { minutes: 5, title: 'Next Month Challenge & Adjourn', tone: 'navy' },
+    { minutes: 5, title: 'Next Session Challenge & Adjourn', tone: 'navy' },
   ],
   sessions: [
     { focus: 'Mindset & Governance', title: 'Executive AI Mindset & Strategic Landscape', deliverable: 'AI Readiness Audit' },
