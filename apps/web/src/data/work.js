@@ -194,7 +194,7 @@ export const DASHBOARD_DEMOS = [
 export const RECENT_LAUNCHES = [
   {
     id: 20,
-    title: 'RBCA Community Development Corporation',
+    title: 'RBCA CDC',
     category: 'Web Development',
     industry: 'Non-profit',
     image: '/projects/rbcacdc.png',
@@ -211,6 +211,26 @@ export const RECENT_LAUNCHES = [
     highlights: ['Civic Engagement', 'Ellis County', 'Public Platform'],
     description: 'The comprehensive civic engagement platform connecting Ellis County residents with democracy.',
     link: 'https://pivotalvoice.org/'
+  },
+  {
+    id: 108,
+    title: 'Helen Giddings — When There Was No Chair',
+    category: 'Web Development',
+    industry: 'Entertainment',
+    image: '/projects/optimized/helen-giddings-1024.webp',
+    highlights: ['Author & Memoir', 'Book Launch', 'Direct Orders'],
+    description: 'She walked into rooms that weren’t built for her. Official book launch platform for Helen Giddings’s memoir on the courage to show up and build her own seat at the table.',
+    link: 'https://helengiddings.com/'
+  },
+  {
+    id: 109,
+    title: 'Multiplex Specialty Concessions',
+    category: 'Web Development',
+    industry: 'Hospitality',
+    image: '/projects/optimized/multiplex-1024.webp',
+    highlights: ['Airport Concessions', 'DFW & DAL', 'Est. 1989'],
+    description: 'Hospitality, at the gate. A premier specialty concessions operator serving travelers across major airport terminals since 1989 with proven commercial execution.',
+    link: 'https://multiplexinc.net/'
   },
   {
     id: 107,
