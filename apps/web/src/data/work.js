@@ -16,7 +16,7 @@ export const FLAGSHIP = [
     title: 'EVOGOVCON',
     category: 'SaaS Platform',
     industry: 'Government',
-    image: '/projects/optimized/evogovcon-1024.webp',
+    image: '/projects/optimized/evogovcon-1024.webp?v=2',
     highlights: ['NAICS Matching', 'Free for Labor & Business', 'Prime Diversity Pipelines'],
     description: 'Federal and state contracting infrastructure that maps skilled trade labor to NAICS codes, certifies small business readiness, and delivers audit-ready diversity pipelines for prime contractors.',
     link: 'https://evogovcon.com/'
@@ -49,7 +49,7 @@ export const FLAGSHIP = [
     subtitle: 'Field + Office OS',
     category: 'SaaS Platform',
     industry: 'SaaS / Operations',
-    image: '/projects/optimized/evocore-1024.webp',
+    image: '/projects/optimized/evocore-1024.webp?v=2',
     highlights: ['Dispatch', 'Client Approvals', 'Real-Time Job Costing', 'Verified Crew Hours'],
     description: 'Custom field operations software that unifies dispatch, client approvals, real-time job costing, and verified crew hours into one shared operating record.',
     link: 'https://evobrand.net/evocore/'
@@ -193,6 +193,26 @@ export const DASHBOARD_DEMOS = [
 
 export const RECENT_LAUNCHES = [
   {
+    id: 20,
+    title: 'RBCA Community Development Corporation',
+    category: 'Web Development',
+    industry: 'Non-profit',
+    image: '/projects/rbcacdc.png',
+    highlights: ['Workforce Development', 'Second Chance', 'Career Placement'],
+    description: 'Building Careers. Rebuilding Lives. Strengthening Communities. A 5-week Second Chance Workforce Development Program equipping returning citizens with industry certifications, hands-on training, and real career placement support.',
+    link: 'https://rbcacdc.org'
+  },
+  {
+    id: 12,
+    title: 'Pivotal Voice',
+    category: 'Web Development',
+    industry: 'Government',
+    image: '/projects/pivotal-voice.jpg',
+    highlights: ['Civic Engagement', 'Ellis County', 'Public Platform'],
+    description: 'The comprehensive civic engagement platform connecting Ellis County residents with democracy.',
+    link: 'https://pivotalvoice.org/'
+  },
+  {
     id: 107,
     title: "The Texas Theater",
     category: 'Web Development',
@@ -211,16 +231,6 @@ export const RECENT_LAUNCHES = [
     highlights: ['Bespoke Suits', 'Custom Haberdasher', 'Monroe LA'],
     description: "We don't make suits. We build character. Hand-cut, hand-stitched garments built from a pattern that exists nowhere else but on you.",
     link: 'https://christopherspinpoint.com/'
-  },
-  {
-    id: 20,
-    title: 'RBCA Community Development Corporation',
-    category: 'Web Development',
-    industry: 'Non-profit',
-    image: '/projects/rbcacdc.png',
-    highlights: ['Workforce Development', 'Second Chance', 'Career Placement'],
-    description: 'Building Careers. Rebuilding Lives. Strengthening Communities. A 5-week Second Chance Workforce Development Program equipping returning citizens with industry certifications, hands-on training, and real career placement support.',
-    link: 'https://rbcacdc.org'
   },
   {
     id: 105,
@@ -261,16 +271,6 @@ export const RECENT_LAUNCHES = [
     highlights: ['Health Advocacy', 'Community Outreach', 'Online Donations'],
     description: 'Northeast Louisiana Sickle Cell Anemia Foundation - Making a Difference Today.',
     link: 'https://nelascaf.org/'
-  },
-  {
-    id: 12,
-    title: 'Pivotal Voice',
-    category: 'Web Development',
-    industry: 'Government',
-    image: '/projects/pivotal-voice.jpg',
-    highlights: ['Civic Engagement', 'Ellis County', 'Public Platform'],
-    description: 'The comprehensive civic engagement platform connecting Ellis County residents with democracy.',
-    link: 'https://pivotalvoice.org/'
   },
   {
     id: 9,

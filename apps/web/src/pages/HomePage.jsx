@@ -20,7 +20,7 @@ const PROJECTS = [
     type: 'Government contracting',
     description: 'Contracting infrastructure that connects skilled trade workers, small businesses, and prime contractors, matched by NAICS code.',
     url: 'https://evogovcon.com/',
-    image: `${IMG}/evogovcon-1024.webp`,
+    image: `${IMG}/evogovcon-1024.webp?v=2`,
     width: 1024,
     height: 546,
     alt: 'EVOGOVCON home page with a NAICS match engine scoring janitorial, landscaping, and HVAC contractors',
@@ -42,9 +42,9 @@ const PROJECTS = [
     type: 'Field and office operations',
     description: 'Dispatch, client approvals, real-time job costing, and verified crew hours in one shared operating record for field and office.',
     url: 'https://evobrand.net/evocore/',
-    image: `${IMG}/evocore-1024.webp`,
+    image: `${IMG}/evocore-1024.webp?v=2`,
     width: 1024,
-    height: 550,
+    height: 549,
     alt: 'EVOCORE home page with the headline Know the job, know what’s next, a walkthrough video, and a live system stream',
   },
   {
@@ -57,6 +57,17 @@ const PROJECTS = [
     width: 1024,
     height: 548,
     alt: 'ChamberCore platform home page',
+  },
+  {
+    title: 'Pivotal Voice',
+    series: 'Civic series',
+    type: 'Civic engagement',
+    description: 'A public platform connecting Ellis County residents with the local information that matters.',
+    url: 'https://pivotalvoice.org/',
+    image: `${IMG}/pivotal-voice-960.webp`,
+    width: 960,
+    height: 457,
+    alt: 'Pivotal Voice civic platform home page',
   },
 ];
 
