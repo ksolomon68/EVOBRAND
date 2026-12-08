@@ -13,14 +13,14 @@ const IMG = '/projects/optimized';
 
 const PROJECTS = [
   {
-    title: 'EVOGovCon',
+    title: 'EVOGOVCON',
     type: 'Government contracting',
     description: 'Contracting infrastructure that connects skilled trade workers, small businesses, and prime contractors, matched by NAICS code.',
     url: 'https://evogovcon.com/',
     image: `${IMG}/evogovcon-1024.webp`,
     width: 1024,
     height: 551,
-    alt: 'EVOGovCon platform home page',
+    alt: 'EVOGOVCON platform home page',
   },
   {
     title: 'ChamberCore',

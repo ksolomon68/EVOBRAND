@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { prefersReducedMotion } from '@/lib/motion.js';
 
-const SPHERE = '/brand/evo-sphere-256.webp';
+const SPHERE = '/favicon.png';
 
 /**
  * Page change: the EVOBRAND sphere turns into view on an ink panel, then the
@@ -35,7 +35,7 @@ export default function RouteCurtain() {
     <div key={run} className="route-curtain" aria-hidden="true" onAnimationEnd={(e) => e.target === e.currentTarget && setRun(null)}>
       <span className="route-curtain__mark">
         <span className="route-curtain__ring" />
-        <img src={SPHERE} srcSet={`${SPHERE} 256w, /brand/evo-sphere-512.webp 512w`} sizes="112px" width="256" height="256" alt="" />
+        <img src={SPHERE} width="256" height="256" alt="" />
       </span>
       <span className="route-curtain__edge" />
     </div>

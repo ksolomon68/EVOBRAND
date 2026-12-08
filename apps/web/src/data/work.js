@@ -13,7 +13,7 @@ export const FLAGSHIP = [
   },
   {
     id: 103,
-    title: 'EVOGovCon',
+    title: 'EVOGOVCON',
     category: 'SaaS Platform',
     industry: 'Government',
     image: '/projects/optimized/evogovcon-1024.webp',

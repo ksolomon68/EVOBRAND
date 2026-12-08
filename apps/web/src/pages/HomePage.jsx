@@ -15,7 +15,7 @@ const IMG = '/projects/optimized';
 
 const PROJECTS = [
   {
-    title: 'EVOGovCon',
+    title: 'EVOGOVCON',
     series: 'Platform series',
     type: 'Government contracting',
     description: 'Contracting infrastructure that connects skilled trade workers, small businesses, and prime contractors, matched by NAICS code.',
@@ -23,7 +23,7 @@ const PROJECTS = [
     image: `${IMG}/evogovcon-1024.webp`,
     width: 1024,
     height: 546,
-    alt: 'EVOGovCon home page with a NAICS match engine scoring janitorial, landscaping, and HVAC contractors',
+    alt: 'EVOGOVCON home page with a NAICS match engine scoring janitorial, landscaping, and HVAC contractors',
   },
   {
     title: 'EVOALLIANCE',
@@ -37,17 +37,6 @@ const PROJECTS = [
     alt: 'EVOALLIANCE home page with the headline Where connections become opportunities and an ecosystem map linking relationships, opportunities, intelligence, and transformation',
   },
   {
-    title: 'ChamberCore',
-    series: 'Operations series',
-    type: 'Membership and operations',
-    description: 'One place for membership, dues, events, governance, and the day-to-day work of a chamber.',
-    url: 'https://chambercore.net',
-    image: `${IMG}/chambercore-1024.webp`,
-    width: 1024,
-    height: 548,
-    alt: 'ChamberCore platform home page',
-  },
-  {
     title: 'EVOCORE',
     series: 'Operations series',
     type: 'Field and office operations',
@@ -59,15 +48,15 @@ const PROJECTS = [
     alt: 'EVOCORE home page with the headline Know the job, know what’s next, a walkthrough video, and a live system stream',
   },
   {
-    title: 'Pivotal Voice',
-    series: 'Civic series',
-    type: 'Civic engagement',
-    description: 'A public platform connecting Ellis County residents with the local information that matters.',
-    url: 'https://pivotalvoice.org/',
-    image: `${IMG}/pivotal-voice-960.webp`,
-    width: 960,
-    height: 457,
-    alt: 'Pivotal Voice civic platform home page',
+    title: 'ChamberCore',
+    series: 'Operations series',
+    type: 'Membership and operations',
+    description: 'One place for membership, dues, events, governance, and the day-to-day work of a chamber.',
+    url: 'https://chambercore.net',
+    image: `${IMG}/chambercore-1024.webp`,
+    width: 1024,
+    height: 548,
+    alt: 'ChamberCore platform home page',
   },
 ];
 

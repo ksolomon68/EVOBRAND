@@ -28,9 +28,7 @@ function About() {
       </svg>
       <img
         className="mega-art__sphere"
-        src="/brand/evo-sphere-256.webp"
-        srcSet="/brand/evo-sphere-256.webp 256w, /brand/evo-sphere-512.webp 512w"
-        sizes="130px"
+        src="/favicon.png"
         width="256"
         height="256"
         alt=""
