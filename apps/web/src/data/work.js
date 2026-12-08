@@ -22,6 +22,17 @@ export const FLAGSHIP = [
     link: 'https://evogovcon.com/'
   },
   {
+    id: 313,
+    title: 'EVOALLIANCE',
+    subtitle: 'The Intelligent Business Network',
+    category: 'SaaS Platform',
+    industry: 'Business Network',
+    image: '/projects/optimized/evoalliance-1024.webp',
+    highlights: ['Capability Matching', 'Strategic Referrals', 'Government Contracting', 'Applied AI'],
+    description: 'Connects entrepreneurs, executives, and strategic partners through explainable capability matching, uniting relationships, government contracting, applied AI, and custom execution in one ecosystem.',
+    link: 'https://alliance.evobrand.net/'
+  },
+  {
     id: 312,
     title: 'EVOLedger',
     subtitle: 'Financial Command Center',

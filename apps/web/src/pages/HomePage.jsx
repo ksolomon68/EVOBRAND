@@ -26,6 +26,17 @@ const PROJECTS = [
     alt: 'EVOGovCon home page with a NAICS match engine scoring janitorial, landscaping, and HVAC contractors',
   },
   {
+    title: 'EVOALLIANCE',
+    series: 'Platform series',
+    type: 'Business network',
+    description: 'An intelligent business network that connects entrepreneurs, executives, and strategic partners through explainable capability matching.',
+    url: 'https://alliance.evobrand.net/',
+    image: `${IMG}/evoalliance-1024.webp`,
+    width: 1024,
+    height: 553,
+    alt: 'EVOALLIANCE home page with the headline Where connections become opportunities and an ecosystem map linking relationships, opportunities, intelligence, and transformation',
+  },
+  {
     title: 'ChamberCore',
     series: 'Operations series',
     type: 'Membership and operations',
