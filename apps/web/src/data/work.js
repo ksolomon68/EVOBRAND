@@ -75,16 +75,6 @@ export const FLAGSHIP = [
     highlights: ['4 Core Courses', 'Daily Journaling', 'Community'],
     description: 'Build your reality. Where neuroscience meets Neville Goddard. Master your internal state through structured courses, daily journaling, and community.',
     link: 'https://vibehyr.com/'
-  },
-  {
-    id: 12,
-    title: 'Pivotal Voice',
-    category: 'Web Development',
-    industry: 'Government',
-    image: '/projects/pivotal-voice.jpg',
-    highlights: ['Civic Engagement', 'Ellis County', 'Public Platform'],
-    description: 'The comprehensive civic engagement platform connecting Ellis County residents with democracy.',
-    link: 'https://pivotalvoice.org/'
   }
 ];
 
@@ -273,14 +263,14 @@ export const RECENT_LAUNCHES = [
     link: 'https://nelascaf.org/'
   },
   {
-    id: 8,
-    title: 'Caltrans BizConnect',
+    id: 12,
+    title: 'Pivotal Voice',
     category: 'Web Development',
     industry: 'Government',
-    image: '/projects/caltrans.jpg',
-    highlights: ['Statewide Program', 'SBE Support', 'Gov Contracting'],
-    description: 'Statewide supportive services to help SBEs strengthen readiness for transportation contracting opportunities.',
-    link: 'https://caltransbizconnect.org/'
+    image: '/projects/pivotal-voice.jpg',
+    highlights: ['Civic Engagement', 'Ellis County', 'Public Platform'],
+    description: 'The comprehensive civic engagement platform connecting Ellis County residents with democracy.',
+    link: 'https://pivotalvoice.org/'
   },
   {
     id: 9,
