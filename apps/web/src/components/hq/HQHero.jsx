@@ -9,6 +9,59 @@ import './hq.css';
 // every scene at a set depth, so the icon and nearer objects pass in front.
 
 const HEADER = 80;
+
+const LINKS = {
+  services: '/services',
+  govcon: 'https://evogovcon.com/',
+  alliance: 'https://alliance.evobrand.net/',
+  core: 'https://evobrand.net/evocore/',
+  ai: 'https://evobrandai.com/',
+  pivotal: 'https://pivotalvoice.org/',
+  vibehyr: 'https://vibehyr.com/',
+};
+
+// The four pillars of EVOBRAND ONE (opened from the operations floor).
+const PLATFORMS = [
+  {
+    pillar: 'Connect',
+    name: 'EVOALLIANCE',
+    description: 'Connect businesses, strengthen member relationships and build more active professional communities.',
+    features: ['Member and relationship management', 'Business networking', 'Community engagement'],
+    link: LINKS.alliance,
+  },
+  {
+    pillar: 'Compete',
+    name: 'EVOGOVCON',
+    description: 'Bring contractors, subcontractors and opportunities together in a government contracting ecosystem.',
+    features: ['Opportunity discovery', 'Contractor connections', 'Teaming and collaboration'],
+    link: LINKS.govcon,
+  },
+  {
+    pillar: 'Evolve',
+    name: 'EVOBRAND AI',
+    description: 'Move beyond AI awareness toward practical implementation, executive education and intelligent workflows.',
+    features: ['AI implementation labs', 'Executive education', 'Automation strategy'],
+    link: LINKS.ai,
+  },
+  {
+    pillar: 'Execute',
+    name: 'EVOBRAND CONCEPTS',
+    description: 'Architect intelligent operational cores with websites, custom software and automation built around real business needs.',
+    features: ['Custom software and web development', 'AI-powered automation', 'Digital transformation and accessibility'],
+    link: LINKS.services,
+    internal: true,
+  },
+];
+
+// Project exhibits (opened from the lobby).
+const PROJECTS = [
+  ['EVOALLIANCE', 'Member engagement', 'An intelligent business network connecting entrepreneurs, executives and partners through capability matching.', LINKS.alliance],
+  ['EVOGOVCON', 'Contracting intelligence', 'Connecting primes, subcontractors and workers through a government contracting platform.', LINKS.govcon],
+  ['EVOCORE', 'Intelligent operations', 'An operational core concept for integrating business workflows and digital tools.', LINKS.core],
+  ['EVOBRAND AI', 'AI implementation', 'Practical AI education, implementation labs and intelligent workflow transformation.', LINKS.ai],
+  ['Vibe Hyr', 'Connected experiences', 'A platform designed for personal, educator and business experiences.', LINKS.vibehyr],
+  ['Pivotal Voice', 'Civic media', 'A civic media platform focused on community conversations.', LINKS.pivotal],
+];
 const ASPECT = 16 / 9;
 
 export const STOPS = [
@@ -56,6 +109,7 @@ export const STOPS = [
         ['Build', 'The product'],
       ],
       cta: 'Walk to the operations floor',
+      panel: { id: 'projects', label: 'See the work' },
     },
   },
   {
@@ -79,7 +133,7 @@ export const STOPS = [
         ['Evolve', 'EVOBRAND AI'],
       ],
       cta: 'Step into the meeting room',
-      link: { to: '/our-work', label: 'See our work' },
+      panel: { id: 'platforms', label: 'Explore the platforms' },
     },
   },
   {
@@ -96,7 +150,8 @@ export const STOPS = [
       title: "Let's talk about your project",
       big: '03',
       dot: 'Free strategy consultation',
-      line: 'Tell us what you are building',
+      line: 'Bring your challenge. We’ll help you architect an intelligent solution.',
+      creds: 'EVOBRAND CONCEPTS, LLC · MBE / SBE / WBE · SAM.gov registered',
       facts: [
         ['Web', 'Sites & apps'],
         ['AI', 'Workflows'],
@@ -148,6 +203,25 @@ export default function HQHero() {
   const [glReady, setGlReady] = useState(false);
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
+  const [panel, setPanel] = useState(null); // 'projects' | 'platforms' | null
+  const dialogRef = useRef(null);
+
+  // Panels open as modal dialogs; page scrolling pauses while one is open.
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (!d) return;
+    const lenis = getLoadedMotion()?.lenis;
+    if (panel && !d.open) {
+      if (typeof d.showModal === 'function') d.showModal();
+      else d.setAttribute('open', '');
+      lenis?.stop();
+    }
+    if (!panel) {
+      if (d.open) d.close();
+      lenis?.start();
+    }
+  }, [panel]);
+  useEffect(() => () => getLoadedMotion()?.lenis?.start(), []);
 
   // Decide between the live scene and the static fallback.
   useEffect(() => {
@@ -295,6 +369,24 @@ export default function HQHero() {
             </p>
           </div>
 
+          <figure className={`hq-keisha${stop.id === 'meeting' ? ' is-on' : ''}`} aria-hidden={stop.id !== 'meeting'}>
+            <img
+              src="/universe/keisha-ai.webp"
+              alt="Keisha AI, digital twin of EVOBRAND founder Keisha Solomon, welcoming visitors"
+              width="760"
+              height="1140"
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>
+              <span className="hq-keisha__say">Welcome to EVOBRAND. I&rsquo;m Keisha AI, your digital guide.</span>
+              <strong>
+                KEISHA <em>AI</em>
+              </strong>
+              <span className="hq-keisha__role">Your digital welcome host</span>
+            </figcaption>
+          </figure>
+
           <aside className="hq-card" aria-label={c.label}>
             <div key={stop.id} className="hq-card__in">
               <p className="hq-card__label">{c.label}</p>
@@ -325,13 +417,14 @@ export default function HQHero() {
                     {c.cta}
                   </button>
                 )}
-                {c.link && (
-                  <Link className="hq-link" to={c.link.to}>
-                    {c.link.label}
+                {c.panel && (
+                  <button type="button" className="hq-link" onClick={() => setPanel(c.panel.id)} aria-haspopup="dialog">
+                    {c.panel.label}
                     <span aria-hidden="true"> →</span>
-                  </Link>
+                  </button>
                 )}
               </div>
+              {c.creds && <p className="hq-card__creds">{c.creds}</p>}
             </div>
           </aside>
 
@@ -357,6 +450,76 @@ export default function HQHero() {
           )}
         </div>
       </div>
+
+      <dialog
+        ref={dialogRef}
+        className="hq-panel"
+        aria-labelledby="hq-panel-title"
+        onClose={() => setPanel(null)}
+        onClick={(e) => e.target === e.currentTarget && setPanel(null)}
+        data-lenis-prevent
+      >
+        {panel && (
+          <div className="hq-panel__in">
+            <button type="button" className="hq-panel__x" aria-label="Close" onClick={() => setPanel(null)}>
+              ×
+            </button>
+            {panel === 'projects' ? (
+              <>
+                <p className="hq-card__label">Project exhibits</p>
+                <h2 id="hq-panel-title">Real problems. Intelligent solutions.</h2>
+                <ul className="hq-panel__grid">
+                  {PROJECTS.map(([name, tag, desc, href]) => (
+                    <li key={name}>
+                      <p className="hq-panel__tag">{tag}</p>
+                      <h3>{name}</h3>
+                      <p>{desc}</p>
+                      <a href={href} target="_blank" rel="noopener noreferrer">
+                        Visit {name}
+                        <span className="sr-only"> (opens in a new tab)</span>
+                        <span aria-hidden="true"> ↗</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <Link className="hq-link hq-panel__more" to="/our-work" onClick={() => setPanel(null)}>
+                  See all of our work <span aria-hidden="true">→</span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <p className="hq-card__label">EVOBRAND ONE</p>
+                <h2 id="hq-panel-title">One ecosystem. Four pillars.</h2>
+                <ul className="hq-panel__grid hq-panel__grid--four">
+                  {PLATFORMS.map((pf) => (
+                    <li key={pf.name}>
+                      <p className="hq-panel__tag">{pf.pillar}</p>
+                      <h3>{pf.name}</h3>
+                      <p>{pf.description}</p>
+                      <ul className="hq-panel__features">
+                        {pf.features.map((f) => (
+                          <li key={f}>{f}</li>
+                        ))}
+                      </ul>
+                      {pf.internal ? (
+                        <Link to={pf.link} onClick={() => setPanel(null)}>
+                          Visit {pf.name} <span aria-hidden="true">→</span>
+                        </Link>
+                      ) : (
+                        <a href={pf.link} target="_blank" rel="noopener noreferrer">
+                          Visit {pf.name}
+                          <span className="sr-only"> (opens in a new tab)</span>
+                          <span aria-hidden="true"> ↗</span>
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+      </dialog>
     </section>
   );
 }
