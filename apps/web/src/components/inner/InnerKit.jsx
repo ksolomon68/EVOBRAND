@@ -69,8 +69,8 @@ function Crumbs({ items }) {
  * video); the video only loads when motion is welcome and data is not saved,
  * and pauses while the hero is off screen.
  */
-const HERO_VIDEO = { lg: '/hero/matter-v1.mp4', sm: '/hero/matter-sm-v1.mp4' };
-const HERO_POSTER = { lg: '/hero/matter-poster-v1.webp', sm: '/hero/matter-poster-sm-v1.webp' };
+const HERO_VIDEO = { lg: '/hero/brand-v1.mp4', sm: '/hero/brand-sm-v1.mp4' };
+const HERO_POSTER = { lg: '/hero/brand-poster-v1.webp', sm: '/hero/brand-poster-sm-v1.webp' };
 
 function HeroLink({ to, className, children, ...rest }) {
   if ((to.startsWith('/') && !to.startsWith('//')) || to.startsWith('#')) {
@@ -117,7 +117,7 @@ export function InnerHero({ crumbs, label, lead, emphasis, intro, actions = [], 
           <img
             className="ih__poster"
             src={HERO_POSTER.sm}
-            srcSet={`${HERO_POSTER.sm} 960w, ${HERO_POSTER.lg} 1600w`}
+            srcSet={`${HERO_POSTER.sm} 960w, ${HERO_POSTER.lg} 1280w`}
             sizes="100vw"
             alt=""
           />
