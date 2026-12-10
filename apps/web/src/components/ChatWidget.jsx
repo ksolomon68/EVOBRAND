@@ -132,6 +132,7 @@ export default function ChatWidget() {
   const [messages, setMessages] = useState([]);
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState('');
+  const [tuck, setTuck] = useState(false); // ducked out of the footer's way
   const logRef = useRef(null);
   const inputRef = useRef(null);
   const launchRef = useRef(null);
@@ -146,6 +147,24 @@ export default function ChatWidget() {
     t.push(setTimeout(() => { setBubble(false); setHello(false); }, 8500));
     return () => t.forEach(clearTimeout);
   }, [reduce]);
+
+  // Bolt sits in the bottom-right corner, over the footer's newsletter
+  // button. While the footer's links and signup are on screen, he ducks
+  // out of sight, and comes back when the visitor scrolls up.
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    let io;
+    const frame = requestAnimationFrame(() => {
+      const target = document.querySelector('.site-footer .sf-main');
+      if (!target) return;
+      io = new IntersectionObserver(([entry]) => setTuck(entry.isIntersecting), { rootMargin: '0px 0px -40px 0px' });
+      io.observe(target);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      io?.disconnect();
+    };
+  }, [pathname]);
 
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
@@ -231,7 +250,7 @@ export default function ChatWidget() {
     }
   };
 
-  const cls = ['bolt', here ? 'here' : '', hello ? 'hello' : '', open ? 'open' : '', pathname === '/' ? 'on-home' : ''].filter(Boolean).join(' ');
+  const cls = ['bolt', here ? 'here' : '', hello ? 'hello' : '', open ? 'open' : '', tuck && !open ? 'tuck' : '', pathname === '/' ? 'on-home' : ''].filter(Boolean).join(' ');
 
   return (
     <aside className={cls} aria-label="EVOBRAND AI Concierge">

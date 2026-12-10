@@ -18,6 +18,8 @@ body[style*='overflow: hidden'] .bolt { display: none; }
 }
 .bolt-launch:focus-visible { outline: 2px solid #22c8e5; outline-offset: 4px; border-radius: 14px; }
 .bolt.here .bolt-launch { transform: translateY(0); opacity: 1; animation: boltBob 4.2s ease-in-out 1.2s infinite; }
+.bolt.tuck .bolt-launch { transform: translateY(130%); opacity: 0; pointer-events: none; animation: none; }
+.bolt.tuck .bolt-bubble { opacity: 0; visibility: hidden; }
 .bolt.hello .bolt-launch img { animation: boltWave 1.5s ease-in-out 1; }
 .bolt-launch:hover img { filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 26px rgba(34, 200, 229, 0.6)); }
 @keyframes boltBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
