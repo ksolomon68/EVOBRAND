@@ -166,8 +166,15 @@ export const STOPS = [
 const N = STOPS.length;
 // Scroll layout in screens: a short hold at each stop, a longer move between.
 const HOLD = 0.35;
-const MOVE = 0.85;
-const RANGE = HOLD * N + MOVE * (N - 1); // screens of scroll inside the deck
+// Films between stops; each starts on one still and ends on the next. The
+// 10-second campus fly-in gets more scroll than the 4-second walks.
+const FILMS = ['/hq/film-1.mp4', '/hq/film-2.mp4', '/hq/film-3.mp4'];
+const MOVE = [1.5, 0.85, 0.85];
+// How much of each move the film takes to dissolve into the next still. The
+// lobby→floor film ends on a slightly different view, so it melts in slowly.
+const FADE_OUT = [0.05, 0.3, 0.05];
+const ZOOM = 1.06; // scene and films share this framing
+const RANGE = HOLD * N + MOVE.reduce((a, b) => a + b, 0); // screens of scroll inside the deck
 
 /** Maps deck scroll (in screens) to a stop position 0 … N−1 with holds. */
 function toPos(screens) {
@@ -176,14 +183,14 @@ function toPos(screens) {
     if (s <= HOLD) return i;
     s -= HOLD;
     if (i === N - 1) return i;
-    if (s <= MOVE) return i + s / MOVE;
-    s -= MOVE;
+    if (s <= MOVE[i]) return i + s / MOVE[i];
+    s -= MOVE[i];
   }
   return N - 1;
 }
 
 /** Scroll offset (in screens) of the middle of stop i's hold. */
-const holdAt = (i) => i * (HOLD + MOVE) + HOLD / 2;
+const holdAt = (i) => i * HOLD + MOVE.slice(0, i).reduce((a, b) => a + b, 0) + HOLD / 2;
 
 function webglOK() {
   try {
@@ -198,6 +205,7 @@ export default function HQHero() {
   const rootRef = useRef(null);
   const deckRef = useRef(null);
   const canvasRef = useRef(null);
+  const filmRef = useRef(null);
   const sceneRef = useRef(null);
   const [mode, setMode] = useState('pending'); // pending | live | static
   const [glReady, setGlReady] = useState(false);
@@ -235,6 +243,8 @@ export default function HQHero() {
     const deck = deckRef.current;
     const view = rootRef.current.querySelector('.hq-view');
     let scene;
+    let player = null;
+    const filmReady = FILMS.map(() => false);
     let alive = true;
     let raf = 0;
     const cleanups = [];
@@ -243,11 +253,11 @@ export default function HQHero() {
       cleanups.push(() => t.removeEventListener(type, fn, o));
     };
 
-    import('./hqScene.js')
-      .then(({ createHQScene }) => {
+    Promise.all([import('./hqScene.js'), import('./filmCache.js')])
+      .then(([{ createHQScene }, { cacheFilm, FilmPlayer }]) => {
         if (!alive) return;
         try {
-          scene = createHQScene(canvas, STOPS, { amp: 0.034 });
+          scene = createHQScene(canvas, STOPS, { amp: 0.034, base: ZOOM });
         } catch {
           setMode('static');
           return;
@@ -261,12 +271,27 @@ export default function HQHero() {
         };
         firstReady();
 
+        const filmEl = filmRef.current;
         const read = () => {
           const r = deck.getBoundingClientRect();
           const h = view.clientHeight || 1;
           const screens = (HEADER - r.top) / h;
           const pos = toPos(screens);
-          scene.set({ pos });
+          const i = Math.floor(pos);
+          const f = pos - i;
+          if (player && f > 0 && i < N - 1 && filmReady[i]) {
+            // Between stops: the film scrubs with the scroll, framed like the
+            // stills, and fades in and out over the matching still at each end.
+            const a = STOPS[i].focus;
+            const b = STOPS[i + 1].focus;
+            player.setView({ zoom: ZOOM, focus: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f] });
+            player.set(`f${i}`, f);
+            filmEl.style.opacity = String(Math.min(1, f / 0.05, (1 - f) / FADE_OUT[i]));
+            scene.set({ pos: f < 0.5 ? i : i + 1 });
+          } else {
+            filmEl.style.opacity = '0';
+            scene.set({ pos });
+          }
           const a = Math.min(N - 1, Math.max(0, Math.round(pos)));
           if (a !== activeRef.current) {
             activeRef.current = a;
@@ -276,6 +301,26 @@ export default function HQHero() {
         };
         read();
         on(window, 'scroll', read, { passive: true });
+
+        // Films cache after the stills, in tour order. Until one is ready,
+        // its move falls back to the depth push.
+        player = new FilmPlayer(filmEl);
+        const size = window.innerWidth <= 820 ? { w: 1024, h: 576 } : { w: 1280, h: 720 };
+        scene.ready
+          .then(async () => {
+            for (let k = 0; k < FILMS.length && alive; k++) {
+              try {
+                const blobs = await cacheFilm(FILMS[k], size);
+                if (!alive) return;
+                player.add(`f${k}`, blobs);
+                filmReady[k] = true;
+                read();
+              } catch {
+                /* keep the depth push for this move */
+              }
+            }
+          })
+          .catch(() => {});
 
         const coarse = window.matchMedia('(pointer: coarse)').matches;
         if (!coarse) {
@@ -295,6 +340,7 @@ export default function HQHero() {
         }
         const ro = new ResizeObserver(() => {
           scene.resize();
+          player?.resize();
           read();
         });
         ro.observe(view);
@@ -307,6 +353,7 @@ export default function HQHero() {
       cancelAnimationFrame(raf);
       cleanups.forEach((f) => f());
       scene?.dispose();
+      player?.dispose();
       sceneRef.current = null;
     };
   }, [mode]);
@@ -357,6 +404,7 @@ export default function HQHero() {
             />
           ))}
           {live && <canvas ref={canvasRef} className="hq-gl" aria-hidden="true" />}
+          {live && <canvas ref={filmRef} className="hq-film" aria-hidden="true" />}
           <div className="hq-shade" aria-hidden="true" />
 
           <div className="hq-copy">

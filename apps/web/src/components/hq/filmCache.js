@@ -366,6 +366,7 @@ export class FilmPlayer {
     this.inflight = 0;
     this.last = null;
     this.alive = true;
+    this.view = { zoom: 1, focus: [0.5, 0.5] };
     this.resize();
     const loop = () => {
       if (!this.alive) return;
@@ -392,9 +393,21 @@ export class FilmPlayer {
     if (name === this.film) {
       if (p !== this.p) this.dir = p > this.p ? 1 : -1;
       else return;
+    } else {
+      // A different film: never show the last one's picture.
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.last = null;
     }
     this.film = name;
     this.p = p;
+    this.dirty = true;
+  }
+
+  /** Same framing as the depth scene: zoom ≥ 1 and a focus point in 0–1. */
+  setView(view) {
+    const v = this.view;
+    if (v.zoom === view.zoom && v.focus[0] === view.focus[0] && v.focus[1] === view.focus[1]) return;
+    this.view = view;
     this.dirty = true;
   }
 
@@ -451,11 +464,15 @@ export class FilmPlayer {
 
   cover(bm, alpha) {
     const { width: cw, height: ch } = this.canvas;
-    const s = Math.max(cw / bm.width, ch / bm.height);
-    const w = bm.width * s;
-    const h = bm.height * s;
+    const va = cw / ch;
+    const asp = bm.width / bm.height;
+    const z = this.view.zoom || 1;
+    const vx = (va > asp ? 1 : va / asp) / z;
+    const vy = (va > asp ? asp / va : 1) / z;
+    const fx = Math.min(1 - vx / 2, Math.max(vx / 2, this.view.focus[0]));
+    const fy = Math.min(1 - vy / 2, Math.max(vy / 2, this.view.focus[1]));
     this.ctx.globalAlpha = alpha;
-    this.ctx.drawImage(bm, (cw - w) / 2, (ch - h) / 2, w, h);
+    this.ctx.drawImage(bm, (fx - vx / 2) * bm.width, (fy - vy / 2) * bm.height, vx * bm.width, vy * bm.height, 0, 0, cw, ch);
     this.ctx.globalAlpha = 1;
   }
 

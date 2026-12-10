@@ -199,7 +199,7 @@ export function createHQScene(canvas, stops, opts = {}) {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  const BASE = 1.06; // leaves room for parallax at the edges
+  const BASE = opts.base ?? 1.06; // leaves room for parallax at the edges
   function frame(t) {
     if (!alive) return;
     raf = requestAnimationFrame(frame);
