@@ -104,7 +104,7 @@ export function createPrintGallery({ canvas, items, reduce, onCurrent, onMode, o
   const ceil = new THREE.Mesh(keep(new THREE.CircleGeometry(R, 160)), keep(new THREE.MeshBasicMaterial({ color: '#0a121c', side: THREE.BackSide })));
   ceil.rotation.x = -Math.PI / 2; ceil.position.y = H; scene.add(ceil);
 
-  const haloTex = keep(radial('rgba(34,200,229,0.22)', 'rgba(34,200,229,0)', 0.3));
+  const haloTex = keep(radial('rgba(34,200,229,0.14)', 'rgba(34,200,229,0)', 0));
   const shadowTex = keep(radial('rgba(0,0,0,0.55)', 'rgba(0,0,0,0)', 0.3));
 
   // Screenshots: one texture per project, cropped to the frame (cover, anchored to the top of the page).
