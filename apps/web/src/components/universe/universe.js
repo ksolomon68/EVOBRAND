@@ -52,6 +52,33 @@ const FRAG = [
   '}',
 ].join('\n');
 
+const LFRAG = [
+  'precision highp float;',
+  'varying vec2 v;',
+  'uniform sampler2D uTex;uniform vec2 uRes;uniform float uAsp;uniform float uZoom;uniform vec2 uFocus;',
+  'uniform vec2 uOff;uniform float uAlpha;',
+  'void main(){',
+  '  vec2 s=vec2(v.x,1.0-v.y);',
+  '  float va=uRes.x/uRes.y;',
+  '  vec2 vis=va>uAsp?vec2(1.0,uAsp/va):vec2(va/uAsp,1.0);',
+  '  vis/=uZoom;',
+  '  vec2 c=clamp(uFocus,vis*0.5,1.0-vis*0.5);',
+  '  vec2 uv=c+(s-0.5)*vis-uOff;',
+  '  vec4 t=texture2D(uTex,uv);',
+  '  if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0)t=vec4(0.0);',
+  '  gl_FragColor=t*uAlpha;',
+  '}',
+].join('\n');
+
+/* Transparent depth layers per scene. k is the parallax multiplier against the
+   plate (about 1.4x for the mid layer, 2x for the near layer). */
+const LAYERS = {
+  0: [
+    { src: 'universe-mid.webp', k: 0.8 },
+    { src: 'universe-fg.webp', k: 1.25 },
+  ],
+};
+
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => {
   const t = clamp((v - a) / (b - a), 0, 1);
@@ -110,6 +137,10 @@ export function createUniverse(root, opts) {
 
   /* WebGL */
   let prog = null;
+  let lprog = null;
+  let quadBuf = null;
+  const LU = {};
+  const layerTex = {};
   const U = {};
   const textures = [];
   const depthData = [];
@@ -137,6 +168,17 @@ export function createUniverse(root, opts) {
     });
     gl.uniform1i(U.uTex, 0);
     gl.uniform1i(U.uDepth, 1);
+    quadBuf = buf;
+    lprog = gl.createProgram();
+    gl.attachShader(lprog, compile(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(lprog, compile(gl.FRAGMENT_SHADER, LFRAG));
+    gl.linkProgram(lprog);
+    ['uTex', 'uRes', 'uAsp', 'uZoom', 'uFocus', 'uOff', 'uAlpha'].forEach((n) => {
+      LU[n] = gl.getUniformLocation(lprog, n);
+    });
+    gl.useProgram(lprog);
+    gl.uniform1i(LU.uTex, 0);
+    gl.useProgram(prog);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   }
@@ -149,6 +191,34 @@ export function createUniverse(root, opts) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return t;
+  }
+
+  function makeLayerTexture(img) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  function loadLayers() {
+    if (!hasGL) return;
+    Object.keys(LAYERS).forEach((si) => {
+      LAYERS[si].forEach((ly, li) => {
+        const im = new Image();
+        im.decoding = 'async';
+        im.onload = () => {
+          if (!alive || !gl) return;
+          if (!layerTex[si]) layerTex[si] = [];
+          layerTex[si][li] = makeLayerTexture(im);
+        };
+        im.src = BASE + ly.src;
+      });
+    });
   }
 
   /* assets */
@@ -191,6 +261,7 @@ export function createUniverse(root, opts) {
   function onAssetsReady() {
     if (!alive) return;
     ready = true;
+    loadLayers();
     if (loader) loader.classList.add('done');
     root.classList.add('is-ready');
     raf = requestAnimationFrame(frame);
@@ -374,6 +445,33 @@ export function createUniverse(root, opts) {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
+  function drawLayers(i, zoom, alpha, shift) {
+    const set = layerTex[i];
+    if (!set || alpha <= 0.001) return;
+    gl.useProgram(lprog);
+    const loc = gl.getAttribLocation(lprog, 'p');
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform2f(LU.uRes, canvas.width, canvas.height);
+    gl.uniform1f(LU.uAsp, ASPECT);
+    gl.uniform1f(LU.uZoom, zoom);
+    const f = SCENES[i].focus;
+    gl.uniform2f(LU.uFocus, isMobile() ? f[0] : 0.5, f[1]);
+    gl.uniform1f(LU.uAlpha, alpha);
+    gl.activeTexture(gl.TEXTURE0);
+    const amp = reduce ? 0 : AMP;
+    LAYERS[i].forEach((ly, li) => {
+      if (!set[li]) return;
+      gl.bindTexture(gl.TEXTURE_2D, set[li]);
+      gl.uniform2f(LU.uOff, mouse.x * amp * ly.k, (mouse.y * amp * 0.7 + (reduce ? 0 : shift)) * ly.k);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    });
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(prog);
+  }
+
   // Screen position of an image point, matching the shader math.
   function imageToScreen(si, ux, uy, zoom, shift) {
     const va = W / H;
@@ -423,9 +521,11 @@ export function createUniverse(root, opts) {
       gl.clearColor(0.02, 0.05, 0.09, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       drawScene(i, zOut, 1, tsec, shift);
+      if (LAYERS[i]) drawLayers(i, zOut, 1 - mixF, shift);
       if (mixF > 0.001 && i < N - 1) {
         const zIn = ZOOM - 0.04 * (1 - mixF);
         drawScene(i + 1, Math.max(1.06, zIn), mixF, tsec, shift - 0.02);
+        if (LAYERS[i + 1]) drawLayers(i + 1, Math.max(1.06, zIn), mixF, shift - 0.02);
       }
     } else {
       const bg = Math.round(Math.min(p, N - 1));

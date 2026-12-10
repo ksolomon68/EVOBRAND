@@ -2,7 +2,7 @@
 .bolt {
   position: fixed; right: clamp(14px, 2.2vw, 32px); bottom: clamp(14px, 2.4vw, 30px); z-index: 90;
   display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none;
-  font-family: 'Inter', var(--font-sans), system-ui, sans-serif; color: #eaf4ff;
+  font-family: var(--font-sans), system-ui, sans-serif; color: #eaf4ff;
 }
 .bolt > * { pointer-events: auto; }
 body[style*='overflow: hidden'] .bolt { display: none; }
@@ -32,7 +32,7 @@ body[style*='overflow: hidden'] .bolt { display: none; }
   font-size: 14px; line-height: 1.45; color: rgba(234, 244, 255, 0.95);
   opacity: 0; transform: translateY(8px) scale(0.97); visibility: hidden; transition: opacity 0.35s, transform 0.35s, visibility 0.35s;
 }
-.bolt-bubble b { color: #22c8e5; font-family: 'Sora', sans-serif; }
+.bolt-bubble b { color: #22c8e5; font-family: var(--font-label), sans-serif; }
 .bolt-bubble.show { opacity: 1; transform: none; visibility: visible; }
 .bolt.open .bolt-bubble { display: none; }
 
@@ -43,7 +43,7 @@ body[style*='overflow: hidden'] .bolt { display: none; }
 }
 @keyframes boltIn { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 .bolt-head { display: flex; justify-content: space-between; align-items: center; padding: 13px 14px 12px 16px; background: #003258; border-bottom: 1px solid #25455c; }
-.bolt-head b { font: 700 16px 'Sora', sans-serif; display: block; }
+.bolt-head b { font: 700 16px var(--font-label), sans-serif; display: block; }
 .bolt-head span { font-size: 12px; color: #22c8e5; letter-spacing: 0.04em; }
 .bolt-head button { width: 44px; height: 44px; margin: -8px -6px -8px 0; border: none; background: none; color: #eaf4ff; font-size: 28px; line-height: 1; cursor: pointer; border-radius: 10px; }
 .bolt-log { flex: 1; min-height: 120px; overflow-y: auto; padding: 14px 14px 4px; display: flex; flex-direction: column; gap: 10px; }
@@ -65,16 +65,16 @@ body[style*='overflow: hidden'] .bolt { display: none; }
 .bolt-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 14px 10px; }
 .bolt-chips button {
   min-height: 38px; padding: 0 13px; border-radius: 999px; border: 1px solid #25455c; background: rgba(34, 200, 229, 0.07);
-  color: #eaf4ff; font: 500 13px 'Inter', sans-serif; cursor: pointer;
+  color: #eaf4ff; font: 500 13px var(--font-sans), sans-serif; cursor: pointer;
 }
 .bolt-chips button:hover { background: rgba(34, 200, 229, 0.18); border-color: #22c8e5; }
 .bolt-form { display: flex; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid #25455c; }
 .bolt-form input {
   flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #25455c;
-  background: rgba(234, 244, 255, 0.06); color: #eaf4ff; font: 400 16px 'Inter', sans-serif;
+  background: rgba(234, 244, 255, 0.06); color: #eaf4ff; font: 400 16px var(--font-sans), sans-serif;
 }
 .bolt-form input:focus { outline: 2px solid #22c8e5; outline-offset: 1px; }
-.bolt-form button { height: 44px; padding: 0 16px; border: none; border-radius: 12px; background: #22c8e5; color: #003258; font: 700 14px 'Sora', sans-serif; cursor: pointer; }
+.bolt-form button { height: 44px; padding: 0 16px; border: none; border-radius: 12px; background: #22c8e5; color: #003258; font: 700 14px var(--font-label), sans-serif; cursor: pointer; }
 
 @media (max-width: 760px) {
   .bolt { bottom: calc(14px + env(safe-area-inset-bottom)); right: 12px; }
