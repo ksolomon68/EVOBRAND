@@ -75,8 +75,8 @@ export const NAV_GROUPS = [
       cta: { to: '/our-work', label: 'See all work' },
     },
     items: [
-      { to: '/our-work#academy', icon: GraduationCap, title: 'EVOBRAND AI', body: 'Applied AI cohort for leaders' },
-      { to: '/our-work#flagship', icon: Rocket, title: 'Flagship platforms', body: 'ChamberCore, EVOGOVCON and more' },
+      { to: '/our-work#alliance', icon: Compass, title: 'EVOALLIANCE', body: 'Intelligent business & capability-matching network' },
+      { to: '/our-work#flagship', icon: Rocket, title: 'Flagship platforms', body: 'EVOGOVCON, EVOCORE, EVOBRAND AI and more' },
       { to: '/our-work#dashboard-demos', icon: LayoutDashboard, title: 'Dashboard demos', body: 'Live portals you can click through' },
       { to: '/our-work#recent-launches', icon: Newspaper, title: 'Recent launches', body: 'Websites for businesses and nonprofits' },
       { to: '/our-work/videos', icon: PlayCircle, title: 'Video library', body: 'Walkthroughs, tutorials and client stories' },

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 
-// Industries in the data, folded into a few sectors people actually filter by.
+// Industries folded into clear sectors people actually filter by.
 const SECTORS = {
   'Non-profit': 'Nonprofit & community',
   Community: 'Nonprofit & community',
@@ -17,9 +17,8 @@ const SECTORS = {
 const sectorOf = (item) => SECTORS[item.industry] || 'Business';
 
 /**
- * Recent launches as a compact, filterable gallery. Cards are small; the
- * description slides up over the thumbnail on hover or focus. Filtering
- * reflows the grid with shared-layout animation.
+ * Clean, spacious 3-column sector-filterable grid when viewing Recent Launches
+ * in List mode (paired with PrintGallery's 3D Walk-Through Gallery).
  */
 export default function LaunchGallery({ items }) {
   const [filter, setFilter] = useState('All');
@@ -48,7 +47,7 @@ export default function LaunchGallery({ items }) {
       <p className="sr-only" aria-live="polite">{shown.length} projects shown</p>
 
       <LayoutGroup>
-        <motion.ul className="launches__grid" layout={!reduce}>
+        <motion.ul className="launches__grid launches__grid--clean" layout={!reduce}>
           <AnimatePresence initial={false} mode="popLayout">
             {shown.map((item) => {
               const Tag = item.link ? 'a' : 'div';
@@ -57,14 +56,20 @@ export default function LaunchGallery({ items }) {
                 <motion.li
                   key={item.id}
                   layout={!reduce}
-                  initial={reduce ? false : { opacity: 0, scale: 0.94 }}
+                  initial={reduce ? false : { opacity: 0, scale: 0.96 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
-                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <Tag className="launch" {...linkProps}>
+                  <Tag className="launch launch--clean" {...linkProps}>
                     <span className="launch__media">
-                      <img src={item.image} alt={`${item.title} website`} loading="lazy" decoding="async" />
+                      <img
+                        src={item.image}
+                        className={item.fit === 'contain' ? 'is-contain' : undefined}
+                        alt={`${item.title} website`}
+                        loading="lazy"
+                        decoding="async"
+                      />
                       <span className="launch__overlay">
                         <span>{item.description}</span>
                       </span>

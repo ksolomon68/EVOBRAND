@@ -1669,6 +1669,7 @@ html {
   align-content: center;
   gap: var(--space-l);
   padding-block: var(--space-2xl);
+  background: var(--evo-bg);
 }
 .flip-reel__head {
   display: grid;
@@ -1726,8 +1727,8 @@ html {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: var(--space-m);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-s);
   padding: var(--space-m);
   border: 1px solid var(--evo-line);
   border-radius: 20px;
@@ -1806,8 +1807,8 @@ html {
   color: var(--evo-muted);
 }
 .flip-card__toggle:hover, .flip-card__toggle:focus-visible { color: var(--evo-accent); }
-.flip-card__notes { display: grid; align-content: start; gap: var(--space-s); }
-.flip-card__notes > p { color: var(--paper); font-size: var(--step-0); line-height: 1.6; }
+.flip-card__notes { display: grid; align-content: start; gap: var(--space-xs); min-height: 0; overflow-y: auto; }
+.flip-card__notes > p { color: var(--paper); font-size: var(--step--1); line-height: 1.52; }
 .flip-card__specs {
   display: grid;
   border-top: 1px solid color-mix(in srgb, var(--paper) 20%, transparent);
@@ -1847,7 +1848,7 @@ html {
   }
   .flip-reel:not(.flip-reel--static) .flip-card {
     width: clamp(20rem, 27vw, 26rem);
-    height: clamp(26rem, 58svh, 36rem);
+    height: clamp(29rem, 63svh, 36rem);
   }
   .flip-reel--static .flip-reel__track { grid-template-columns: repeat(2, 1fr); }
 }
@@ -3298,6 +3299,47 @@ body:has(.cta-band) .site-footer__statement { display: none; }
 .academy-show__legend em { font-style: normal; color: rgba(245, 248, 251, 0.5); }
 .academy-show__key { width: 10px; height: 10px; flex-shrink: 0; padding: 0; min-width: 0; }
 
+/* EVOALLIANCE Spotlight palette override (ice-cyan & deep midnight, no Academy gold) */
+.academy--alliance {
+  --ac-navy: #081322;
+  --ac-deep: #040a14;
+  --ac-gold: #58c4dc;
+  --ac-cyan: #7ad4e8;
+  background: radial-gradient(circle at 75% 25%, rgba(88, 196, 220, 0.1), transparent 55%), #040a14;
+}
+.academy--alliance .academy__stats {
+  border-top-color: rgba(88, 196, 220, 0.24);
+}
+.academy--alliance .academy__btn--primary {
+  background: #58c4dc;
+  border-color: #58c4dc;
+  color: #041322;
+}
+.academy--alliance .academy__btn--primary:hover {
+  background: #7ad4e8;
+  border-color: #7ad4e8;
+  color: #041322;
+}
+.academy--alliance .academy__board {
+  border-color: rgba(88, 196, 220, 0.2);
+  background: linear-gradient(180deg, rgba(10, 22, 40, 0.95), rgba(5, 12, 24, 0.98));
+}
+.academy--alliance .academy__tab {
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+}
+.academy--alliance .academy__tab::before {
+  background: rgba(88, 196, 220, 0.35);
+}
+.academy--alliance .academy__tab[aria-selected='true'] {
+  background: rgba(88, 196, 220, 0.16);
+  border-color: #58c4dc;
+  color: var(--paper);
+}
+.academy--alliance .academy__tab[aria-selected='true']::before {
+  background: #58c4dc;
+}
+
 /* Demo explorer (Compact & Modern) */
 .demo-x {
   display: grid;
@@ -3822,6 +3864,124 @@ body:has(.cta-band) .site-footer__statement { display: none; }
   .platform-list__item { grid-template-columns: 1fr; gap: var(--space-2xs); }
 }
 
+/* ── Our Work: Clean EVOALLIANCE Showcase & Airy Launch Grid ── */
+#alliance,
+#flagship,
+#dashboard-demos,
+#recent-launches,
+#videos,
+#testimonials {
+  scroll-margin-top: 96px;
+}
+
+.alliance-showcase {
+  display: grid;
+  gap: var(--space-m);
+}
+.alliance-showcase__frame {
+  display: block;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(88, 196, 220, 0.24);
+  background: #040a14;
+  box-shadow: 0 32px 72px -28px rgba(0, 0, 0, 0.85);
+  transition: border-color 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.alliance-showcase__frame:hover {
+  border-color: #58c4dc;
+  transform: translateY(-3px);
+}
+.alliance-showcase__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.alliance-showcase__pillars {
+  display: grid;
+  gap: 0.75rem;
+}
+.alliance-showcase__tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.alliance-showcase__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(8, 19, 34, 0.65);
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--evo-muted);
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+.alliance-showcase__tab span {
+  color: #58c4dc;
+  font-size: 0.65rem;
+}
+.alliance-showcase__tab:hover {
+  color: var(--paper);
+  border-color: rgba(88, 196, 220, 0.4);
+}
+.alliance-showcase__tab[aria-selected='true'] {
+  background: rgba(88, 196, 220, 0.16);
+  border-color: #58c4dc;
+  color: var(--paper);
+}
+.alliance-showcase__caption {
+  min-height: 3.6rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(8, 19, 34, 0.55);
+}
+.alliance-showcase__tag {
+  margin: 0 0 0.2rem;
+  font-family: var(--font-label);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #58c4dc;
+}
+.alliance-showcase__desc {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: rgba(245, 248, 251, 0.86);
+}
+@media (max-width: 560px) {
+  .alliance-showcase__tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.work-card--clean .work-card__body {
+  gap: 0.45rem;
+  padding: var(--space-l);
+}
+.launches__grid--clean {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-m);
+}
+.launch--clean .launch__media {
+  aspect-ratio: 16 / 10;
+}
+@media (max-width: 960px) {
+  .launches__grid--clean { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .launches__grid--clean { grid-template-columns: 1fr; }
+}
+
 /* ==========================================================================
    Our Work · Recent launches gallery (layout from the MotionSites "Print
    Gallery" template, in EVOBRAND colours and type)
@@ -3875,6 +4035,14 @@ body:has(.cta-band) .site-footer__statement { display: none; }
 .pg-back:hover, .pg-back:focus-visible { color: var(--evo-accent); }
 .pg-page__media { aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--evo-radius); border: 1px solid var(--evo-line); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8), 0 0 0 8px var(--slate-800); }
 .pg-page__media img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.pg-page__media img.is-contain,
+.pg-card i img.is-contain,
+.launch__media img.is-contain,
+.launches-index__thumb img.is-contain {
+  object-fit: contain;
+  object-position: center;
+  background: #0a0f18;
+}
 .pg-flyer { position: fixed; left: 0; top: 0; z-index: 60; transform-origin: 0 0; object-fit: cover; object-position: top center; border-radius: var(--evo-radius); pointer-events: none; will-change: transform; }
 .pg-page__meta { display: flex; justify-content: space-between; font-family: var(--font-label); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--evo-subtle); }
 .pg-page__meta, .pg-page__right, .pg-coll { opacity: 0; transition: opacity 0.35s ease; }

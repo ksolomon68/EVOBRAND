@@ -13,6 +13,16 @@ const IMG = '/projects/optimized';
 
 const PROJECTS = [
   {
+    title: 'EVOALLIANCE',
+    type: 'Business network',
+    description: 'An intelligent business network that connects entrepreneurs, executives, and strategic partners through explainable capability matching.',
+    url: 'https://alliance.evobrand.net/',
+    image: `${IMG}/evoalliance-1024.webp?v=2`,
+    width: 1024,
+    height: 552,
+    alt: 'EVOALLIANCE platform home page',
+  },
+  {
     title: 'EVOGOVCON',
     type: 'Government contracting',
     description: 'Contracting infrastructure that connects skilled trade workers, small businesses, and prime contractors, matched by NAICS code.',

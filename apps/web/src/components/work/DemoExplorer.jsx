@@ -1,20 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 
 const pad = (n) => String(n).padStart(2, '0');
 
 /**
- * Dashboard demos explorer:
- * - Desktop: compact scrollable sidebar tab list + sticky preview stage
- * - Mobile: compact horizontal pill strip + swipeable preview stage with prev/next navigation
+ * Clean, uncluttered Dashboard Demos explorer:
+ * - Left: numbered industry selector list
+ * - Right: crisp browser preview + concise one-row summary & single Launch button
  */
 export default function DemoExplorer({ demos }) {
   const [active, setActive] = useState(0);
   const [direction, setDirection] = useState(1);
   const reduce = useReducedMotion();
   const listRef = useRef(null);
-  const stageRef = useRef(null);
   const demo = demos[active];
   const n = demos.length;
 
@@ -43,17 +42,12 @@ export default function DemoExplorer({ demos }) {
   };
 
   const handleDragEnd = (_, info) => {
-    const swipeThreshold = 40;
-    if (info.offset.x < -swipeThreshold) {
-      nextDemo();
-    } else if (info.offset.x > swipeThreshold) {
-      prevDemo();
-    }
+    if (info.offset.x < -40) nextDemo();
+    else if (info.offset.x > 40) prevDemo();
   };
 
   return (
-    <div className="demo-x" ref={stageRef}>
-      {/* Tab list (Sidebar on desktop, horizontal pill strip on mobile) */}
+    <div className="demo-x">
       <div
         ref={listRef}
         className="demo-x__list"
@@ -73,7 +67,6 @@ export default function DemoExplorer({ demos }) {
             tabIndex={i === active ? 0 : -1}
             className="demo-x__tab"
             onClick={() => selectTab(i)}
-            onPointerEnter={(e) => e.pointerType === 'mouse' && selectTab(i)}
           >
             <span className="demo-x__num" aria-hidden="true">{pad(i + 1)}</span>
             <span className="demo-x__tab-text">
@@ -91,7 +84,6 @@ export default function DemoExplorer({ demos }) {
         ))}
       </div>
 
-      {/* Main Preview Stage */}
       <div id="demo-panel" role="tabpanel" aria-labelledby={`demo-tab-${active}`} className="demo-x__stage">
         <div className="demo-x__window">
           <div className="demo-x__chrome" aria-hidden="true">
@@ -101,14 +93,12 @@ export default function DemoExplorer({ demos }) {
             <span className="demo-x__url">{demo.link.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
             <div className="demo-x__chrome-actions">
               <span className="demo-x__counter">{pad(active + 1)} / {pad(n)}</span>
-              <em className="work-card__live"><span />Live</em>
             </div>
           </div>
 
-          {/* Swipeable Screen Preview */}
           <motion.div
             className="demo-x__screen"
-            drag={reduce ? false : "x"}
+            drag={reduce ? false : 'x'}
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.15}
             onDragEnd={handleDragEnd}
@@ -124,11 +114,10 @@ export default function DemoExplorer({ demos }) {
                 initial={reduce ? false : { opacity: 0, x: direction * 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={reduce ? { opacity: 0 } : { opacity: 0, x: direction * -20 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               />
             </AnimatePresence>
 
-            {/* Mobile Quick Nav Overlays */}
             <div className="demo-x__nav-overlay">
               <button
                 type="button"
@@ -150,28 +139,19 @@ export default function DemoExplorer({ demos }) {
           </motion.div>
         </div>
 
-        {/* Compact Info Card */}
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={demo.id}
             className="demo-x__info"
-            initial={reduce ? false : { opacity: 0, y: 8 }}
+            initial={reduce ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            transition={{ duration: 0.25 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+            transition={{ duration: 0.22 }}
           >
             <div className="demo-x__details">
-              <div className="demo-x__meta-row">
-                <span className="work-card__meta">{demo.industry}</span>
-                <span className="demo-x__mobile-index">{pad(active + 1)} of {pad(n)}</span>
-              </div>
+              <span className="work-card__meta">{demo.industry}</span>
               <h3 className="demo-x__title">{demo.title}</h3>
               <p className="work-card__text">{demo.description}</p>
-              <ul className="work-card__chips">
-                {demo.highlights.map((h) => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ul>
             </div>
             <div className="demo-x__actions">
               <a
@@ -180,7 +160,7 @@ export default function DemoExplorer({ demos }) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Launch demo <ExternalLink size={14} aria-hidden="true" />
+                Open live demo <ExternalLink size={14} aria-hidden="true" />
                 <span className="sr-only"> (opens in new tab)</span>
               </a>
             </div>

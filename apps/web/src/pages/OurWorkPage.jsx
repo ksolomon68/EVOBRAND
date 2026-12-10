@@ -1,93 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ExternalLink, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Play } from 'lucide-react';
 import SEO from '@/components/SEO.jsx';
+import FlipReel from '@/components/blueprint/FlipReel.jsx';
 import { CtaBand, InnerHero } from '@/components/inner/InnerKit.jsx';
 import { ButtonLink, SectionHeading } from '@/components/system/Section.jsx';
-import AcademySpotlight from '@/components/work/AcademySpotlight.jsx';
+import AllianceSpotlight from '@/components/work/AllianceSpotlight.jsx';
 import DemoExplorer from '@/components/work/DemoExplorer.jsx';
 import PrintGallery from '@/components/work/PrintGallery.jsx';
 import { DASHBOARD_DEMOS, FLAGSHIP, RECENT_LAUNCHES, TESTIMONIALS } from '@/data/work.js';
 
-gsap.registerPlugin(ScrollTrigger);
-
 const pad = (n) => String(n).padStart(2, '0');
-
-/** Flagship platforms: pinned and sliding sideways on desktop, stacked on phones. */
-function FlagshipReel() {
-  const reelRef = useRef(null);
-  const trackRef = useRef(null);
-  const progressRef = useRef(null);
-
-  useEffect(() => {
-    const mm = gsap.matchMedia();
-    mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
-      const track = trackRef.current;
-      const section = reelRef.current;
-      if (!track || !section) return undefined;
-      const distance = () => Math.max(0, track.scrollWidth - track.parentElement.clientWidth);
-      const tween = gsap.to(track, {
-        x: () => -distance(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 80px', // below the sticky header
-          end: () => `+=${distance()}`,
-          pin: true,
-          scrub: 0.8,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            if (progressRef.current) progressRef.current.style.transform = `scaleX(${self.progress})`;
-          },
-        },
-      });
-      // Reveals further down were measured before this pin existed.
-      ScrollTrigger.sort();
-      ScrollTrigger.refresh();
-      return () => {
-        tween.scrollTrigger?.kill();
-        tween.kill();
-      };
-    });
-    return () => mm.revert();
-  }, []);
-
-  return (
-    <section id="flagship" ref={reelRef} className="work-reel" aria-labelledby="flagship-heading">
-      <div className="work-reel__stage">
-        <div className="evo-container work-reel__head">
-          <SectionHeading id="flagship-heading" label="02 · Flagship platforms" lead="Products we built" emphasis="and still run." />
-          <div className="work-reel__progress" aria-hidden="true"><span ref={progressRef} /></div>
-        </div>
-        <div className="work-reel__viewport">
-          <div ref={trackRef} className="work-reel__track">
-            {FLAGSHIP.map((item, i) => (
-              <a key={item.id} href={item.link} target="_blank" rel="noopener noreferrer" className="work-card work-card--wide">
-                <div className="work-card__media">
-                  <img src={item.image} className={item.fit === 'cover' ? 'is-cover' : undefined} alt={`${item.title} home page`} loading="lazy" decoding="async" />
-                  <span className="work-card__index">{pad(i + 1)} / {pad(FLAGSHIP.length)}</span>
-                </div>
-                <div className="work-card__body">
-                  <p className="work-card__meta">{item.category} · {item.industry}</p>
-                  <h3 className="work-card__title">{item.title}</h3>
-                  <p className="work-card__text">{item.description}</p>
-                  <ul className="work-card__chips">
-                    {item.highlights.map((h) => <li key={h}>{h}</li>)}
-                  </ul>
-                  <span className="work-card__cta">Visit the live site <ExternalLink size={15} aria-hidden="true" /><span className="sr-only"> (opens in new tab)</span></span>
-                </div>
-              </a>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 /** One quote at a time. Rotates on its own until someone interacts. */
 function QuoteRotator() {
@@ -139,57 +63,73 @@ function QuoteRotator() {
 }
 
 export default function OurWorkPage() {
+  const flagshipProjects = useMemo(
+    () =>
+      FLAGSHIP.map((item) => ({
+        title: item.title,
+        series: item.subtitle || item.category,
+        type: item.industry,
+        description: item.description,
+        url: item.link,
+        image: item.image,
+        width: 1024,
+        height: 550,
+        alt: `${item.title} platform home page`,
+      })),
+    []
+  );
+
   return (
     <>
       <SEO
-        title="Our Work: Platforms, Websites, EVOBRAND AI and Case Studies"
-        description="Selected EVOBRAND work for government agencies, nonprofits, and businesses: government contracting platforms, membership systems, live dashboard demos, websites, and the EVOBRAND AI executive cohort."
-        keywords="EVOBRAND portfolio, EVOBRAND AI, applied AI for leadership, web development portfolio, Ellis County web design, SaaS development, government contracting platform"
+        title="Our Work: EVOALLIANCE, EVOGOVCON, Platforms, Websites and Case Studies"
+        description="Selected EVOBRAND work for businesses, government agencies, and nonprofits: EVOALLIANCE, EVOGOVCON, operations platforms, live dashboard demos, websites, and EVOBRAND AI."
+        keywords="EVOBRAND portfolio, EVOALLIANCE, EVOGOVCON, EVOBRAND AI, web development portfolio, Ellis County web design, SaaS development, government contracting platform"
         canonical="https://evobrand.net/our-work"
       />
 
       <MotionConfig reducedMotion="user">
         <InnerHero
           crumbs={[{ label: 'Our work' }]}
-          label="Web · SaaS · Government · Nonprofit · Education"
+          label="Platforms · Portals · Websites"
           lead="Built for real people."
           emphasis="Put to work every day."
-          intro="Platforms for contracting, membership, workforce development and civic participation, an executive AI academy, and websites for businesses and nonprofits. Everything here is live; open any of it."
+          intro="Platforms for business networking, government contracting, operations, and civic participation—plus live portals and websites you can open right now."
           actions={[
             { to: '/book-consultation', label: 'Start a project', cta: 'work-hero-start' },
             { to: '#dashboard-demos', label: 'Try a live demo', cta: 'work-hero-demo' },
           ]}
-          facts={[
-            { label: 'Flagship', value: `${FLAGSHIP.length} platforms we built and run` },
-            { label: 'Live demos', value: `${DASHBOARD_DEMOS.length} portals you can click through` },
-            { label: 'Launches', value: `${RECENT_LAUNCHES.length} recent websites` },
-            { label: 'AI cohort', value: 'EVOBRAND AI' },
-          ]}
           jumps={[
-            { href: '#academy', label: 'EVOBRAND AI' },
+            { href: '#alliance', label: 'EVOALLIANCE' },
             { href: '#flagship', label: 'Flagship platforms' },
             { href: '#dashboard-demos', label: 'Live demos' },
             { href: '#recent-launches', label: 'Recent launches' },
-            { href: '#videos', label: 'Video library' },
-            { href: '#testimonials', label: 'Clients' },
+            { href: '#videos', label: 'Videos' },
           ]}
         />
 
-        <AcademySpotlight />
+        <AllianceSpotlight />
 
-        <FlagshipReel />
+        <FlipReel
+          id="flagship"
+          label="02 · Flagship platforms"
+          lead="Products we built"
+          emphasis="and still run."
+          intro="Platforms for government contracting, field operations, membership, applied AI, and real estate."
+          projects={flagshipProjects}
+        />
 
         <section id="dashboard-demos" className="evo-block evo-block--slate" aria-labelledby="demos-heading">
           <div className="evo-container">
             <div className="work-section-head">
               <SectionHeading
                 id="demos-heading"
-                label="03 · Dashboard demos"
-                lead="Live portals"
+                label="03 · Live demos"
+                lead="Interactive portals"
                 emphasis="you can click through."
-                intro="Custom portals, workforce consoles, community hubs and operations dashboards. Pick one to preview it, then launch the working demo."
+                intro="Pick any industry portal below to preview it, then launch the working demo."
               />
-              <ButtonLink to="/free-demo-portal" variant="secondary">Request your own demo</ButtonLink>
+              <ButtonLink to="/free-demo-portal" variant="secondary">Request a custom demo</ButtonLink>
             </div>
             <DemoExplorer demos={DASHBOARD_DEMOS} />
           </div>
@@ -203,9 +143,8 @@ export default function OurWorkPage() {
                 label="04 · Recent launches"
                 lead="Websites for businesses,"
                 emphasis="nonprofits and campaigns."
-                intro="Walk the gallery: drag along the wall, click a site to look closer, click again for the story. Prefer a grid? Switch to List to filter by sector."
+                intro="Drag through the 3D gallery or switch to List to browse by sector."
               />
-              <ButtonLink to="/services/web-development" variant="secondary">Web development service</ButtonLink>
             </div>
           </div>
           <PrintGallery items={RECENT_LAUNCHES} />
@@ -218,12 +157,12 @@ export default function OurWorkPage() {
               label="05 · Video library"
               lead="Watch the work,"
               emphasis="explained on screen."
-              intro="Walkthroughs, AI tutorials and client stories from our animated series, with new videos every week."
+              intro="Short walkthroughs, AI tutorials, and client stories."
             />
             <Link to="/our-work/videos" className="video-teaser__card">
               <span className="video-teaser__play" aria-hidden="true"><Play size={28} fill="currentColor" /></span>
               <span className="video-teaser__text">
-                <span className="work-card__meta">Branding · Automation · AI · Growth</span>
+                <span className="work-card__meta">Walkthroughs · Tutorials · Stories</span>
                 <span className="video-teaser__title">Open the video library</span>
               </span>
               <ArrowUpRight className="video-teaser__arrow" size={22} aria-hidden="true" />
@@ -233,7 +172,7 @@ export default function OurWorkPage() {
 
         <section id="testimonials" className="evo-block evo-block--deep" aria-labelledby="testimonials-heading">
           <div className="evo-container quote-layout">
-            <SectionHeading id="testimonials-heading" label="06 · What clients say" lead="In their" emphasis="own words." />
+            <SectionHeading id="testimonials-heading" label="06 · Clients" lead="In their" emphasis="own words." />
             <QuoteRotator />
           </div>
         </section>
@@ -242,7 +181,7 @@ export default function OurWorkPage() {
           label="Start your project"
           lead="Your platform"
           emphasis="could be next."
-          intro="Tell us what needs to work. We will map it with you and show you what it could look like, often with a live demo before you commit."
+          intro="Tell us what needs to work. We will map it with you and show you what it could look like—often with a live demo before you commit."
           secondary={{ to: '/free-demo-portal', label: 'Get a free demo portal', cta: 'work-band-demo' }}
         />
       </MotionConfig>

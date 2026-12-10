@@ -22,7 +22,7 @@ const shortTitle = (t) => t.split(/\s[—–-]\s/)[0];
  * frame to look closer, click again to open the project. "List" switches to the
  * filterable grid.
  */
-export default function PrintGallery({ items }) {
+export default function PrintGallery({ items, onInspect }) {
   const reduce = useReducedMotion();
   const [canGL, setCanGL] = useState(true);
   const [view, setView] = useState('gallery');
@@ -203,7 +203,7 @@ export default function PrintGallery({ items }) {
 
       {showList ? (
         <div className="evo-container">
-          <LaunchGallery items={items} />
+          <LaunchGallery items={items} onInspect={onInspect} />
         </div>
       ) : (
         <div
@@ -267,7 +267,13 @@ export default function PrintGallery({ items }) {
                       <ArrowLeft size={16} aria-hidden="true" /> Back to the gallery
                     </button>
                     <div className="pg-page__media">
-                      <img ref={pimgRef} src={open.image} alt={`${open.title} website`} decoding="async" />
+                      <img
+                        ref={pimgRef}
+                        src={open.image}
+                        className={open.fit === 'contain' ? 'is-contain' : undefined}
+                        alt={`${open.title} website`}
+                        decoding="async"
+                      />
                     </div>
                     <p className={`pg-page__meta${detailsOn ? ' is-on' : ''}`}>
                       <span>{pad(openIdx + 1)} / {pad(items.length)}</span>
@@ -303,7 +309,7 @@ export default function PrintGallery({ items }) {
                       const j = (openIdx + k) % items.length, it = items[j];
                       return (
                         <button key={it.id} type="button" className="pg-card" onClick={() => switchProject(j)}>
-                          <i><img src={it.image} alt="" loading="lazy" decoding="async" /></i>
+                          <i><img src={it.image} className={it.fit === 'contain' ? 'is-contain' : undefined} alt="" loading="lazy" decoding="async" /></i>
                           <b>{shortTitle(it.title)}</b>
                           <small>{it.industry}</small>
                         </button>

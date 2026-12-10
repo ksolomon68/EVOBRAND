@@ -81,7 +81,7 @@ function FlipCard({ project, index, total }) {
  * sideways, with a 01 / 04 counter and a progress rule. Phones: a vertical
  * stack. Static grid when motion is off.
  */
-export default function FlipReel({ label, lead, emphasis, intro, projects }) {
+export default function FlipReel({ id, label, lead, emphasis, intro, projects }) {
   const { engine, status } = useMotionState();
   const rootRef = useRef(null);
   const [active, setActive] = useState(0);
@@ -162,6 +162,7 @@ export default function FlipReel({ label, lead, emphasis, intro, projects }) {
 
   return (
     <section
+      id={id}
       ref={rootRef}
       className={`flip-reel ${status === 'off' ? 'flip-reel--static' : ''}`}
       aria-labelledby="flip-reel-heading"

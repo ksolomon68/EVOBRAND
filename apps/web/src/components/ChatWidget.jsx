@@ -38,7 +38,7 @@ const ANSWERS = {
   },
   platforms: {
     t: 'Here are the platforms already at work. Tap one to open it.',
-    l: ['govcon', 'alliance', 'core', 'ai', 'pivotal'],
+    l: ['alliance', 'govcon', 'core', 'ai', 'pivotal'],
   },
   cert: {
     t: 'EVOBRAND Concepts LLC is SBE, WBE and MBE certified, with 25+ years of experience.',
