@@ -99,6 +99,10 @@ export default function OurWorkPage() {
             { to: '/book-consultation', label: 'Start a project', cta: 'work-hero-start' },
             { to: '#dashboard-demos', label: 'Try a live demo', cta: 'work-hero-demo' },
           ]}
+          cards={[
+            { src: '/projects/optimized/evoalliance-1024.webp', alt: 'EVOALLIANCE business network platform', label: 'EVOALLIANCE', title: 'Business networking platform', to: '#alliance' },
+            { src: '/projects/optimized/evogovcon-1024.webp', alt: 'EVOGOVCON government contracting platform', label: 'EVOGOVCON', title: 'Government contracting ecosystem', to: '#flagship' },
+          ]}
           jumps={[
             { href: '#alliance', label: 'EVOALLIANCE' },
             { href: '#flagship', label: 'Flagship platforms' },

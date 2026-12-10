@@ -1,8 +1,8 @@
-import React, { useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion as fm, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ChevronRight, Plus } from 'lucide-react';
-import { useMotion } from '@/lib/motion.js';
+import { prefersReducedMotion, useMotion } from '@/lib/motion.js';
 import { ButtonLink, Eyebrow, SectionHeading } from '@/components/system/Section.jsx';
 import SectionWipe from '@/components/cinematic/SectionWipe.jsx';
 
@@ -58,90 +58,167 @@ function Crumbs({ items }) {
 }
 
 /**
- * Inner-page hero. Left: breadcrumb, label, a two-part serif headline, intro
- * and CTAs. Right: a framed window onto real work (media) or a short proof
- * list (facts). The window opens on load and settles as you scroll.
+ * Inner-page hero, after MotionSites' "Creative Matter" with the staggered
+ * project cards of "Obsidian": a full-bleed looping video of a sculptural
+ * sphere on navy, a light sans headline whose second line is a serif italic
+ * set in a step, pill CTAs, the intro along the bottom, and two staggered
+ * cards on the right. Cards show work (`cards`, or `media` as one card) or the
+ * page's `facts` as glass cards.
+ *
+ * Everything is in the HTML on first paint (the poster stands in for the
+ * video); the video only loads when motion is welcome and data is not saved,
+ * and pauses while the hero is off screen.
  */
-export function InnerHero({ crumbs, label, lead, emphasis, intro, actions = [], media, facts, jumps }) {
-  const motion = useMotion();
-  const rootRef = useRef(null);
+const HERO_VIDEO = { lg: '/hero/matter-v1.mp4', sm: '/hero/matter-sm-v1.mp4' };
+const HERO_POSTER = { lg: '/hero/matter-poster-v1.webp', sm: '/hero/matter-poster-sm-v1.webp' };
 
-  useLayoutEffect(() => {
+function HeroLink({ to, className, children, ...rest }) {
+  if ((to.startsWith('/') && !to.startsWith('//')) || to.startsWith('#')) {
+    return <Link to={to} className={className} {...rest}>{children}</Link>;
+  }
+  return <a href={to} className={className} {...rest}>{children}</a>;
+}
+
+export function InnerHero({ crumbs, label, lead, emphasis, intro, actions = [], media, cards, facts, jumps }) {
+  const rootRef = useRef(null);
+  const videoRef = useRef(null);
+  const [video, setVideo] = useState(null);
+
+  // The video is an enhancement: skip it for reduced motion and Save-Data.
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    if (navigator.connection?.saveData) return;
+    setVideo(window.innerWidth <= 820 ? HERO_VIDEO.sm : HERO_VIDEO.lg);
+  }, []);
+
+  // Play only while the hero is on screen.
+  useEffect(() => {
+    const v = videoRef.current;
     const root = rootRef.current;
-    if (!motion || !root) return undefined;
-    const { gsap } = motion;
-    const frame = root.querySelector('.inner-hero__window');
-    const img = frame?.querySelector('img');
-    const tweens = [];
-    if (frame) {
-      tweens.push(gsap.fromTo(frame, { clipPath: 'inset(10% 10% 10% 10% round 28px)', autoAlpha: 0 }, {
-        clipPath: 'inset(0% 0% 0% 0% round 20px)', autoAlpha: 1, duration: 1.4, ease: 'expo.out', delay: 0.25,
-      }));
-      tweens.push(gsap.fromTo(img, { scale: 1.18 }, {
-        scale: 1, yPercent: -4, ease: 'none',
-        scrollTrigger: { trigger: root, start: 'top top', end: 'bottom top', scrub: true },
-      }));
-    }
-    const facts = root.querySelectorAll('.inner-hero__fact');
-    if (facts.length) {
-      tweens.push(gsap.from(facts, { autoAlpha: 0, x: 24, duration: 0.9, ease: 'expo.out', stagger: 0.1, delay: 0.5 }));
-    }
-    tweens.push(gsap.from(root.querySelector('.inner-hero__rule'), { scaleX: 0, transformOrigin: 'left center', duration: 1.6, ease: 'expo.inOut', delay: 0.2 }));
-    return () => tweens.forEach((t) => {
-      t.scrollTrigger?.kill();
-      t.revert();
+    if (!video || !v || !root || !('IntersectionObserver' in window)) return undefined;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) v.play().catch(() => {});
+      else v.pause();
     });
-  }, [motion]);
+    io.observe(root);
+    return () => io.disconnect();
+  }, [video]);
+
+  const work = cards?.length
+    ? cards.slice(0, 2)
+    : media
+      ? [{ src: media.src, alt: media.alt, label: media.caption?.split(' · ')[0], title: media.caption?.split(' · ').slice(1).join(' · ') }]
+      : null;
 
   return (
-    <section ref={rootRef} className="inner-hero">
-      <div className="inner-hero__grid" aria-hidden="true" />
-      <div className="evo-container inner-hero__layout">
-        <div className="inner-hero__copy">
-          <Crumbs items={crumbs} />
-          <SectionHeading as="h1" display label={label} lead={lead} emphasis={emphasis} intro={intro}>
+    <>
+      <section ref={rootRef} className="ih">
+        <div className="ih__bg" aria-hidden="true">
+          <img
+            className="ih__poster"
+            src={HERO_POSTER.sm}
+            srcSet={`${HERO_POSTER.sm} 960w, ${HERO_POSTER.lg} 1600w`}
+            sizes="100vw"
+            alt=""
+          />
+          {video && (
+            <video
+              ref={videoRef}
+              className="ih__video"
+              src={video}
+              poster={HERO_POSTER.lg}
+              muted
+              loop
+              playsInline
+              autoPlay
+              preload="auto"
+              onPlaying={(e) => e.currentTarget.classList.add('is-playing')}
+            />
+          )}
+        </div>
+        <div className="ih__shade" aria-hidden="true" />
+
+        <div className="evo-container ih__inner">
+          <div className="ih__copy">
+            <div className="ih__rise ih__d0">
+              <Crumbs items={crumbs} />
+            </div>
+            {label && <p className="ih__label ih__rise ih__d1">{label}</p>}
+            <h1 className="ih__title">
+              <span className="ih__lead ih__rise ih__d2">{lead}</span>
+              {emphasis && (
+                <>
+                  {' '}
+                  <em className="ih__em ih__rise ih__d3">{emphasis}</em>
+                </>
+              )}
+            </h1>
             {actions.length > 0 && (
-              <div className="inner-hero__actions">
+              <div className="ih__actions">
                 {actions.map((a, i) => (
-                  <ButtonLink key={a.to} to={a.to} variant={i === 0 ? 'primary' : 'secondary'} data-cta={a.cta}>
-                    {a.label} {i === 0 && <ArrowRight size={16} aria-hidden="true" />}
-                  </ButtonLink>
+                  <HeroLink
+                    key={a.to}
+                    to={a.to}
+                    data-cta={a.cta}
+                    className={`ih__pill ${i === 0 ? 'ih__pill--solid' : 'ih__pill--glass'} ih__rise ${i === 0 ? 'ih__d4' : 'ih__d5'}`}
+                  >
+                    {a.label}
+                    <span className="ih__well" aria-hidden="true">
+                      {i === 0 ? <ArrowRight size={14} /> : <ArrowUpRight size={14} />}
+                    </span>
+                  </HeroLink>
                 ))}
               </div>
             )}
-          </SectionHeading>
+          </div>
+
+          {intro && <p className="ih__intro ih__rise ih__d6">{intro}</p>}
+
+          {work && (
+            <ul className="ih__cards ih__rise ih__d6" aria-label="Featured work">
+              {work.map((c) => {
+                const body = (
+                  <>
+                    <img src={c.src} alt={c.alt} loading="eager" decoding="async" />
+                    <span className="ih__card-shade" aria-hidden="true" />
+                    <span className="ih__card-text">
+                      {c.label && <span className="ih__card-label">{c.label}</span>}
+                      {c.title && <span className="ih__card-title">{c.title}</span>}
+                    </span>
+                    {c.to && <ArrowUpRight className="ih__card-icon" size={18} aria-hidden="true" />}
+                  </>
+                );
+                return (
+                  <li key={c.src} className="ih__card">
+                    {c.to ? <HeroLink to={c.to} className="ih__card-in">{body}</HeroLink> : <div className="ih__card-in">{body}</div>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {!work && facts?.length > 0 && (
+            <dl className={`ih__facts ih__rise ih__d6${facts.length > 2 ? ' ih__facts--four' : ''}`}>
+              {facts.slice(0, 4).map((f) => (
+                <div key={f.label} className="ih__fact">
+                  <dt>{f.label}</dt>
+                  <dd>{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
-        {media && (
-          <figure className="inner-hero__media">
-            <div className="inner-hero__window">
-              <span className="inner-hero__chrome" aria-hidden="true"><i /><i /><i /></span>
-              <img src={media.src} srcSet={media.srcSet} sizes="(min-width: 1024px) 40vw, 90vw" width={media.width} height={media.height} alt={media.alt} decoding="async" />
-            </div>
-            {media.caption && <figcaption>{media.caption}</figcaption>}
-          </figure>
-        )}
-        {!media && facts && (
-          <dl className="inner-hero__facts">
-            {facts.map((f) => (
-              <div key={f.label} className="inner-hero__fact">
-                <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </div>
-      <div className="evo-container">
-        <div className="inner-hero__rule" aria-hidden="true" />
-        {jumps?.length > 0 && (
-          <nav className="inner-jumps" aria-label="On this page">
+      </section>
+      {jumps?.length > 0 && (
+        <div className="ih-jumps">
+          <nav className="evo-container inner-jumps" aria-label="On this page">
             {jumps.map((j) => (
               <Link key={j.href} to={j.href}>{j.label}</Link>
             ))}
           </nav>
-        )}
-      </div>
-    </section>
+        </div>
+      )}
+    </>
   );
 }
 

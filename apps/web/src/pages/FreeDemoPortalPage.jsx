@@ -374,13 +374,10 @@ export default function FreeDemoPortalPage() {
           { to: '#request', label: 'Request my demo', cta: 'demo-hero-request' },
           { to: '/our-work#dashboard-demos', label: 'See example portals', cta: 'demo-hero-examples' },
         ]}
-        media={{
-          src: '/projects/optimized/rbca-portal-1024.webp',
-          width: 1024,
-          height: 544,
-          alt: 'RBCA Workforce Portal dashboard, an example of a custom portal',
-          caption: 'Example · RBCA Workforce Portal',
-        }}
+        cards={[
+          { src: '/projects/optimized/rbca-portal-1024.webp', alt: 'RBCA Workforce Portal dashboard, an example of a custom portal', label: 'Example', title: 'RBCA Workforce Portal' },
+          { src: '/projects/optimized/evocore-1024.webp', alt: 'EVOCORE operations dashboard', label: 'EVOCORE', title: 'Intelligent operations core' },
+        ]}
       />
 
       <section className="evo-block evo-block--slate" aria-labelledby="benefits-heading">
