@@ -107,14 +107,49 @@ export function createPrintGallery({ canvas, items, reduce, onCurrent, onMode, o
   const haloTex = keep(radial('rgba(34,200,229,0.14)', 'rgba(34,200,229,0)', 0));
   const shadowTex = keep(radial('rgba(0,0,0,0.55)', 'rgba(0,0,0,0)', 0.3));
 
-  // Screenshots: one texture per project, cropped to the frame (cover, anchored to the top of the page).
+  // Screenshots: one texture per project. Default crops to cover (top-anchored);
+  // items with fit === 'contain' show the full uncropped screenshot letterboxed cleanly.
   const loader = new THREE.TextureLoader();
   let loaded = 0;
   const textures = items.map((item) => {
     const t = loader.load(item.image, (tex) => {
-      const ia = tex.image.width / tex.image.height;
-      if (ia > ASPECT) { tex.repeat.set(ASPECT / ia, 1); tex.offset.set((1 - ASPECT / ia) / 2, 0); }
-      else { tex.repeat.set(1, ia / ASPECT); tex.offset.set(0, 1 - ia / ASPECT); }
+      const img = tex.image;
+      const ia = img.width / img.height;
+      if (item.fit === 'contain') {
+        const cw = 1024;
+        const ch = Math.round(cw / ASPECT);
+        const c = document.createElement('canvas');
+        c.width = cw;
+        c.height = ch;
+        const ctx = c.getContext('2d');
+        // Sample top-left & bottom-left edge color from the screenshot so padding blends seamlessly
+        const sample = document.createElement('canvas');
+        sample.width = 1;
+        sample.height = 2;
+        const sctx = sample.getContext('2d');
+        sctx.drawImage(img, 4, 4, 1, 1, 0, 0, 1, 1);
+        sctx.drawImage(img, 4, Math.max(0, img.height - 5), 1, 1, 0, 1, 1, 1);
+        const d = sctx.getImageData(0, 0, 1, 2).data;
+        const grad = ctx.createLinearGradient(0, 0, 0, ch);
+        grad.addColorStop(0, `rgb(${d[0]},${d[1]},${d[2]})`);
+        grad.addColorStop(1, `rgb(${d[4]},${d[5]},${d[6]})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, cw, ch);
+
+        const scale = Math.min(cw / img.width, ch / img.height);
+        const dw = img.width * scale;
+        const dh = img.height * scale;
+        ctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        tex.image = c;
+        tex.repeat.set(1, 1);
+        tex.offset.set(0, 0);
+      } else if (ia > ASPECT) {
+        tex.repeat.set(ASPECT / ia, 1);
+        tex.offset.set((1 - ASPECT / ia) / 2, 0);
+      } else {
+        tex.repeat.set(1, ia / ASPECT);
+        tex.offset.set(0, 1 - ia / ASPECT);
+      }
       tex.needsUpdate = true;
       loaded += 1;
       if (loaded === n) ready.art = true;

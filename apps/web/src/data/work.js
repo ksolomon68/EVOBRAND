@@ -23,16 +23,6 @@ export const FLAGSHIP = [
     link: 'https://evobrand.net/evocore/'
   },
   {
-    id: 102,
-    title: 'Chamber Core',
-    category: 'SaaS Platform',
-    industry: 'Business Solutions',
-    image: '/projects/optimized/chambercore-1024.webp',
-    highlights: ['Saves 12+ Hrs/Wk', '19 Modules', '$0 Setup'],
-    description: 'Stop running your chamber on spreadsheets. The all-in-one platform built to automate dues, events, governance, advocacy, and member engagement.',
-    link: 'https://chambercore.net'
-  },
-  {
     id: 314,
     title: 'EVOBRAND AI',
     subtitle: 'Applied AI for Leadership & Innovation',
@@ -65,6 +55,16 @@ export const FLAGSHIP = [
     highlights: ['Brokerage Overview', 'AI Matching', 'Sales Pipeline', 'Sphere Intelligence'],
     description: 'Full-featured real estate brokerage platform with an agent overview dashboard, live sales pipeline, AI-powered property matching, and Sphere Intelligence insights — all in one connected workspace.',
     link: 'https://evobrandconcepts.com/evoshere/'
+  },
+  {
+    id: 102,
+    title: 'Chamber Core',
+    category: 'SaaS Platform',
+    industry: 'Business Solutions',
+    image: '/projects/optimized/chambercore-1024.webp',
+    highlights: ['Saves 12+ Hrs/Wk', '19 Modules', '$0 Setup'],
+    description: 'Stop running your chamber on spreadsheets. The all-in-one platform built to automate dues, events, governance, advocacy, and member engagement.',
+    link: 'https://chambercore.net'
   },
   {
     id: 104,
@@ -218,6 +218,7 @@ export const RECENT_LAUNCHES = [
     category: 'Web Development',
     industry: 'Entertainment',
     image: '/projects/optimized/helen-giddings-1024.webp',
+    fit: 'contain',
     highlights: ['Author & Memoir', 'Book Launch', 'Direct Orders'],
     description: 'She walked into rooms that weren’t built for her. Official book launch platform for Helen Giddings’s memoir on the courage to show up and build her own seat at the table.',
     link: 'https://helengiddings.com/'
@@ -228,6 +229,7 @@ export const RECENT_LAUNCHES = [
     category: 'Web Development',
     industry: 'Hospitality',
     image: '/projects/optimized/multiplex-1024.webp',
+    fit: 'contain',
     highlights: ['Airport Concessions', 'DFW & DAL', 'Est. 1989'],
     description: 'Hospitality, at the gate. A premier specialty concessions operator serving travelers across major airport terminals since 1989 with proven commercial execution.',
     link: 'https://multiplexinc.net/'
