@@ -179,8 +179,7 @@ export function InnerHero({ crumbs, label, lead, emphasis, intro, actions = [], 
               {work.map((c) => {
                 const body = (
                   <>
-                    <img src={c.src} alt={c.alt} loading="eager" decoding="async" />
-                    <span className="ih__card-shade" aria-hidden="true" />
+                    <span className="ih__card-shot"><img src={c.src} alt={c.alt} loading="eager" decoding="async" /></span>
                     <span className="ih__card-text">
                       {c.label && <span className="ih__card-label">{c.label}</span>}
                       {c.title && <span className="ih__card-title">{c.title}</span>}
