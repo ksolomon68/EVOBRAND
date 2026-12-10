@@ -118,7 +118,7 @@ export default function Footer() {
           </div>
           <div className="sf-cta__panel sf-in sf-in--panel" aria-hidden="true">
             <div className="sf-cta__tilt">
-              <img src="/projects/optimized/evocore-1024.webp?v=2" alt="" width="1024" height="640" loading="lazy" decoding="async" />
+              <img src="/projects/optimized/evoalliance-1024.webp?v=2" alt="" width="1024" height="552" loading="lazy" decoding="async" />
             </div>
           </div>
         </div>
@@ -184,15 +184,10 @@ export default function Footer() {
         </form>
       </div>
 
-      <div className="sf-art">
-        <img className="sf-hand sf-hand--l" src="/footer/hand-l-v1.webp" alt="" width="582" height="290" loading="lazy" decoding="async" />
-        <img className="sf-hand sf-hand--r" src="/footer/hand-r-v1.webp" alt="" width="558" height="328" loading="lazy" decoding="async" />
-        <div className="sf-legal">
-          <span className="site-footer__copyright"><HollySprig /> © {new Date().getFullYear()} EVOBRAND Concepts</span>
-          <span>SBE · WBE · MBE certified</span>
-          <Link to="/accessibility-statement">Accessibility</Link>
-        </div>
-        <p className="sf-word" aria-hidden="true">EVOBRAND</p>
+      <div className="evo-container sf-legal">
+        <span className="site-footer__copyright"><HollySprig /> © {new Date().getFullYear()} EVOBRAND Concepts</span>
+        <span>SBE · WBE · MBE certified</span>
+        <Link to="/accessibility-statement">Accessibility</Link>
       </div>
     </footer>
   );

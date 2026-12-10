@@ -1393,7 +1393,7 @@ html {
 .studio-closing__action p { color: var(--evo-subtle); font-size: var(--step--1); }
 
 /* ─── Footer (after MotionSites "Shipcraft"): closing CTA with a tilted product
-   panel, a four-part footer, and marble hands over a sinking wordmark. ─── */
+   panel, a four-part footer and a legal line. ─── */
 .site-footer {
   position: relative;
   overflow: hidden;
@@ -1589,45 +1589,22 @@ html {
 .sf-field__go:hover { filter: brightness(1.15); }
 .sf-field__go:disabled { opacity: 0.5; }
 
-/* Hands reaching over the legal line, wordmark sinking off the bottom */
-.sf-art { position: relative; height: clamp(15rem, 6rem + 24vw, 30rem); margin-top: clamp(1rem, 3vw, 3rem); pointer-events: none; }
-.sf-hand { position: absolute; z-index: 2; height: auto; user-select: none; }
-.sf-hand--l { left: 0; top: 0; width: 37%; }
-.sf-hand--r { right: 0; top: 11%; width: 35.5%; }
+/* Legal line */
 .sf-legal {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  top: 34%;
-  transform: translateX(-50%);
-  display: grid;
-  justify-items: center;
-  gap: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem 2rem;
+  margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+  padding-block: 1.25rem 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
   font-size: var(--step--2);
   line-height: 1.5;
-  text-align: center;
-  white-space: nowrap;
   color: #6b787f;
-  pointer-events: auto;
 }
 .sf-legal a { color: #8a979e; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.2); text-underline-offset: 3px; }
 .sf-legal a:hover { color: var(--cyan-300); }
-.sf-word {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  bottom: 0;
-  transform: translate(-50%, 30%);
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: clamp(5.5rem, 20.5vw, 24rem);
-  font-weight: 200;
-  line-height: 1;
-  letter-spacing: -0.035em;
-  white-space: nowrap;
-  color: #0f3447;
-  user-select: none;
-}
 
 /* Entrance: pill, then the headline lines rise, then copy, button and panel,
    then the footer body. Plays once, when the footer scrolls into view. */
@@ -1658,11 +1635,7 @@ html {
   .sf-cols { grid-row: auto; grid-template-columns: 1fr 1fr; }
   .sf-cols > :last-child { grid-column: 1 / -1; }
   .sf-btn { width: 100%; justify-content: center; }
-  .sf-art { height: clamp(13rem, 62vw, 20rem); }
-  .sf-art { height: auto; aspect-ratio: 1 / 0.78; }
-  .sf-hand--l { width: 54%; top: 5.5rem; }
-  .sf-hand--r { width: 52%; top: 7.5rem; }
-  .sf-legal { position: relative; left: auto; top: auto; transform: none; white-space: normal; padding-inline: var(--gutter); }
+  .sf-legal { flex-direction: column; align-items: flex-start; }
 }
 
 .route-scene { animation: route-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
