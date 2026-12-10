@@ -146,7 +146,7 @@ export const STOPS = [
     src: '/hq/4-meeting.webp',
     srcSmall: '/hq/4-meeting-sm.webp',
     depth: '/hq/4-meeting-depth.png',
-    aspect: 1672 / 941,
+    aspect: ASPECT,
     focus: [0.62, 0.5],
     headline: 'Come meet us.',
     card: {
