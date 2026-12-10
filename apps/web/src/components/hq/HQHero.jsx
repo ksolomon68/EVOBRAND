@@ -170,9 +170,8 @@ const HOLD = 0.35;
 // 10-second campus fly-in gets more scroll than the 4-second walks.
 const FILMS = ['/hq/film-1.mp4', '/hq/film-2.mp4', '/hq/film-3.mp4'];
 const MOVE = [1.5, 0.85, 0.85];
-// How much of each move the film takes to dissolve into the next still. The
-// lobby→floor film ends on a slightly different view, so it melts in slowly.
-const FADE_OUT = [0.05, 0.3, 0.05];
+// How much of each move the film takes to dissolve into the next still.
+const FADE_OUT = [0.05, 0.05, 0.05];
 const ZOOM = 1.06; // scene and films share this framing
 const RANGE = HOLD * N + MOVE.reduce((a, b) => a + b, 0); // screens of scroll inside the deck
 
