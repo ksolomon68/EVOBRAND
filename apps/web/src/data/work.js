@@ -2,16 +2,6 @@
 
 export const FLAGSHIP = [
   {
-    id: 102,
-    title: 'Chamber Core',
-    category: 'SaaS Platform',
-    industry: 'Business Solutions',
-    image: '/projects/optimized/chambercore-1024.webp',
-    highlights: ['Saves 12+ Hrs/Wk', '19 Modules', '$0 Setup'],
-    description: 'Stop running your chamber on spreadsheets. The all-in-one platform built to automate dues, events, governance, advocacy, and member engagement.',
-    link: 'https://chambercore.net'
-  },
-  {
     id: 103,
     title: 'EVOGOVCON',
     category: 'SaaS Platform',
@@ -20,28 +10,6 @@ export const FLAGSHIP = [
     highlights: ['NAICS Matching', 'Free for Labor & Business', 'Prime Diversity Pipelines'],
     description: 'Federal and state contracting infrastructure that maps skilled trade labor to NAICS codes, certifies small business readiness, and delivers audit-ready diversity pipelines for prime contractors.',
     link: 'https://evogovcon.com/'
-  },
-  {
-    id: 313,
-    title: 'EVOALLIANCE',
-    subtitle: 'The Intelligent Business Network',
-    category: 'SaaS Platform',
-    industry: 'Business Network',
-    image: '/projects/optimized/evoalliance-1024.webp',
-    highlights: ['Capability Matching', 'Strategic Referrals', 'Government Contracting', 'Applied AI'],
-    description: 'Connects entrepreneurs, executives, and strategic partners through explainable capability matching, uniting relationships, government contracting, applied AI, and custom execution in one ecosystem.',
-    link: 'https://alliance.evobrand.net/'
-  },
-  {
-    id: 312,
-    title: 'EVOLedger',
-    subtitle: 'Financial Command Center',
-    category: 'SaaS Platform',
-    industry: 'Construction & Finance',
-    image: '/projects/evoledger.png',
-    highlights: ['Job Costing', 'AP / AR', 'Payroll', 'Cash Flow Forecasting'],
-    description: 'A connected financial command center for contractors, bringing job costing, accounts payable and receivable, payroll, cash flow forecasting, and controller review into one workspace.',
-    link: 'https://evobrandconcepts.com/evoledger/'
   },
   {
     id: 300,
@@ -53,6 +21,38 @@ export const FLAGSHIP = [
     highlights: ['Dispatch', 'Client Approvals', 'Real-Time Job Costing', 'Verified Crew Hours'],
     description: 'Custom field operations software that unifies dispatch, client approvals, real-time job costing, and verified crew hours into one shared operating record.',
     link: 'https://evobrand.net/evocore/'
+  },
+  {
+    id: 102,
+    title: 'Chamber Core',
+    category: 'SaaS Platform',
+    industry: 'Business Solutions',
+    image: '/projects/optimized/chambercore-1024.webp',
+    highlights: ['Saves 12+ Hrs/Wk', '19 Modules', '$0 Setup'],
+    description: 'Stop running your chamber on spreadsheets. The all-in-one platform built to automate dues, events, governance, advocacy, and member engagement.',
+    link: 'https://chambercore.net'
+  },
+  {
+    id: 314,
+    title: 'EVOBRAND AI',
+    subtitle: 'Applied AI for Leadership & Innovation',
+    category: 'AI Implementation & Cohort',
+    industry: 'Executive Education & AI',
+    image: '/projects/optimized/evobrandai-1024.webp',
+    highlights: ['8 Cohort Sessions', '7 Working Assets', 'Safe Harbor Policy', '1:1 Coaching'],
+    description: 'An eight-session hands-on cohort where leaders build real AI workflows, Safe Harbor governance policies, and operational automations in 90-minute labs—with remote 1:1 coaching.',
+    link: 'https://evobrandai.com/'
+  },
+  {
+    id: 312,
+    title: 'EVOLedger',
+    subtitle: 'Financial Command Center',
+    category: 'SaaS Platform',
+    industry: 'Construction & Finance',
+    image: '/projects/evoledger.png',
+    highlights: ['Job Costing', 'AP / AR', 'Payroll', 'Cash Flow Forecasting'],
+    description: 'A connected financial command center for contractors, bringing job costing, accounts payable and receivable, payroll, cash flow forecasting, and controller review into one workspace.',
+    link: 'https://evobrandconcepts.com/evoledger/'
   },
   {
     id: 311,
@@ -375,7 +375,7 @@ export const ACADEMY = {
     { minutes: 15, title: 'Peer Review & Stress Testing', tone: 'cyan' },
     { minutes: 5, title: 'Next Session Challenge & Adjourn', tone: 'navy' },
   ],
-  sessions: [
+    sessions: [
     { focus: 'Mindset & Governance', title: 'Executive AI Mindset & Strategic Landscape', deliverable: 'AI Readiness Audit' },
     { focus: 'Mindset & Governance', title: 'AI Red-Teaming, Governance, Ethics & Privacy', deliverable: 'Safe Harbor Usage Policy' },
     { focus: 'Workflow & Automation', title: 'The 5-Hour Workweek Reclaim & Executive Workflows', deliverable: 'Executive Triage Workspace' },
@@ -384,5 +384,49 @@ export const ACADEMY = {
     { focus: 'Brand & Prototyping', title: 'Rapid Prototyping & Web Strategy', deliverable: 'Interactive Intake / Prototype Mockup' },
     { focus: 'Capstone & Launch', title: 'Capstone Incubator & Change Management', deliverable: 'Stakeholder Capstone Package' },
     { focus: 'Capstone & Launch', title: 'Final Showcase, Project Presentations & Graduation', deliverable: 'Lightning presentation & graduation' },
+  ],
+};
+
+// EVOALLIANCE: #1 Featured Ecosystem Spotlight on Our Work.
+export const ALLIANCE_SPOTLIGHT = {
+  url: 'https://alliance.evobrand.net/',
+  name: 'EVOALLIANCE',
+  stats: [
+    { value: 'DFW', label: 'Built for nationwide reach' },
+    { value: 'Graph', label: 'Explainable match engine' },
+    { value: 4, label: 'Connected divisions', count: true },
+    { value: 'NAICS', label: 'Certs · Capabilities' },
+  ],
+  pillars: [
+    {
+      short: 'Connect',
+      tag: 'Relationships · EVOALLIANCE',
+      title: 'Verified capability profiles and tracked strategic referrals',
+      outcome: 'Warm introductions between entrepreneurs, executives & partners',
+    },
+    {
+      short: 'Compete',
+      tag: 'Opportunities · EVOGOVCON',
+      title: 'Match your capabilities, NAICS codes and certifications to live RFPs',
+      outcome: 'Teaming partners, subcontractor alignment & bid readiness',
+    },
+    {
+      short: 'Execute',
+      tag: 'Transformation · EVOCORE',
+      title: 'Move from partnership to delivery on one shared operating record',
+      outcome: 'Dispatch, approvals, job costing & verified hours in one system',
+    },
+    {
+      short: 'Evolve',
+      tag: 'Intelligence · EVOBRAND AI',
+      title: 'Turn profiles and past performance into AI-powered readiness signals',
+      outcome: 'AI agents, executive readiness labs & automated match scoring',
+    },
+  ],
+  signals: [
+    { code: 'CONNECT', label: 'Relationships · Referrals · Readiness', status: 'EVOALLIANCE' },
+    { code: 'COMPETE', label: 'Opportunities · NAICS · RFPs · Teaming', status: 'EVOGOVCON' },
+    { code: 'EXECUTE', label: 'Transformation · Field & office operations', status: 'EVOCORE' },
+    { code: 'EVOLVE', label: 'Intelligence · AI agents', status: 'EVOBRAND AI' },
   ],
 };

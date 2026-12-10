@@ -52,8 +52,8 @@ const DISTRICTS = [
 ];
 
 const PROJECTS = [
+  ['EVOALLIANCE', 'Member engagement', 'An intelligent business network connecting entrepreneurs, executives and partners through capability matching.', LINKS.alliance],
   ['EVOGOVCON', 'Contracting intelligence', 'Connecting primes, subcontractors and workers through a government contracting platform.', LINKS.govcon],
-  ['EVOALLIANCE', 'Member engagement', 'A connected business community platform evolving from ChamberCore.', LINKS.alliance],
   ['EVOCORE', 'Intelligent operations', 'An operational core concept for integrating business workflows and digital tools.', LINKS.core],
   ['EVOBRAND AI', 'AI implementation', 'Practical AI education, implementation labs and intelligent workflow transformation.', LINKS.ai],
   ['Vibe Hyr', 'Connected experiences', 'A platform designed for personal, educator and business experiences.', LINKS.vibehyr],
@@ -235,7 +235,10 @@ export default function UniverseHome() {
           <button className="uni-motion" type="button" aria-pressed="false">Pause motion</button>
 
           <div className="uni-loader" role="status" aria-live="polite">
-            <p className="uni-loader-word">EVOBRAND</p>
+            <span className="route-curtain__mark">
+              <span className="route-curtain__ring" />
+              <img src="/favicon.png" width="256" height="256" alt="EVOBRAND" />
+            </span>
             <div className="uni-loader-bar"><i className="uni-loader-fill" /></div>
             <div className="uni-loader-pct">0%</div>
           </div>
