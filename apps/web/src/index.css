@@ -964,24 +964,49 @@ html {
 .mega-trigger.is-open::after { transform: scaleX(0); }
 .mega-trigger.is-open .mega-trigger__toggle svg { transform: rotate(180deg); opacity: 1; }
 
-/* Mega menu panel. Positioned against the sticky header. */
+/* Mega menu panel. Positioned against the sticky header. One shell stays up
+   while the pointer moves between menus; .mega-stage animates its height and
+   clips the slides as they cross over. */
 .mega-panel {
   position: absolute;
   top: calc(100% + 12px);
   left: 50%;
   width: min(1240px, calc(100vw - 2 * var(--gutter)));
   margin-left: calc(min(1240px, calc(100vw - 2 * var(--gutter))) / -2);
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--cyan-400) 6%, transparent) 0%, transparent 38%),
+    color-mix(in srgb, #0b1520 88%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow:
+    0 40px 90px -30px rgba(0, 0, 0, 0.8),
+    0 2px 10px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: var(--evo-text);
+}
+.mega-panel::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cyan-400) 75%, transparent), transparent);
+  pointer-events: none;
+}
+.mega-stage { position: relative; overflow: hidden; border-radius: 16px; }
+.mega-stage.is-ready { transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.mega-slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   display: grid;
   grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
   gap: var(--space-l);
-  padding: 14px;
-  border: 1px solid color-mix(in srgb, var(--rule) 90%, var(--cyan-400));
-  border-radius: 28px;
-  background: color-mix(in srgb, var(--slate-800) 94%, transparent);
-  -webkit-backdrop-filter: blur(22px) saturate(1.2);
-  backdrop-filter: blur(22px) saturate(1.2);
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.02) inset;
-  color: var(--evo-text);
 }
 .mega-feature {
   position: relative;
@@ -1173,9 +1198,9 @@ html {
   place-items: center;
   width: 42px;
   height: 42px;
-  border: 1px solid var(--evo-line);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--ink-900) 70%, transparent);
+  background: rgba(255, 255, 255, 0.035);
   color: var(--evo-accent);
   transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
@@ -1189,9 +1214,29 @@ html {
   border-color: color-mix(in srgb, var(--cyan-400) 26%, transparent);
 }
 .mega-link:hover .mega-link__icon,
-.mega-link:focus-visible .mega-link__icon { background: var(--evo-accent); border-color: var(--evo-accent); color: var(--evo-on-accent); }
+.mega-link:focus-visible .mega-link__icon,
+.mega-grid .is-hot .mega-link__icon { background: var(--evo-accent); border-color: var(--evo-accent); color: var(--evo-on-accent); }
 .mega-link:hover .mega-link__arrow,
-.mega-link:focus-visible .mega-link__arrow { color: var(--evo-accent); transform: translate(3px, -3px); }
+.mega-link:focus-visible .mega-link__arrow,
+.mega-grid .is-hot .mega-link__arrow { color: var(--evo-accent); transform: translate(3px, -3px); }
+/* In the desktop panel the shared highlight does the hover, not the link itself. */
+.mega-grid > li { position: relative; }
+.mega-grid .mega-link,
+.mega-grid .mega-link:hover,
+.mega-grid .mega-link:focus-visible { background: transparent; border-color: transparent; }
+.mega-grid .mega-link:focus-visible { outline: 2px solid var(--cyan-400); outline-offset: -2px; }
+.mega-link__hl {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--cyan-400) 22%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--cyan-400) 12%, transparent), transparent 60%),
+    rgba(255, 255, 255, 0.045);
+  pointer-events: none;
+}
+.mega-grid .mega-link { z-index: 1; }
 .mega-portal {
   display: grid;
   grid-template-columns: auto 1fr auto;
