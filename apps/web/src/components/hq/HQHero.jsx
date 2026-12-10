@@ -67,7 +67,7 @@ export const STOPS = [
     id: 'campus',
     src: '/hq/1-campus.webp',
     srcSmall: '/hq/1-campus-sm.webp',
-    depth: '/hq/1-campus-depth.png',
+    depth: '/hq/1-campus-depth-v2.png',
     aspect: ASPECT,
     focus: [0.5, 0.42],
     headline: 'Find your way.',
@@ -89,7 +89,7 @@ export const STOPS = [
     id: 'lobby',
     src: '/hq/2-lobby.webp',
     srcSmall: '/hq/2-lobby-sm.webp',
-    depth: '/hq/2-lobby-depth.png',
+    depth: '/hq/2-lobby-depth-v2.png',
     aspect: ASPECT,
     focus: [0.5, 0.4],
     headline: 'Walk with us.',
@@ -112,7 +112,7 @@ export const STOPS = [
     id: 'floor',
     src: '/hq/3-floor.webp',
     srcSmall: '/hq/3-floor-sm.webp',
-    depth: '/hq/3-floor-depth.png',
+    depth: '/hq/3-floor-depth-v2.png',
     aspect: ASPECT,
     focus: [0.5, 0.42],
     headline: 'Watch it run.',
@@ -143,9 +143,9 @@ export const STOPS = [
   },
   {
     id: 'meeting',
-    src: '/hq/4-meeting.webp',
-    srcSmall: '/hq/4-meeting-sm.webp',
-    depth: '/hq/4-meeting-depth.png',
+    src: '/hq/4-meeting-v2.webp',
+    srcSmall: '/hq/4-meeting-sm-v2.webp',
+    depth: '/hq/4-meeting-depth-v2.png',
     aspect: ASPECT,
     focus: [0.62, 0.5],
     headline: 'Come meet us.',
@@ -172,7 +172,7 @@ const N = STOPS.length;
 const HOLD = 0.35;
 // Films between stops; each starts on one still and ends on the next. The
 // 10-second campus fly-in gets more scroll than the 4-second walks.
-const FILMS = ['/hq/film-1.mp4', '/hq/film-2.mp4', '/hq/film-3.mp4'];
+const FILMS = ['/hq/film-1.mp4', '/hq/film-2.mp4', '/hq/film-3-v2.mp4'];
 const MOVE = [1.5, 0.85, 0.85];
 // How much of each move the film takes to dissolve into the next still.
 const FADE_OUT = [0.05, 0.05, 0.05];
