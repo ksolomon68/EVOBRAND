@@ -9,7 +9,7 @@ import { CtaBand, InnerHero } from '@/components/inner/InnerKit.jsx';
 import { ButtonLink, SectionHeading } from '@/components/system/Section.jsx';
 import AllianceSpotlight from '@/components/work/AllianceSpotlight.jsx';
 import DemoExplorer from '@/components/work/DemoExplorer.jsx';
-import LaunchGallery from '@/components/work/LaunchGallery.jsx';
+import PrintGallery from '@/components/work/PrintGallery.jsx';
 import ProjectQuickLook from '@/components/work/ProjectQuickLook.jsx';
 import { ALLIANCE_SPOTLIGHT, DASHBOARD_DEMOS, FLAGSHIP, RECENT_LAUNCHES, TESTIMONIALS } from '@/data/work.js';
 
@@ -413,12 +413,12 @@ export default function OurWorkPage() {
                 label="04 · Recent launches"
                 lead="Websites for businesses,"
                 emphasis="nonprofits and campaigns."
-                intro="Search by keyword, filter by sector, or switch between our visual showcase and editorial index. Open a Quick Look preview without leaving the page."
+                intro="Walk the 3D gallery: drag along the wall, click a site to look closer, click again for the story—or switch to List to search, filter by sector, and inspect live previews."
               />
               <ButtonLink to="/services/web-development" variant="secondary">Web development service</ButtonLink>
             </div>
-            <LaunchGallery items={RECENT_LAUNCHES} onInspect={openInspector} />
           </div>
+          <PrintGallery items={RECENT_LAUNCHES} onInspect={openInspector} />
         </section>
 
         <section id="videos" className="evo-block evo-block--slate" aria-labelledby="videos-heading">
