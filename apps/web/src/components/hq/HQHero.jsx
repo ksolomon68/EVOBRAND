@@ -44,11 +44,10 @@ const PLATFORMS = [
   },
   {
     pillar: 'Execute',
-    name: 'EVOBRAND CONCEPTS',
+    name: 'EVOCORE',
     description: 'Architect intelligent operational cores with websites, custom software and automation built around real business needs.',
     features: ['Custom software and web development', 'AI-powered automation', 'Digital transformation and accessibility'],
-    link: LINKS.services,
-    internal: true,
+    link: LINKS.core,
   },
 ];
 
