@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getLoadedMotion } from '@/lib/motion.js';
 import { createUniverse } from './universe.js';
@@ -9,39 +9,87 @@ import './universe.css';
 
 const LINKS = {
   book: '/book-consultation',
-  work: '/our-work',
+  services: '/services',
   govcon: 'https://evogovcon.com/',
   alliance: 'https://alliance.evobrand.net/',
   core: 'https://evobrand.net/evocore/',
   ai: 'https://evobrandai.com/',
-  pivotal: 'http://pivotalvoice.org/',
+  pivotal: 'https://pivotalvoice.org/',
+  vibehyr: 'https://vibehyr.com/',
 };
 
+// The four pillars of EVOBRAND ONE, in the order of the workstation pins.
+const DISTRICTS = [
+  {
+    pillar: 'CONNECT',
+    name: 'EVOALLIANCE',
+    description: 'Connect businesses, strengthen member relationships and build more active professional communities.',
+    features: ['Member and relationship management', 'Business networking', 'Community engagement'],
+    link: LINKS.alliance,
+  },
+  {
+    pillar: 'COMPETE',
+    name: 'EVOGOVCON',
+    description: 'Bring contractors, subcontractors and opportunities together in a government contracting ecosystem.',
+    features: ['Opportunity discovery', 'Contractor connections', 'Teaming and collaboration'],
+    link: LINKS.govcon,
+  },
+  {
+    pillar: 'EVOLVE',
+    name: 'EVOBRAND AI',
+    description: 'Move beyond AI awareness toward practical implementation, executive education and intelligent workflows.',
+    features: ['AI implementation labs', 'Executive education', 'Automation strategy'],
+    link: LINKS.ai,
+  },
+  {
+    pillar: 'EXECUTE',
+    name: 'EVOBRAND CONCEPTS',
+    description: 'Architect intelligent operational cores with websites, custom software and automation built around real business needs.',
+    features: ['Custom software and web development', 'AI-powered automation', 'Digital transformation and accessibility'],
+    link: LINKS.services,
+    internal: true,
+  },
+];
+
+const PROJECTS = [
+  ['EVOGOVCON', 'Contracting intelligence', 'Connecting primes, subcontractors and workers through a government contracting platform.', LINKS.govcon],
+  ['EVOALLIANCE', 'Member engagement', 'A connected business community platform evolving from ChamberCore.', LINKS.alliance],
+  ['EVOCORE', 'Intelligent operations', 'An operational core concept for integrating business workflows and digital tools.', LINKS.core],
+  ['EVOBRAND AI', 'AI implementation', 'Practical AI education, implementation labs and intelligent workflow transformation.', LINKS.ai],
+  ['Vibe Hyr', 'Connected experiences', 'A platform designed for personal, educator and business experiences.', LINKS.vibehyr],
+  ['Pivotal Voice', 'Civic media', 'A civic media platform focused on community conversations.', LINKS.pivotal],
+];
+
 // Hotspots per scene. x and y are positions inside each image, 0 to 1.
-// An item with `goto` flies to that scene; an item with `internal` stays in the app.
+// `district` selects a pillar card, `exhibit` opens a project, `goto` flies to a scene.
 const ITEMS = [
-  [{ x: 0.664, y: 0.383, label: 'Enter EVOBRAND', sub: 'Step inside', goto: 1 }],
+  [],
   [],
   [
-    { x: 0.478, y: 0.52, label: 'Government contracting', sub: 'EVOGOVCON', href: LINKS.govcon },
-    { x: 0.386, y: 0.675, label: 'Business networking', sub: 'EVOALLIANCE', href: LINKS.alliance },
-    { x: 0.855, y: 0.52, label: 'Intelligent automation', sub: 'EVOBRAND AI', href: LINKS.ai },
-    { x: 0.903, y: 0.68, label: 'Field and office operations', sub: 'EVOCORE', href: LINKS.core },
+    { x: 0.38, y: 0.69, label: 'CONNECT', district: 0 },
+    { x: 0.48, y: 0.52, label: 'COMPETE', district: 1 },
+    { x: 0.88, y: 0.52, label: 'EVOLVE', district: 2 },
+    { x: 0.87, y: 0.63, label: 'EXECUTE', district: 3 },
   ],
   [
-    { x: 0.22, y: 0.627, label: 'EVOGOVCON', sub: 'Government contracting', href: LINKS.govcon },
-    { x: 0.38, y: 0.54, label: 'EVOALLIANCE', sub: 'Business networking', href: LINKS.alliance },
-    { x: 0.52, y: 0.47, label: 'Pivotal Voice', sub: 'Civic engagement', href: LINKS.pivotal },
-    { x: 0.56, y: 0.75, label: 'EVOBRAND AI', sub: 'Intelligent automation', href: LINKS.ai },
-    { x: 0.82, y: 0.53, label: 'EVOCORE', sub: 'Field and office operations', href: LINKS.core },
-    { x: 0.885, y: 0.64, label: 'Your platform next', sub: 'Book a strategy call', href: LINKS.book, internal: true },
+    { x: 0.22, y: 0.63, label: PROJECTS[0][0], sub: 'Explore exhibit', exhibit: 0 },
+    { x: 0.38, y: 0.54, label: PROJECTS[1][0], sub: 'Explore exhibit', exhibit: 1 },
+    { x: 0.52, y: 0.46, label: PROJECTS[2][0], sub: 'Explore exhibit', exhibit: 2 },
+    { x: 0.82, y: 0.54, label: PROJECTS[3][0], sub: 'Explore exhibit', exhibit: 3 },
+    { x: 0.9, y: 0.57, label: PROJECTS[4][0], sub: 'Explore exhibit', exhibit: 4 },
+    { x: 0.56, y: 0.76, label: PROJECTS[5][0], sub: 'Explore exhibit', exhibit: 5 },
   ],
-  [{ x: 0.66, y: 0.7, label: 'Your seat at the table', sub: 'Book a strategy call', href: LINKS.book, internal: true }],
+  [],
 ];
 
 export default function UniverseHome() {
   const rootRef = useRef(null);
+  const dialogRef = useRef(null);
   const navigate = useNavigate();
+  const [district, setDistrict] = useState(0);
+  const [exhibit, setExhibit] = useState(null);
+  const cb = useRef({});
+  cb.current = { setDistrict, setExhibit };
 
   useEffect(() => {
     const root = rootRef.current;
@@ -49,6 +97,8 @@ export default function UniverseHome() {
     return createUniverse(root, {
       items: ITEMS,
       navigate: (href) => navigate(href),
+      onDistrict: (n) => cb.current.setDistrict(n),
+      onExhibit: (n) => cb.current.setExhibit(n),
       scrollTo: (y) => {
         const lenis = getLoadedMotion()?.lenis;
         if (lenis) lenis.scrollTo(y, { duration: 1.4 });
@@ -57,6 +107,16 @@ export default function UniverseHome() {
     });
   }, [navigate]);
 
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (!d) return;
+    if (exhibit != null && !d.open && typeof d.showModal === 'function') d.showModal();
+    if (exhibit == null && d.open) d.close();
+  }, [exhibit]);
+
+  const dist = DISTRICTS[district];
+  const proj = exhibit != null ? PROJECTS[exhibit] : null;
+
   return (
     <div className="uni" ref={rootRef}>
       <div className="uni-track">
@@ -64,108 +124,115 @@ export default function UniverseHome() {
           <div className="uni-vignette" aria-hidden="true" />
           <div className="uni-grain" aria-hidden="true" />
 
-          <section className="uni-panel p-universe" aria-label="Welcome">
+          <section className="uni-panel p-universe" aria-label="Arrival">
             <div className="uni-panel-inner">
-              <p className="uni-eyebrow">Digital agency &middot; Dallas&ndash;Fort Worth</p>
+              <p className="uni-eyebrow">The EVOBRAND universe</p>
               <h1>
-                Custom software.<br />
-                Intelligent automation.<br />
-                <em>Limitless innovation.</em>
+                We build<br />
+                what&rsquo;s <em>next.</em>
               </h1>
               <p className="uni-lead">
-                Websites, portals, applications and automation for government agencies, corporations and nonprofits.
+                Technology that connects people, powers operations and transforms the way business works.
               </p>
               <div className="uni-btns">
-                <a className="uni-btn uni-btn-solid" href={LINKS.book} data-internal="1">Book a strategy call</a>
-                <button className="uni-btn uni-btn-ghost" type="button" data-goto="1">Step inside</button>
+                <button className="uni-btn uni-btn-solid" type="button" data-goto="1">Enter the universe</button>
+                <button className="uni-btn uni-btn-ghost" type="button" data-goto="4">Let&rsquo;s build together</button>
               </div>
             </div>
+            <button className="uni-next" type="button" data-goto="1">Scroll to explore <span aria-hidden="true">&darr;</span></button>
           </section>
 
-          <section className="uni-panel p-approach" aria-label="Welcome from Keisha">
+          <section className="uni-panel p-approach" aria-label="Approach">
             <div className="uni-panel-inner">
-              <p className="uni-eyebrow">Welcome</p>
-              <h2>Let me show you around.</h2>
+              <p className="uni-eyebrow">The approach</p>
+              <h2>
+                Enter a more<br />
+                <em>intelligent world.</em>
+              </h2>
               <p className="uni-lead">
-                I&rsquo;m Keisha Solomon, founder of EVOBRAND. For 25+ years we have built websites, portals and
-                automation for agencies, corporations and nonprofits. Come on in.
+                Welcome to EVOBRAND. I&rsquo;m Keisha AI, your digital guide. Explore how we connect technology, people
+                and opportunity to build intelligent businesses.
               </p>
               <div className="uni-btns">
-                <button className="uni-btn uni-btn-solid" type="button" data-goto="2">Step inside</button>
-                <a className="uni-btn uni-btn-ghost" href={LINKS.book} data-internal="1">Book a strategy call</a>
+                <button className="uni-btn uni-btn-solid" type="button" data-goto="2">Enter the Intelligence Center</button>
               </div>
             </div>
+            <button className="uni-next" type="button" data-goto="2">Continue inside <span aria-hidden="true">&darr;</span></button>
           </section>
 
-          <section className="uni-panel p-intel" aria-label="What we build">
+          <section className="uni-panel p-intel" aria-label="The Intelligence Center">
             <div className="uni-panel-inner">
-              <p className="uni-eyebrow">What we build</p>
+              <p className="uni-eyebrow">The Intelligence Center</p>
               <h2>
-                Start with the problem.<br />
-                <em>Build the right system.</em>
+                One ecosystem.<br />
+                <em>Endless possibilities.</em>
               </h2>
-              <p className="uni-lead">
-                Websites and portals. Applications and automation. Brand and creative. Tap a station to see where each
-                one is already at work.
-              </p>
+              <p className="uni-lead">Select a workstation to explore the four pillars of EVOBRAND ONE.</p>
+              <article className="uni-district" aria-live="polite">
+                <p className="uni-eyebrow">{dist.pillar} / district</p>
+                <h3>{dist.name}</h3>
+                <p className="uni-district-desc">{dist.description}</p>
+                <ul>
+                  {dist.features.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+                {dist.internal ? (
+                  <a className="uni-btn uni-btn-solid" href={dist.link} data-internal="1">Visit {dist.name}</a>
+                ) : (
+                  <a className="uni-btn uni-btn-solid" href={dist.link} target="_blank" rel="noopener noreferrer">Visit {dist.name}</a>
+                )}
+              </article>
             </div>
+            <button className="uni-next" type="button" data-goto="3">Visit the innovation gallery <span aria-hidden="true">&darr;</span></button>
           </section>
 
-          <section className="uni-panel p-gallery" aria-label="Our work">
+          <section className="uni-panel p-gallery" aria-label="The Innovation Gallery">
             <div className="uni-panel-inner">
-              <p className="uni-eyebrow">The record</p>
+              <p className="uni-eyebrow">The innovation gallery</p>
               <h2>
-                Experience you can verify.<br />
-                <em>Work you can open.</em>
+                Real problems.<br />
+                <em>Intelligent solutions.</em>
               </h2>
-              <p className="uni-lead">Live platforms, built for real people and put to work every day.</p>
+              <p className="uni-lead">Select an exhibit to discover the platforms we are building.</p>
             </div>
+            <button className="uni-next" type="button" data-goto="4">Continue to the lounge <span aria-hidden="true">&darr;</span></button>
           </section>
 
-          <section className="uni-panel p-lounge" aria-label="Executive lounge">
+          <section className="uni-panel p-lounge" aria-label="The Executive Lounge">
             <div className="uni-panel-inner">
-              <p className="uni-eyebrow">The lounge</p>
+              <p className="uni-eyebrow">The executive lounge</p>
               <h2>
-                Your seat is ready.<br />
-                <em>Let&rsquo;s plan what is next.</em>
+                Your future<br />
+                starts <em>here.</em>
               </h2>
-              <p className="uni-lead">Bring the problem. We will map the system, the timeline and the team to build it.</p>
+              <p className="uni-lead">Bring your challenge. We&rsquo;ll help you architect an intelligent solution.</p>
               <div className="uni-btns">
-                <a className="uni-btn uni-btn-solid" href={LINKS.book} data-internal="1">Book a strategy call</a>
+                <a className="uni-btn uni-btn-solid" href={LINKS.book} data-internal="1">Book a consultation</a>
               </div>
+              <p className="uni-creds">EVOBRAND CONCEPTS, LLC &middot; MBE / SBE / WBE &middot; SAM.gov registered</p>
             </div>
+            <button className="uni-next" type="button" data-goto="0">Return to the universe <span aria-hidden="true">&uarr;</span></button>
           </section>
 
-          <div className="uni-cta">
-            <div className="uni-cta-inner">
-              <p className="uni-eyebrow">Start a conversation</p>
-              <h2>
-                Make the next thing<br />
-                <em>work beautifully.</em>
-              </h2>
-              <p className="uni-lead">
-                What is getting in your team&rsquo;s way? Tell us, and we will show you the system that fixes it.
-              </p>
-              <div className="uni-btns center">
-                <a className="uni-btn uni-btn-solid" href={LINKS.book} data-internal="1">Book a strategy call</a>
-                <a className="uni-btn uni-btn-ghost" href={LINKS.work} data-internal="1">See our work</a>
-              </div>
-            </div>
-          </div>
-
-          <img
-            className="uni-keisha"
-            src="/universe/keisha.webp"
-            alt="Keisha Solomon, founder of EVOBRAND, gesturing a welcome"
-            width="768"
-            height="1152"
-            decoding="async"
-          />
+          <figure className="uni-keisha">
+            <img
+              src="/universe/keisha-ai.webp"
+              alt="Keisha AI, digital twin of EVOBRAND founder Keisha Solomon, welcoming visitors"
+              width="760"
+              height="1140"
+              decoding="async"
+            />
+            <figcaption>
+              <strong>KEISHA <em>AI</em></strong>
+              <span>Your digital welcome host</span>
+            </figcaption>
+          </figure>
 
           <div className="uni-pins" />
-          <nav className="uni-dots" aria-label="Scenes" />
+          <nav className="uni-dots" aria-label="Chapters" />
           <div className="uni-chips" aria-label="Explore" />
-          <div className="uni-hint" aria-hidden="true"><span>Scroll to enter</span><i /></div>
+          <button className="uni-motion" type="button" aria-pressed="false">Pause motion</button>
 
           <div className="uni-loader" role="status" aria-live="polite">
             <p className="uni-loader-word">EVOBRAND</p>
@@ -174,6 +241,16 @@ export default function UniverseHome() {
           </div>
         </div>
       </div>
+
+      <dialog ref={dialogRef} className="uni-dialog" onClose={() => setExhibit(null)} aria-labelledby="uni-dlg-title">
+        <button className="uni-dialog-x" type="button" aria-label="Close project" onClick={() => setExhibit(null)}>&times;</button>
+        <p className="uni-eyebrow">Project showcase</p>
+        <h2 id="uni-dlg-title">{proj ? proj[0] : ''}</h2>
+        <p className="uni-lead">{proj ? proj[2] : ''}</p>
+        {proj && (
+          <a className="uni-btn uni-btn-solid" href={proj[3]} target="_blank" rel="noopener noreferrer">Visit project</a>
+        )}
+      </dialog>
     </div>
   );
 }

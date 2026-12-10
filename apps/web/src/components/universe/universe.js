@@ -10,15 +10,15 @@
 // destroy() function. It owns no React state; UniverseHome.jsx owns the markup.
 
 export const SCENES = [
-  { id: 'universe', name: 'The universe', focus: [0.62, 0.5] },
-  { id: 'approach', name: 'The approach', focus: [0.55, 0.5] },
-  { id: 'intel', name: 'Intelligence center', focus: [0.55, 0.5] },
-  { id: 'gallery', name: 'The work', focus: [0.55, 0.5] },
-  { id: 'lounge', name: 'Executive lounge', focus: [0.6, 0.5] },
+  { id: 'universe', name: 'Arrival', focus: [0.62, 0.5] },
+  { id: 'approach', name: 'Approach', focus: [0.55, 0.5] },
+  { id: 'intel', name: 'Intelligence', focus: [0.55, 0.5] },
+  { id: 'gallery', name: 'Innovation', focus: [0.55, 0.5] },
+  { id: 'lounge', name: 'Connect', focus: [0.6, 0.5] },
 ];
 
 const N = SCENES.length;
-const PMAX = 4.65; // scroll range: scenes 0 to 4, then the closing call to action
+const PMAX = N - 1; // scroll range: scenes 0 to 4
 const ZOOM = 1.1; // base zoom leaves room for parallax at the edges
 const AMP = 0.032; // parallax strength
 const ASPECT = 1672 / 941;
@@ -105,17 +105,17 @@ export function createUniverse(root, opts) {
   canvas.setAttribute('aria-hidden', 'true');
   stage.insertBefore(canvas, stage.firstChild);
   const panels = qa('.uni-panel');
-  const cta = q('.uni-cta');
   const keisha = q('.uni-keisha');
   const pinsRoot = q('.uni-pins');
   const chipsRoot = q('.uni-chips');
   const dotsRoot = q('.uni-dots');
-  const hint = q('.uni-hint');
+  const motionBtn = q('.uni-motion');
   const loader = q('.uni-loader');
   const fill = q('.uni-loader-fill');
   const pctEl = q('.uni-loader-pct');
 
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reduce = reduceMq.matches;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   const isMobile = () => window.innerWidth <= 760;
 
@@ -291,7 +291,14 @@ export function createUniverse(root, opts) {
 
   /* pins, dots, chips */
   function linkAttrs(el, it) {
-    if (it.goto != null) {
+    if (it.district != null) {
+      el.type = 'button';
+      el.setAttribute('data-district', it.district);
+      el.setAttribute('aria-pressed', String(it.district === activeDistrict));
+    } else if (it.exhibit != null) {
+      el.type = 'button';
+      el.setAttribute('data-exhibit', it.exhibit);
+    } else if (it.goto != null) {
       el.type = 'button';
       el.setAttribute('data-goto', it.goto);
     } else if (it.internal) {
@@ -303,18 +310,20 @@ export function createUniverse(root, opts) {
       el.rel = 'noopener';
     }
   }
+  const isBtn = (it) => it.goto != null || it.district != null || it.exhibit != null;
+  let activeDistrict = 0;
   const pinEls = [];
   SCENES.forEach((s, si) => {
     pinEls[si] = [];
     (items[si] || []).forEach((it) => {
-      const el = document.createElement(it.goto != null ? 'button' : 'a');
-      el.className = 'uni-pin' + (it.x > 0.72 ? ' flip' : '');
+      const el = document.createElement(isBtn(it) ? 'button' : 'a');
+      el.className = 'uni-pin' + (it.district != null ? ' station' : it.x > 0.72 ? ' flip' : '');
       linkAttrs(el, it);
-      el.setAttribute('aria-label', it.label + ', ' + it.sub);
+      el.setAttribute('aria-label', it.sub ? it.label + ', ' + it.sub : it.label);
       el.tabIndex = -1;
       el.innerHTML = '<span class="dot"></span><span class="tag"><b></b><i></i></span>';
       el.querySelector('b').textContent = it.label;
-      el.querySelector('i').textContent = it.sub;
+      el.querySelector('i').textContent = it.sub || '';
       pinsRoot.appendChild(el);
       pinEls[si].push({ el, it });
     });
@@ -332,11 +341,11 @@ export function createUniverse(root, opts) {
     chipScene = si;
     chipsRoot.innerHTML = '';
     (items[si] || []).forEach((it) => {
-      const el = document.createElement(it.goto != null ? 'button' : 'a');
+      const el = document.createElement(isBtn(it) ? 'button' : 'a');
       linkAttrs(el, it);
       el.innerHTML = '<b></b><i></i>';
       el.querySelector('b').textContent = it.label;
-      el.querySelector('i').textContent = it.sub;
+      el.querySelector('i').textContent = it.sub || '';
       chipsRoot.appendChild(el);
     });
     chipsRoot.scrollLeft = 0;
@@ -371,6 +380,18 @@ export function createUniverse(root, opts) {
     else window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
   }
   on(root, 'click', (e) => {
+    const dsel = e.target.closest('[data-district]');
+    if (dsel) {
+      e.preventDefault();
+      setDistrict(parseInt(dsel.getAttribute('data-district'), 10));
+      return;
+    }
+    const ex = e.target.closest('[data-exhibit]');
+    if (ex) {
+      e.preventDefault();
+      if (opts.onExhibit) opts.onExhibit(parseInt(ex.getAttribute('data-exhibit'), 10));
+      return;
+    }
     const g = e.target.closest('[data-goto]');
     if (g) {
       e.preventDefault();
@@ -383,7 +404,30 @@ export function createUniverse(root, opts) {
       opts.navigate(a.getAttribute('href'));
     }
   });
-  on(window, 'uni:goto', (e) => goTo(Number(e.detail) || 0));
+  function setDistrict(n) {
+    activeDistrict = n;
+    qa('[data-district]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-district')) === n)));
+    if (opts.onDistrict) opts.onDistrict(n);
+  }
+  on(window, 'uni:goto', (e) => {
+    const d = e.detail;
+    if (d && typeof d === 'object') {
+      if (d.district != null) setDistrict(Number(d.district));
+      goTo(Number(d.scene) || 0);
+    } else goTo(Number(d) || 0);
+  });
+
+  function applyMotion(off) {
+    reduce = off;
+    root.classList.toggle('paused', off);
+    if (motionBtn) {
+      motionBtn.textContent = off ? 'Enable motion' : 'Pause motion';
+      motionBtn.setAttribute('aria-pressed', String(off));
+    }
+  }
+  applyMotion(reduce);
+  if (motionBtn) on(motionBtn, 'click', () => applyMotion(!reduce));
+  on(reduceMq, 'change', (e) => applyMotion(e.matches));
 
   /* scroll and pointer */
   let p = 0;
@@ -537,7 +581,6 @@ export function createUniverse(root, opts) {
 
     for (let k = 0; k < panels.length; k += 1) {
       let a = alphaFor(k, p);
-      if (k === N - 1) a *= 1 - smooth(0.05, 0.3, extra);
       const pe = panels[k];
       pe.style.opacity = a.toFixed(3);
       pe.style.visibility = a > 0.01 ? 'visible' : 'hidden';
@@ -545,22 +588,16 @@ export function createUniverse(root, opts) {
       pe.style.pointerEvents = a > 0.6 ? 'auto' : 'none';
     }
 
-    const ca = smooth(0.18, 0.55, extra);
-    cta.style.opacity = ca.toFixed(3);
-    cta.style.visibility = ca > 0.01 ? 'visible' : 'hidden';
-    cta.style.pointerEvents = ca > 0.6 ? 'auto' : 'none';
-
     const ka = alphaFor(1, p);
     keisha.style.opacity = ka.toFixed(3);
     keisha.style.visibility = ka > 0.01 ? 'visible' : 'hidden';
     const kx = reduce ? 0 : -mouse.x * 14;
     const ky = reduce ? 0 : -mouse.y * 6;
-    keisha.style.transform = 'translate3d(' + (kx - (1 - ka) * 70 * (p > 1 ? 0.3 : 1)).toFixed(1) + 'px,' + ky.toFixed(1) + 'px,0)';
+    keisha.style.transform = 'translate3d(' + (kx + (1 - ka) * 70 * (p > 1 ? 0.3 : 1)).toFixed(1) + 'px,' + ky.toFixed(1) + 'px,0)';
 
     if (!isMobile() && hasGL) {
       for (let s = 0; s < N; s += 1) {
         let sa = alphaFor(s, p);
-        if (s === N - 1) sa *= 1 - smooth(0.03, 0.2, extra);
         const zoomS = s === i ? ZOOM + (reduce ? 0 : 0.5 * f * f * f) + extra * 0.08 : Math.max(1.06, ZOOM - 0.04 * (1 - mixF));
         const shS = s === i ? shift : shift - 0.02;
         for (let k = 0; k < pinEls[s].length; k += 1) {
@@ -586,7 +623,6 @@ export function createUniverse(root, opts) {
     const active = Math.round(Math.min(p, N - 1));
     const dts = dotsRoot.children;
     for (let d = 0; d < dts.length; d += 1) dts[d].classList.toggle('on', d === active);
-    hint.style.opacity = clamp(1 - p * 6, 0, 1).toFixed(3);
 
     raf = requestAnimationFrame(frame);
   }
