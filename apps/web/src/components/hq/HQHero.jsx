@@ -131,6 +131,16 @@ export const STOPS = [
       cta: 'Step into the meeting room',
       panel: { id: 'platforms', label: 'Explore the platforms' },
     },
+    // Hotspots on the floor's screens, one per pillar (index into PLATFORMS).
+    // Points are inside the image (0 to 1); `d` is the depth there, so a pin
+    // moves with the parallax. Narrower views see less of the room, and on
+    // mid widths the card covers the right-hand desks (`mid` overrides `wide`).
+    pins: [
+      { pillar: 0, wide: [0.195, 0.225, 0.11], narrow: [0.47, 0.44, 0.05] },
+      { pillar: 1, wide: [0.22, 0.565, 0.45], narrow: [0.405, 0.511, 0.24] },
+      { pillar: 2, wide: [0.42, 0.52, 0.25], narrow: [0.443, 0.522, 0.27] },
+      { pillar: 3, wide: [0.62, 0.475, 0.16], mid: [0.47, 0.44, 0.05], narrow: [0.58, 0.47, 0.12] },
+    ],
   },
   {
     id: 'meeting',
@@ -186,6 +196,49 @@ function toPos(screens) {
 /** Scroll offset (in screens) of the middle of stop i's hold. */
 const holdAt = (i) => i * HOLD + MOVE.slice(0, i).reduce((a, b) => a + b, 0) + HOLD / 2;
 
+const FLOOR = STOPS.findIndex((s) => s.id === 'floor');
+
+/**
+ * Where an image point lands in the view, in pixels. Live mode matches the
+ * shader (zoom, clamped focus, depth shift); static mode matches the plate's
+ * object-fit: cover with object-position at the focus.
+ */
+function project(stop, [x, y, d], w, h, live, ptr, amp) {
+  const va = w / h;
+  let vx = va > stop.aspect ? 1 : va / stop.aspect;
+  let vy = va > stop.aspect ? stop.aspect / va : 1;
+  let cx;
+  let cy;
+  if (live) {
+    vx /= ZOOM;
+    vy /= ZOOM;
+    cx = Math.min(1 - vx / 2, Math.max(vx / 2, stop.focus[0]));
+    cy = Math.min(1 - vy / 2, Math.max(vy / 2, stop.focus[1]));
+    const k = d - 0.42;
+    x += ptr.x * amp * k;
+    y += ptr.y * amp * k * 0.7;
+  } else {
+    cx = stop.focus[0] * (1 - vx) + vx / 2;
+    cy = stop.focus[1] * (1 - vy) + vy / 2;
+  }
+  return [((x - cx) / vx + 0.5) * w, ((y - cy) / vy + 0.5) * h];
+}
+
+/** The glass card's content for one pillar picked on the floor. */
+function pillarCard(n) {
+  const pf = PLATFORMS[n];
+  return {
+    label: `EVOBRAND ONE · ${pf.pillar}`,
+    title: pf.name,
+    big: `0${n + 1}`,
+    dot: `${pf.pillar} pillar`,
+    line: pf.description,
+    long: true,
+    facts: pf.features.map((f, j) => [`0${j + 1}`, f]),
+    pf,
+  };
+}
+
 function webglOK() {
   try {
     const c = document.createElement('canvas');
@@ -206,7 +259,51 @@ export default function HQHero() {
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
   const [panel, setPanel] = useState(null); // 'projects' | 'platforms' | null
+  const [pillar, setPillar] = useState(null); // pillar picked from a floor hotspot
+  const pinsRef = useRef(null);
   const dialogRef = useRef(null);
+
+  // A picked pillar belongs to the floor; leaving the floor puts its card back.
+  useEffect(() => {
+    if (active !== FLOOR) setPillar(null);
+  }, [active]);
+
+  // Keep the floor's pins on their screens while the floor is in view.
+  useEffect(() => {
+    if (active !== FLOOR || mode === 'pending') return undefined;
+    const box = pinsRef.current;
+    const view = rootRef.current?.querySelector('.hq-view');
+    if (!box || !view) return undefined;
+    const stop = STOPS[FLOOR];
+    const els = [...box.children];
+    const card = view.querySelector('.hq-card');
+    let raf = 0;
+    const place = () => {
+      const w = view.clientWidth;
+      const h = view.clientHeight;
+      const scene = sceneRef.current;
+      const live = mode === 'live' && !!scene;
+      const ptr = live ? scene.pointer() : { x: 0, y: 0 };
+      const va = w / h;
+      const at = (p) => (va < 1.1 ? p.narrow : va < 1.6 ? p.mid || p.wide : p.wide);
+      // Pins under the glass card hide rather than sit behind it.
+      const vr = view.getBoundingClientRect();
+      const cr = card?.getBoundingClientRect();
+      const cx0 = cr ? cr.left - vr.left - 24 : w;
+      const cy0 = cr ? cr.top - vr.top - 6 : h;
+      stop.pins.forEach((p, k) => {
+        const el = els[k];
+        if (!el) return;
+        const [px, py] = project(stop, at(p), w, h, live, ptr, live ? scene.amp : 0);
+        el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+        el.classList.toggle('is-flip', px > w * 0.55);
+        el.classList.toggle('is-out', px < 18 || px > w - 18 || py < 60 || py > h - 18 || (px > cx0 && py > cy0));
+      });
+      raf = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(raf);
+  }, [active, mode]);
 
   // Panels open as modal dialogs; page scrolling pauses while one is open.
   useEffect(() => {
@@ -371,13 +468,14 @@ export default function HQHero() {
   );
 
   const stop = STOPS[active];
-  const c = stop.card;
+  const picked = active === FLOOR && pillar != null;
+  const c = picked ? pillarCard(pillar) : stop.card;
   const live = mode === 'live';
 
   return (
     <section
       ref={rootRef}
-      className={`hq hq--${mode}${glReady ? ' is-ready' : ''}`}
+      className={`hq hq--${mode}${glReady ? ' is-ready' : ''}${active === FLOOR ? ' is-floor' : ''}`}
       aria-label="Tour of EVOBRAND HQ"
       style={{ '--hq-range': live ? RANGE : 0 }}
     >
@@ -400,6 +498,35 @@ export default function HQHero() {
           {live && <canvas ref={canvasRef} className="hq-gl" aria-hidden="true" />}
           {live && <canvas ref={filmRef} className="hq-film" aria-hidden="true" />}
           <div className="hq-shade" aria-hidden="true" />
+
+          {/* Floor hotspots: one per pillar, sitting on the screens. */}
+          <div
+            ref={pinsRef}
+            className={`hq-pins${active === FLOOR ? ' is-on' : ''}`}
+            role="group"
+            aria-label="Platform hotspots"
+            hidden={active !== FLOOR}
+          >
+            {STOPS[FLOOR].pins.map((p) => {
+              const pf = PLATFORMS[p.pillar];
+              return (
+                <button
+                  key={pf.name}
+                  type="button"
+                  className="hq-pin"
+                  aria-pressed={pillar === p.pillar}
+                  aria-label={`${pf.pillar}: ${pf.name}`}
+                  onClick={() => setPillar(pillar === p.pillar ? null : p.pillar)}
+                >
+                  <span className="hq-pin__dot" aria-hidden="true" />
+                  <span className="hq-pin__tag" aria-hidden="true">
+                    <b>{pf.pillar}</b>
+                    {pf.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
           <div className="hq-copy">
             <p className="hq-kicker">EVOBRAND</p>
@@ -428,7 +555,7 @@ export default function HQHero() {
           </figure>
 
           <aside className="hq-card" aria-label={c.label}>
-            <div key={stop.id} className="hq-card__in">
+            <div key={picked ? `p${pillar}` : stop.id} className="hq-card__in">
               <p className="hq-card__label">{c.label}</p>
               <p className="hq-card__title">{c.title}</p>
               <p className="hq-card__big" aria-hidden="true">
@@ -438,8 +565,8 @@ export default function HQHero() {
                 <i aria-hidden="true" />
                 {c.dot}
               </p>
-              <p className="hq-card__line">{c.line}</p>
-              <dl className="hq-card__facts">
+              <p className={`hq-card__line${c.long ? ' hq-card__line--long' : ''}`}>{c.line}</p>
+              <dl className={`hq-card__facts${c.long ? ' hq-card__facts--small' : ''}`}>
                 {c.facts.map(([k, v]) => (
                   <div key={k}>
                     <dt>{k}</dt>
@@ -448,13 +575,31 @@ export default function HQHero() {
                 ))}
               </dl>
               <div className="hq-card__actions">
-                {c.to ? (
+                {c.pf ? (
+                  c.pf.internal ? (
+                    <Link className="hq-btn" to={c.pf.link}>
+                      Visit {c.pf.name}
+                    </Link>
+                  ) : (
+                    <a className="hq-btn" href={c.pf.link} target="_blank" rel="noopener noreferrer">
+                      Visit {c.pf.name}
+                      <span className="sr-only"> (opens in a new tab)</span>
+                      <span aria-hidden="true"> ↗</span>
+                    </a>
+                  )
+                ) : c.to ? (
                   <Link className="hq-btn" to={c.to}>
                     {c.cta}
                   </Link>
                 ) : (
                   <button type="button" className="hq-btn" onClick={() => goTo(active + 1)}>
                     {c.cta}
+                  </button>
+                )}
+                {c.pf && (
+                  <button type="button" className="hq-link" onClick={() => setPillar(null)}>
+                    <span aria-hidden="true">← </span>
+                    Back to the floor
                   </button>
                 )}
                 {c.panel && (

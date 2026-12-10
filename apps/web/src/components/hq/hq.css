@@ -287,3 +287,79 @@
   .hq-plate, .hq-gl, .hq-btn, .hq-dots button, .hq-keisha { transition: none; }
   .hq-panel[open] { animation: none; }
 }
+
+/* Floor hotspots: a small glowing disc on each screen, a 48px target, and a
+   label that opens on hover or focus. JS sets each pin's translate. */
+.hq-pins {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  opacity: 0; transition: opacity 0.4s ease;
+}
+.hq-pins.is-on { opacity: calc(1 - var(--hq-move, 0) * 3); }
+.hq-pin {
+  position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px;
+  display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer;
+  pointer-events: auto; color: var(--hq-text); will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+.hq-pins:not(.is-on) .hq-pin, .hq-pin.is-out { pointer-events: none; visibility: hidden; }
+.hq-pin__dot {
+  position: relative; width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(4, 8, 15, 0.55); border: 1.5px solid var(--hq-cyan);
+  box-shadow: 0 0 14px rgba(34, 200, 229, 0.6), 0 0 2px rgba(34, 200, 229, 0.9) inset;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+/* Plus sign; turns into a minus when the pin is picked. */
+.hq-pin__dot::before, .hq-pin__dot::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 1.5px; margin: -0.75px 0 0 -4.5px;
+  background: var(--hq-text); border-radius: 1px; transition: transform 0.2s ease;
+}
+.hq-pin__dot::after { transform: rotate(90deg); }
+/* Slow ping ring, staggered so the four don't pulse together. */
+.hq-pin::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border-radius: 50%; border: 1px solid var(--hq-cyan); opacity: 0;
+  animation: hqPing 2.8s ease-out infinite;
+}
+.hq-pin:nth-child(2)::before { animation-delay: 0.7s; }
+.hq-pin:nth-child(3)::before { animation-delay: 1.4s; }
+.hq-pin:nth-child(4)::before { animation-delay: 2.1s; }
+.hq-pin__tag {
+  position: absolute; left: 40px; top: 50%; transform: translate(-6px, -50%);
+  display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; border-radius: 10px;
+  background: var(--hq-glass); border: 1px solid var(--hq-edge);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  font: 600 13px / 1.2 var(--font-sans), sans-serif; white-space: nowrap; text-align: left;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.hq-pin__tag b {
+  font: 700 10px / 1 var(--font-label), var(--font-sans), sans-serif;
+  letter-spacing: 0.24em; text-transform: uppercase; color: var(--hq-cyan);
+}
+.hq-pin.is-flip .hq-pin__tag { left: auto; right: 40px; transform: translate(6px, -50%); text-align: right; }
+.hq-pin:hover .hq-pin__tag, .hq-pin:focus-visible .hq-pin__tag, .hq-pin[aria-pressed='true'] .hq-pin__tag { opacity: 1; transform: translate(0, -50%); }
+.hq-pin:hover .hq-pin__dot, .hq-pin:focus-visible .hq-pin__dot { transform: scale(1.15); }
+.hq-pin[aria-pressed='true'] .hq-pin__dot { background: var(--hq-cyan); }
+.hq-pin[aria-pressed='true'] .hq-pin__dot::before, .hq-pin[aria-pressed='true'] .hq-pin__dot::after { background: #003258; }
+.hq-pin[aria-pressed='true'] .hq-pin__dot::after { transform: rotate(0deg); }
+.hq-pin:focus-visible { outline: none; }
+.hq-pin:focus-visible .hq-pin__dot { outline: 2px solid var(--hq-cyan); outline-offset: 4px; }
+@keyframes hqPing {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* A picked pillar: the description runs longer than a stop's line. */
+.hq-card__line--long { font-size: clamp(14px, 1.05vw, 16px); font-weight: 400; line-height: 1.5; color: var(--hq-muted); }
+.hq-card__facts--small dd { font-size: 13px; line-height: 1.35; overflow-wrap: normal; }
+
+@media (max-width: 760px) {
+  .hq-pin__tag { font-size: 12px; padding: 6px 10px; }
+  /* Phones: a shorter floor card leaves the desks and their pins in view. */
+  .hq.is-floor .hq-card__big, .hq.is-floor .hq-card__facts:not(.hq-card__facts--small) { display: none; }
+  .hq.is-floor .hq-card__dot { margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hq-pin::before { animation: none; }
+  .hq-pins, .hq-pin__dot, .hq-pin__tag { transition: none; }
+}

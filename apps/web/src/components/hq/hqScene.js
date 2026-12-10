@@ -193,6 +193,9 @@ export function createHQScene(canvas, stops, opts = {}) {
   return {
     ready,
     isLoaded: (i) => !!loaded[i],
+    /** The eased pointer the shader is drawing with, −1 … 1. */
+    pointer: () => ({ x: state.mx, y: state.my }),
+    amp: opts.amp ?? 0.03,
     /** pos: 0 … stops−1 (fractions move between stops). mx/my: −1 … 1. */
     set({ pos, mx, my }) {
       if (pos !== undefined && pos !== state.pos) {
