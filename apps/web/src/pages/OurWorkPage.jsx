@@ -9,7 +9,7 @@ import { CtaBand, InnerHero } from '@/components/inner/InnerKit.jsx';
 import { ButtonLink, SectionHeading } from '@/components/system/Section.jsx';
 import AcademySpotlight from '@/components/work/AcademySpotlight.jsx';
 import DemoExplorer from '@/components/work/DemoExplorer.jsx';
-import LaunchGallery from '@/components/work/LaunchGallery.jsx';
+import PrintGallery from '@/components/work/PrintGallery.jsx';
 import { DASHBOARD_DEMOS, FLAGSHIP, RECENT_LAUNCHES, TESTIMONIALS } from '@/data/work.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -203,12 +203,12 @@ export default function OurWorkPage() {
                 label="04 · Recent launches"
                 lead="Websites for businesses,"
                 emphasis="nonprofits and campaigns."
-                intro="Filter by sector. Hover a project for the short story, or open the live site."
+                intro="Walk the gallery: drag along the wall, click a site to look closer, click again for the story. Prefer a grid? Switch to List to filter by sector."
               />
               <ButtonLink to="/services/web-development" variant="secondary">Web development service</ButtonLink>
             </div>
-            <LaunchGallery items={RECENT_LAUNCHES} />
           </div>
+          <PrintGallery items={RECENT_LAUNCHES} />
         </section>
 
         <section id="videos" className="evo-block evo-block--slate" aria-labelledby="videos-heading">
