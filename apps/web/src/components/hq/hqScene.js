@@ -2,8 +2,7 @@
 //
 // Each stop is a still plus a depth map (white = near). The fragment shader
 // shifts every pixel by its depth so the pointer moves the camera through real
-// space. A big word is set *inside* the scene at a chosen depth: anything
-// nearer than that depth (mountains, columns, the icon) passes in front of it.
+// space.
 //
 // Moving between stops pushes the camera forward through the depth of the
 // current room while the next one settles in from slightly closer.
@@ -15,10 +14,10 @@ const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p*0.5+0.5;gl_Positio
 const FRAG = [
   'precision highp float;',
   'varying vec2 v;',
-  'uniform sampler2D uTex;uniform sampler2D uDepth;uniform sampler2D uWord;',
+  'uniform sampler2D uTex;uniform sampler2D uDepth;',
   'uniform vec2 uRes;uniform float uAsp;uniform float uZoom;uniform vec2 uFocus;',
   'uniform vec2 uMouse;uniform float uAmp;uniform float uPush;uniform float uAlpha;',
-  'uniform float uWordDepth;uniform float uWordAlpha;uniform vec3 uWordCol;uniform float uTime;',
+  'uniform float uTime;',
   'vec2 shift(float d){',
   '  float k=d-0.42;',
   '  return vec2(uMouse.x*uAmp*k, uMouse.y*uAmp*k*0.7);',
@@ -39,12 +38,6 @@ const FRAG = [
   '  vec2 uv2=clamp(uv-shift(d)-dol,0.0,1.0);',
   '  vec3 col=texture2D(uTex,uv2).rgb;',
   '  float sd=texture2D(uDepth,uv2).r;',
-  // The word lives at uWordDepth: it moves like a surface at that depth and
-  // is hidden wherever the scene is nearer than it.
-  '  vec2 wuv=clamp(uv-shift(uWordDepth)-(uv-uFocus)*uPush*0.18*uWordDepth,0.0,1.0);',
-  '  vec4 w=texture2D(uWord,wuv);',
-  '  float behind=1.0-smoothstep(uWordDepth-0.015,uWordDepth+0.015,sd);',
-  '  col=mix(col,uWordCol,w.a*behind*uWordAlpha);',
   '  col+=vec3(0.02,0.07,0.11)*smoothstep(0.6,1.0,sd)*0.06*(0.6+0.4*sin(uTime*0.8));',
   '  gl_FragColor=vec4(col,uAlpha);',
   '}',
@@ -61,24 +54,6 @@ function loadImage(src) {
     im.onerror = () => reject(new Error('Image failed: ' + src));
     im.src = src;
   });
-}
-
-/** Draws the stop's word into a transparent canvas in image space. */
-function wordCanvas(stop, w, h) {
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  const g = cv.getContext('2d');
-  const word = stop.word;
-  if (!word) return cv;
-  const size = word.size * h;
-  g.font = `700 ${size}px "Glacial Indifference", "Public Sans", system-ui, sans-serif`;
-  g.textBaseline = 'alphabetic';
-  g.textAlign = word.align || 'center';
-  if (word.tracking) g.letterSpacing = `${word.tracking * size}px`;
-  g.fillStyle = '#fff';
-  g.fillText(word.text, word.x * w, word.y * h);
-  return cv;
 }
 
 export function createHQScene(canvas, stops, opts = {}) {
@@ -108,14 +83,12 @@ export function createHQScene(canvas, stops, opts = {}) {
 
   const U = {};
   [
-    'uTex', 'uDepth', 'uWord', 'uRes', 'uAsp', 'uZoom', 'uFocus', 'uMouse', 'uAmp', 'uPush', 'uAlpha',
-    'uWordDepth', 'uWordAlpha', 'uWordCol', 'uTime',
+    'uTex', 'uDepth', 'uRes', 'uAsp', 'uZoom', 'uFocus', 'uMouse', 'uAmp', 'uPush', 'uAlpha', 'uTime',
   ].forEach((n) => {
     U[n] = gl.getUniformLocation(prog, n);
   });
   gl.uniform1i(U.uTex, 0);
   gl.uniform1i(U.uDepth, 1);
-  gl.uniform1i(U.uWord, 2);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -143,20 +116,12 @@ export function createHQScene(canvas, stops, opts = {}) {
     const s = stops[i];
     const [im, dm] = await Promise.all([loadImage(small && s.srcSmall ? s.srcSmall : s.src), loadImage(s.depth)]);
     if (!alive) return;
-    const ww = small ? 1024 : 2048;
-    const wc = wordCanvas(s, ww, Math.round(ww / s.aspect));
-    loaded[i] = { color: tex(im), depth: tex(dm), word: tex(wc) };
+    loaded[i] = { color: tex(im), depth: tex(dm) };
     dirty = true;
   }
 
   // First stop first, then the rest in order.
   const ready = (async () => {
-    if (document.fonts?.load) {
-      await Promise.race([
-        Promise.all([document.fonts.load('700 100px "Glacial Indifference"'), document.fonts.load('700 100px "Public Sans"')]),
-        new Promise((r) => setTimeout(r, 2500)),
-      ]).catch(() => {});
-    }
     await loadStop(0);
     opts.onProgress?.(1 / stops.length);
     for (let i = 1; i < stops.length; i++) {
@@ -182,8 +147,6 @@ export function createHQScene(canvas, stops, opts = {}) {
     gl.bindTexture(gl.TEXTURE_2D, L.color);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, L.depth);
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, L.word);
     gl.uniform2f(U.uRes, canvas.width, canvas.height);
     gl.uniform1f(U.uAsp, s.aspect);
     gl.uniform1f(U.uZoom, zoom);
@@ -192,9 +155,6 @@ export function createHQScene(canvas, stops, opts = {}) {
     gl.uniform1f(U.uAmp, opts.amp ?? 0.03);
     gl.uniform1f(U.uPush, push);
     gl.uniform1f(U.uAlpha, alpha);
-    gl.uniform1f(U.uWordDepth, s.word ? s.word.depth : 2);
-    gl.uniform1f(U.uWordAlpha, s.word ? s.word.alpha ?? 0.92 : 0);
-    gl.uniform3f(U.uWordCol, 0.96, 0.97, 0.98);
     gl.uniform1f(U.uTime, time);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
@@ -246,7 +206,7 @@ export function createHQScene(canvas, stops, opts = {}) {
     dispose() {
       alive = false;
       cancelAnimationFrame(raf);
-      loaded.forEach((L) => L && [L.color, L.depth, L.word].forEach((t) => gl.deleteTexture(t)));
+      loaded.forEach((L) => L && [L.color, L.depth].forEach((t) => gl.deleteTexture(t)));
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
       gl.getExtension('WEBGL_lose_context')?.loseContext();

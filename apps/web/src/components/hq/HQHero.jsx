@@ -5,8 +5,7 @@ import './hq.css';
 
 // EVOBRAND HQ: the home page's scroll-through hero. Four stops (campus, lobby,
 // operations floor, meeting room). Scrolling pushes the camera from one to the
-// next; the pointer moves it through each room's depth. A big word sits inside
-// every scene at a set depth, so the icon and nearer objects pass in front.
+// next; the pointer moves it through each room's depth.
 
 const HEADER = 80;
 
@@ -72,7 +71,6 @@ export const STOPS = [
     depth: '/hq/1-campus-depth.png',
     aspect: ASPECT,
     focus: [0.5, 0.42],
-    word: { text: 'EVOBRAND', x: 0.5, y: 0.275, size: 0.2, depth: 0.025, tracking: 0.02 },
     headline: 'Find your way.',
     card: {
       label: 'Every level',
@@ -95,7 +93,6 @@ export const STOPS = [
     depth: '/hq/2-lobby-depth.png',
     aspect: ASPECT,
     focus: [0.5, 0.4],
-    word: { text: 'WELCOME', x: 0.5, y: 0.4, size: 0.19, depth: 0.2, tracking: 0.04 },
     headline: 'Walk with us.',
     card: {
       label: 'The lobby',
@@ -119,7 +116,6 @@ export const STOPS = [
     depth: '/hq/3-floor-depth.png',
     aspect: ASPECT,
     focus: [0.5, 0.42],
-    word: { text: 'EXECUTE', x: 0.52, y: 0.39, size: 0.19, depth: 0.12, tracking: 0.04 },
     headline: 'Watch it run.',
     card: {
       label: 'Operations floor',
@@ -143,7 +139,6 @@ export const STOPS = [
     depth: '/hq/4-meeting-depth.png',
     aspect: 1672 / 941,
     focus: [0.62, 0.5],
-    word: { text: 'CONNECT', x: 0.68, y: 0.47, size: 0.16, depth: 0.05, tracking: 0.04 },
     headline: 'Come meet us.',
     card: {
       label: 'The meeting room',
@@ -419,17 +414,15 @@ export default function HQHero() {
           <figure className={`hq-keisha${stop.id === 'meeting' ? ' is-on' : ''}`} aria-hidden={stop.id !== 'meeting'}>
             <img
               src="/universe/keisha-ai.webp"
-              alt="Keisha AI, digital twin of EVOBRAND founder Keisha Solomon, welcoming visitors"
+              alt="Keisha, digital twin of EVOBRAND founder Keisha Solomon, welcoming visitors"
               width="760"
               height="1140"
               loading="lazy"
               decoding="async"
             />
             <figcaption>
-              <span className="hq-keisha__say">Welcome to EVOBRAND. I&rsquo;m Keisha AI, your digital guide.</span>
-              <strong>
-                KEISHA <em>AI</em>
-              </strong>
+              <span className="hq-keisha__say">Welcome to EVOBRAND. I&rsquo;m Keisha, your digital guide.</span>
+              <strong>KEISHA</strong>
               <span className="hq-keisha__role">Your digital welcome host</span>
             </figcaption>
           </figure>
