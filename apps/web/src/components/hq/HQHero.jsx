@@ -148,7 +148,7 @@ export const STOPS = [
     depth: '/hq/4-meeting-depth-v2.png',
     aspect: ASPECT,
     focus: [0.62, 0.5],
-    headline: 'Come meet us.',
+    headline: 'Meet us.',
     card: {
       label: 'The meeting room',
       title: "Let's talk about your project",
@@ -611,20 +611,6 @@ export default function HQHero() {
               {c.creds && <p className="hq-card__creds">{c.creds}</p>}
             </div>
           </aside>
-
-          <nav className="hq-dots" aria-label="Tour stops">
-            {STOPS.map((s, i) => (
-              <button
-                key={s.id}
-                type="button"
-                aria-current={i === active ? 'step' : undefined}
-                aria-label={`${s.card.label}: ${s.headline}`}
-                onClick={() => goTo(i)}
-              >
-                <span>{s.card.label}</span>
-              </button>
-            ))}
-          </nav>
 
           {live && (
             <p className={`hq-hint${active > 0 ? ' is-off' : ''}`} aria-hidden="true">

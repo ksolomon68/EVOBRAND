@@ -55,7 +55,7 @@
   position: absolute; z-index: 3;
   left: var(--gutter, 32px);
   bottom: clamp(28px, 7vh, 72px);
-  max-width: min(60vw, 820px);
+  max-width: min(46vw, 640px);
   opacity: calc(1 - var(--hq-move, 0) * 0.9);
 }
 .hq-kicker {
@@ -66,7 +66,7 @@
 }
 .hq-headline {
   margin: 0;
-  font: 800 clamp(46px, 7.4vw, 128px) / 0.96 var(--font-sans), system-ui, sans-serif;
+  font: 800 clamp(40px, 5vw, 84px) / 0.98 var(--font-sans), system-ui, sans-serif;
   letter-spacing: -0.035em;
   color: #fff;
   text-shadow: 0 2px 30px rgba(4, 8, 15, 0.45);
@@ -128,7 +128,7 @@
 }
 .hq-btn:hover { background: var(--hq-cyan); color: #003258; }
 .hq-btn:active { transform: scale(0.98); }
-.hq-btn:focus-visible, .hq-link:focus-visible, .hq-dots button:focus-visible { outline: 2px solid var(--hq-cyan); outline-offset: 3px; }
+.hq-btn:focus-visible, .hq-link:focus-visible { outline: 2px solid var(--hq-cyan); outline-offset: 3px; }
 .hq-link { align-self: center; color: var(--hq-muted); font-size: 14px; font-weight: 600; text-decoration: none; min-height: 28px; display: inline-flex; align-items: center; }
 .hq-link:hover { color: var(--hq-text); }
 
@@ -203,22 +203,6 @@
 .hq-panel__grid a:focus-visible, .hq-panel__x:focus-visible { outline: 2px solid var(--hq-cyan); outline-offset: 3px; }
 .hq-panel__more { margin-top: 20px; }
 
-/* Stop pills, top */
-.hq-dots {
-  position: absolute; z-index: 5; top: 20px; left: 50%; transform: translateX(-50%);
-  display: flex; gap: 6px; padding: 5px; border-radius: 999px;
-  background: rgba(4, 8, 15, 0.42); border: 1px solid rgba(179, 193, 207, 0.22);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-}
-.hq-dots button {
-  min-height: 34px; padding: 0 14px; border-radius: 999px; border: 0; cursor: pointer;
-  background: transparent; color: var(--hq-muted);
-  font: 700 11px / 1 var(--font-label), var(--font-sans), sans-serif; letter-spacing: 0.16em; text-transform: uppercase;
-  transition: background 0.3s ease, color 0.3s ease;
-}
-.hq-dots button:hover { color: var(--hq-text); }
-.hq-dots button[aria-current] { background: var(--hq-text); color: #04080f; }
-
 .hq-hint {
   position: absolute; z-index: 3; left: 50%; bottom: 18px; transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0;
@@ -240,9 +224,6 @@
 
 /* Phones: headline above a full-width card that clears the Bolt button. */
 @media (max-width: 760px) {
-  .hq-dots { top: 12px; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none; }
-  .hq-dots::-webkit-scrollbar { display: none; }
-  .hq-dots button { min-height: 30px; padding: 0 11px; white-space: nowrap; font-size: 10px; }
   .hq-card {
     left: 14px; right: 14px; width: auto; bottom: var(--hq-bolt);
     padding: 16px 18px; border-radius: 18px;
@@ -253,8 +234,8 @@
   .hq-card__facts { margin-top: 12px; padding-top: 12px; gap: 8px; }
   .hq-card__facts dd { font-size: 13px; }
   .hq-btn { min-height: 44px; font-size: 15px; }
-  .hq-copy { left: 16px; right: 16px; max-width: none; bottom: auto; top: 64px; }
-  .hq-headline { font-size: clamp(38px, 11vw, 56px); }
+  .hq-copy { left: 16px; right: 16px; max-width: none; bottom: auto; top: 24px; }
+  .hq-headline { font-size: clamp(34px, 9.5vw, 48px); }
   .hq-shade {
     background:
       linear-gradient(to bottom, rgba(4, 8, 15, 0.65) 0%, rgba(4, 8, 15, 0) 36%),
@@ -277,14 +258,14 @@
   .hq-card { width: min(340px, 42vw); padding: 14px 18px; bottom: 14px; right: calc(var(--hq-bolt) - 4px); max-height: calc(100% - 70px); }
   .hq-card__big { font-size: 42px; margin: 4px 0; }
   .hq-card__line, .hq-card__facts, .hq-card__creds, .hq-keisha { display: none; }
-  .hq-headline { font-size: clamp(34px, 6vw, 60px); }
+  .hq-headline { font-size: clamp(30px, 4.6vw, 48px); }
   .hq-copy { bottom: 18px; }
   .hq-hint { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hq-headline__in, .hq-card__in, .hq-hint i { animation: none; }
-  .hq-plate, .hq-gl, .hq-btn, .hq-dots button, .hq-keisha { transition: none; }
+  .hq-plate, .hq-gl, .hq-btn, .hq-keisha { transition: none; }
   .hq-panel[open] { animation: none; }
 }
 
