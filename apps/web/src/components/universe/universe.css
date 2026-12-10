@@ -57,7 +57,7 @@
   font-family: var(--font-display), Georgia, serif; font-weight: 500; line-height: 1.04; letter-spacing: -0.015em;
   text-wrap: balance; margin: 0; color: var(--uni-text);
 }
-.uni h1 { font-size: clamp(34px, 4vw, 60px); }
+.uni h1, .uni .uni-h1 { font-size: clamp(34px, 4vw, 60px); }
 .uni h2 { font-size: clamp(32px, 4vw, 58px); }
 .uni h1 em, .uni h2 em { font-style: italic; color: var(--uni-cyan); }
 .uni-eyebrow {
@@ -262,7 +262,7 @@
   .p-universe .uni-panel-inner::before, .p-intel .uni-panel-inner::before, .p-gallery .uni-panel-inner::before, .p-lounge .uni-panel-inner::before {
     inset: -40px -22px -40px; background: linear-gradient(180deg, rgba(4, 10, 20, 0.84), rgba(4, 10, 20, 0));
   }
-  .uni h1 { font-size: clamp(32px, 9vw, 42px); }
+  .uni h1, .uni .uni-h1 { font-size: clamp(32px, 9vw, 42px); }
   .uni h2 { font-size: clamp(30px, 8.4vw, 42px); }
   .uni-lead { font-size: 16px; margin-top: 14px; }
   .uni-btns { margin-top: 20px; gap: 10px; }

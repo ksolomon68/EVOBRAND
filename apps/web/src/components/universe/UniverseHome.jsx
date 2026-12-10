@@ -127,10 +127,10 @@ export default function UniverseHome() {
           <section className="uni-panel p-universe" aria-label="Arrival">
             <div className="uni-panel-inner">
               <p className="uni-eyebrow">The EVOBRAND universe</p>
-              <h1>
+              <h2 className="uni-h1">
                 We build<br />
                 what&rsquo;s <em>next.</em>
-              </h1>
+              </h2>
               <p className="uni-lead">
                 Technology that connects people, powers operations and transforms the way business works.
               </p>
