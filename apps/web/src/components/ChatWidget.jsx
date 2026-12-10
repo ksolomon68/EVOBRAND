@@ -1,386 +1,316 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import './bolt.css';
 
-/* ── EVOBRAND color tokens to match the site ── */
-const VARS = `
-  .evo-chat {
-    --bg:            #0d1724;
-    --surface:       rgba(255,255,255,0.04);
-    --surface-solid: #101b2b;
-    --border:        rgba(255,255,255,0.09);
-    --border-strong: rgba(255,255,255,0.16);
-    --ink:           #f0f4f8;
-    --ink-soft:      rgba(240,244,248,0.60);
-    --accent:        #22c8e5;
-    --accent-dark:   #1ba3c0;
-    --accent-ink:    #003258;
-    --accent-wash:   rgba(34,200,229,0.12);
-    --accent-border: rgba(34,200,229,0.28);
-    --whatsapp:      #25D366;
-    --whatsapp-ink:  #06210F;
-    --shadow:        rgba(0,0,0,0.50);
-    font-family: var(--font-sans);
-  }
-`;
+// Bolt, the EVOBRAND AI Concierge. Replaces the earlier FAQ chat widget.
+//
+// Bolt slides in and waves on arrival, shows the greeting, and opens into a
+// conversational panel when clicked. Replies come from a guided knowledge set
+// (the same facts the old assistant used, plus the platforms and certifications).
+// To connect a live AI later, set VITE_BOLT_ENDPOINT to a URL that accepts
+// POST {message} and returns {reply}. Without it, Bolt answers from the guide.
 
-/* ── EVOBRAND-specific FAQ ── */
-const QUESTIONS = [
-  {
-    q: 'What does EVOBRAND build?',
-    a: 'EVOBRAND builds websites, custom applications, client portals, and AI-powered workflows for businesses and organizations. Everything is designed to make your business easier to run, and easier for customers to choose.',
+const GREETING =
+  "Hi! I'm Bolt, your EVOBRAND AI Concierge. Ready to unbox your digital future? Let me show you around.";
+const ENDPOINT = import.meta.env.VITE_BOLT_ENDPOINT || '';
+const WHATSAPP_NUMBER = '12145314427';
+const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+  "Hi, I'm on the EVOBRAND site and need help beyond what Bolt could answer.",
+)}`;
+
+const LINKS = {
+  book: { label: 'Book a strategy call', href: '/book-consultation', internal: true },
+  services: { label: 'Services', href: '/services', internal: true },
+  work: { label: 'Our work', href: '/our-work', internal: true },
+  portal: { label: 'Client portal', href: '/client-portal', internal: true },
+  govcon: { label: 'EVOGOVCON', href: 'https://evogovcon.com/' },
+  alliance: { label: 'EVOALLIANCE', href: 'https://alliance.evobrand.net/' },
+  core: { label: 'EVOCORE', href: 'https://evobrand.net/evocore/' },
+  ai: { label: 'EVOBRAND AI', href: 'https://evobrandai.com/' },
+  pivotal: { label: 'Pivotal Voice', href: 'http://pivotalvoice.org/' },
+  whatsapp: { label: 'Chat on WhatsApp', href: WHATSAPP_URL },
+};
+
+const ANSWERS = {
+  build: {
+    t: 'EVOBRAND builds websites, custom applications, client portals, and AI-powered workflows for government agencies, corporations and nonprofits. Everything is designed to make your business easier to run, and easier for customers to choose.',
+    l: ['services', 'book'],
   },
-  {
-    q: 'How much does a project cost?',
-    a: "Every project is scoped individually based on your goals, timeline, and complexity. We don't do one-size-fits-all pricing. Book a free strategy call and we'll give you a clear picture within 24 hours.",
+  platforms: {
+    t: 'Here are the platforms already at work. Tap one to open it.',
+    l: ['govcon', 'alliance', 'core', 'ai', 'pivotal'],
   },
-  {
-    q: 'Can you build a custom dashboard or portal?',
-    a: 'Yes, that\'s a core strength. We\'ve built workforce portals, membership platforms, operations dashboards, and AI-assisted client portals. View live demos at evobrand.net/our-work.',
+  cert: {
+    t: 'EVOBRAND Concepts LLC is SBE, WBE and MBE certified, with 25+ years of experience.',
+    l: ['govcon', 'book'],
   },
-  {
-    q: 'Do you work with nonprofits and government agencies?',
-    a: 'Absolutely. We have deep experience with nonprofits, chambers of commerce, workforce development programs, and government contracting platforms like EVOGOVCON and Caltrans BizConnect.',
+  who: {
+    t: 'EVOBRAND was founded by Keisha Solomon, a digital strategist with 25+ years of building websites, portals and automation. The team is based in the Dallas to Fort Worth area and serves clients nationwide.',
+    l: ['work'],
   },
-  {
-    q: 'How do I get started?',
-    a: "Book a strategy call at evobrand.net/book-consultation. We'll understand your goals, walk through your options, and give you a no-pressure roadmap. It's free and there's no commitment.",
+  cost: {
+    t: "Every project is scoped individually based on your goals, timeline, and complexity. There is no one-size-fits-all pricing. Book a free strategy call and you will get a clear picture within 24 hours.",
+    l: ['book'],
   },
-  {
-    q: 'Do you offer AI and automation services?',
-    a: 'Yes. We build custom AI workflows, document automation, AI-powered chatbots, and intelligent portals. If your team is doing repetitive tasks or losing time to manual processes, we can help fix that.',
+  portals: {
+    t: "A custom dashboard or portal is a core strength. EVOBRAND has built workforce portals, membership platforms, operations dashboards, and AI-assisted client portals. You can see live work on the Our work page.",
+    l: ['work', 'book'],
   },
-  {
-    q: 'How long does a typical project take?',
-    a: 'Simple websites typically launch in 2–4 weeks. Custom applications and portals range from 6–16 weeks depending on scope. We give you a clear timeline during scoping. No vague estimates.',
+  gov: {
+    t: 'Yes. EVOBRAND has deep experience with nonprofits, chambers of commerce, workforce development programs, and government contracting platforms like EVOGOVCON.',
+    l: ['govcon', 'book'],
   },
-  {
-    q: "What's included in the client portal?",
-    a: 'Every client gets access to a private portal where you can track project progress, review deliverables, sign agreements, and communicate with your project team, all in one place.',
+  start: {
+    t: "Book a strategy call. You will talk through your goals, walk through the options, and leave with a no-pressure roadmap. It is free and there is no commitment.",
+    l: ['book'],
   },
+  ai: {
+    t: 'Yes. EVOBRAND builds custom AI workflows, document automation, AI-powered chatbots, and intelligent portals. If your team repeats manual tasks, there is probably a system that can take them over.',
+    l: ['ai', 'book'],
+  },
+  timeline: {
+    t: 'Simple websites typically launch in 2 to 4 weeks. Custom applications and portals range from 6 to 16 weeks depending on scope. You get a clear timeline during scoping.',
+    l: ['book'],
+  },
+  clientportal: {
+    t: 'Every client gets a private portal to track project progress, review deliverables, sign agreements, and message the project team, all in one place.',
+    l: ['portal'],
+  },
+  contact: {
+    t: 'You can reach the team at ks@evobrand.net or 214-531-4427. Or book a strategy call and tell us what is getting in your way.',
+    l: ['book', 'whatsapp'],
+  },
+  fallback: {
+    t: 'I can point you to the right place. Ask about what we build, our platforms, certifications, pricing, timelines, or how to reach us. Or book a strategy call and a person will follow up.',
+    l: ['book', 'services', 'whatsapp'],
+  },
+};
+
+const CHIPS = [
+  ['Show me around', 'tour'],
+  ['What do you build?', 'build'],
+  ['See the platforms', 'platforms'],
+  ['Are you certified?', 'cert'],
+  ['Talk to the team', 'contact'],
 ];
 
-/* ── Icons ── */
-const IconChat = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+// Ordered: the first pattern that matches wins.
+const RULES = [
+  [/(show|tour|around)/, 'tour'],
+  [/(certif|sbe|wbe|mbe|minority|women|small business|eligible)/, 'cert'],
+  [/(cost|price|pricing|quote|budget|how much|afford)/, 'cost'],
+  [/(how long|timeline|turnaround|weeks|launch|deadline)/, 'timeline'],
+  [/(client portal|login|sign in|deliverable|agreement)/, 'clientportal'],
+  [/(dashboard|portal|membership|custom app)/, 'portals'],
+  [/(nonprofit|non-profit|government|agency|chamber|contract|workforce|caltrans)/, 'gov'],
+  [/(\bai\b|artificial|chatbot|automat|workflow)/, 'ai'],
+  [/(platform|evogov|alliance|evocore|pivotal|tool|product)/, 'platforms'],
+  [/(who|keisha|founder|about|experience|years|team)/, 'who'],
+  [/(contact|call|email|phone|whatsapp|reach|talk|hire|meeting|human|person)/, 'contact'],
+  [/(start|begin|get started|next step|book)/, 'start'],
+  [/(build|service|website|web site|app|software|design|brand|what do)/, 'build'],
+];
 
-const IconClose = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-);
-
-const IconWhatsApp = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 2C6.48 2 2 6.48 2 12c0 1.85.5 3.58 1.37 5.07L2 22l5.1-1.34A9.94 9.94 0 0 0 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2Zm0 18a7.9 7.9 0 0 1-4.03-1.1l-.29-.17-3 .79.8-2.92-.19-.3A7.94 7.94 0 1 1 12 20Zm4.36-5.96c-.24-.12-1.42-.7-1.64-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.01-.37-1.92-1.18-.71-.63-1.19-1.42-1.33-1.66-.14-.24-.01-.37.11-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.19-.46-.39-.4-.54-.4h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.18 1.11.16 1.53.1.47-.07 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z" />
-  </svg>
-);
-
-const WHATSAPP_NUMBER = '12145314427';
-
-/* ── Message types ── */
-const VIEW = { GREET: 'greet', ANSWER: 'answer', HANDOFF: 'handoff' };
+function match(text) {
+  const q = text.toLowerCase();
+  const hit = RULES.find(([re]) => re.test(q));
+  return hit ? hit[1] : 'fallback';
+}
 
 export default function ChatWidget() {
-  const [open, setOpen] = useState(false);
-  const [view, setView] = useState(VIEW.GREET);
-  const [active, setActive] = useState(null); // current answered question
-  const [resolved, setResolved] = useState(false);
-  const bodyRef = useRef(null);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const reduce = useMemo(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    [],
+  );
 
-  // Inject CSS vars once
+  const [here, setHere] = useState(false); // slid in
+  const [hello, setHello] = useState(false); // waving
+  const [bubble, setBubble] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState([]);
+  const [typing, setTyping] = useState(false);
+  const [text, setText] = useState('');
+  const logRef = useRef(null);
+  const inputRef = useRef(null);
+  const launchRef = useRef(null);
+  const openedOnce = useRef(false);
+
+  // Arrival: slide in, wave, greet, then settle.
   useEffect(() => {
-    if (document.getElementById('evo-chat-vars')) return;
-    const style = document.createElement('style');
-    style.id = 'evo-chat-vars';
-    style.textContent = VARS;
-    document.head.appendChild(style);
+    const t = [];
+    t.push(setTimeout(() => setHere(true), reduce ? 200 : 1400));
+    t.push(setTimeout(() => !openedOnce.current && setHello(true), reduce ? 200 : 2200));
+    t.push(setTimeout(() => !openedOnce.current && setBubble(true), reduce ? 400 : 2800));
+    t.push(setTimeout(() => { setBubble(false); setHello(false); }, 8500));
+    return () => t.forEach(clearTimeout);
+  }, [reduce]);
+
+  useEffect(() => {
+    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+  }, [messages, typing, open]);
+
+  const add = useCallback((from, body, links) => {
+    setMessages((m) => [...m, { id: m.length + 1, from, body, links }]);
   }, []);
 
-  // Scroll to bottom whenever view/content changes
-  useEffect(() => {
-    if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
-  }, [view, active, resolved, open]);
-
-  const handleOpen = () => {
+  const openPanel = useCallback(() => {
+    openedOnce.current = true;
+    setBubble(false);
+    setHello(false);
     setOpen(true);
-    setView(VIEW.GREET);
-    setResolved(false);
-    setActive(null);
+    setMessages((m) => (m.length ? m : [{ id: 1, from: 'bot', body: GREETING }]));
+    setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 140);
+  }, []);
+
+  const closePanel = useCallback(() => {
+    setOpen(false);
+    launchRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === 'Escape' && closePanel();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, closePanel]);
+
+  const reply = useCallback(
+    (key) => {
+      if (key === 'tour') {
+        add('bot', "Right this way. I'll take you inside.");
+        setTimeout(() => {
+          setOpen(false);
+          if (pathname === '/') window.dispatchEvent(new CustomEvent('uni:goto', { detail: 1 }));
+          else navigate('/');
+        }, 650);
+        return;
+      }
+      const a = ANSWERS[key] || ANSWERS.fallback;
+      setTyping(true);
+      setTimeout(() => {
+        setTyping(false);
+        add('bot', a.t, a.l);
+      }, reduce ? 0 : 480);
+    },
+    [add, navigate, pathname, reduce],
+  );
+
+  const send = useCallback(
+    (value, key) => {
+      add('me', value);
+      if (key) { reply(key); return; }
+      if (!ENDPOINT) { reply(match(value)); return; }
+      setTyping(true);
+      fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: value }),
+      })
+        .then((r) => r.json())
+        .then((d) => { setTyping(false); add('bot', d.reply || ANSWERS.fallback.t); })
+        .catch(() => { setTyping(false); reply(match(value)); });
+    },
+    [add, reply],
+  );
+
+  const onSubmit = (e) => {
+    e.preventDefault();
+    const v = text.trim();
+    if (!v) return;
+    setText('');
+    send(v, null);
   };
 
-  const handleAnswer = useCallback((item) => {
-    setActive(item);
-    setResolved(false);
-    setView(VIEW.ANSWER);
-  }, []);
+  const onLink = (e, l) => {
+    if (l.internal && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+      e.preventDefault();
+      navigate(l.href);
+      if (window.matchMedia('(max-width: 760px)').matches) setOpen(false);
+    }
+  };
 
-  const handleResolved = () => setResolved(true);
-  const handleHandoff = () => setView(VIEW.HANDOFF);
-  const handleBack = () => { setView(VIEW.GREET); setActive(null); setResolved(false); };
-
-  const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi, I'm on the EVOBRAND site and need help beyond what the assistant could answer.")}`;
+  const cls = ['bolt', here ? 'here' : '', hello ? 'hello' : '', open ? 'open' : '', pathname === '/' ? 'on-home' : ''].filter(Boolean).join(' ');
 
   return (
-    <div className="evo-chat" style={{ position: 'fixed', bottom: 20, right: 24, zIndex: 99997, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 12 }}>
+    <aside className={cls} aria-label="EVOBRAND AI Concierge">
+      <div
+        className={`bolt-bubble${bubble ? ' show' : ''}`}
+        role="status"
+        onClick={() => !open && openPanel()}
+      >
+        <b>Hi! I&rsquo;m Bolt.</b> Your EVOBRAND AI Concierge. Ready to unbox your digital future? Let me show you around.
+      </div>
 
-      {/* ── Panel ── */}
       {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="EVOBRAND Assistant"
-          style={{
-            width: 368,
-            maxWidth: 'calc(100vw - 40px)',
-            height: 520,
-            maxHeight: '72vh',
-            background: 'var(--surface-solid)',
-            border: '1px solid var(--border-strong)',
-            borderRadius: 16,
-            boxShadow: '0 20px 50px var(--shadow)',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Header */}
-          <div style={{
-            background: 'rgba(255,255,255,0.03)',
-            borderBottom: '1px solid var(--border)',
-            color: 'var(--ink)',
-            padding: '14px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-          }}>
-            {/* Avatar */}
-            <div style={{
-              width: 38, height: 38, borderRadius: 10,
-              background: 'var(--accent-wash)',
-              border: '1px solid var(--accent-border)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: 'var(--accent)', flexShrink: 0,
-            }}>
-              <IconChat />
-            </div>
+        <section className="bolt-panel" role="dialog" aria-label="Chat with Bolt">
+          <header className="bolt-head">
             <div>
-              <div style={{ fontWeight: 700, fontSize: '0.96rem', fontFamily: 'var(--font-display)' }}>
-                EVOBRAND Assistant
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--ink-soft)', display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--accent)', display: 'inline-block' }} />
-                Online now
-              </div>
+              <b>Bolt</b>
+              <span>EVOBRAND AI Concierge</span>
             </div>
-            <button
-              onClick={() => setOpen(false)}
-              aria-label="Close chat"
-              style={{ marginLeft: 'auto', background: 'transparent', border: 'none', color: 'var(--ink-soft)', cursor: 'pointer', padding: 4, display: 'flex' }}
-            >
-              <IconClose />
-            </button>
-          </div>
-
-          {/* Body */}
-          <div
-            ref={bodyRef}
-            style={{
-              flex: 1, overflowY: 'auto', padding: 16,
-              display: 'flex', flexDirection: 'column', gap: 12,
-              background: 'var(--bg)',
-            }}
-          >
-            {/* ── Greet view ── */}
-            {view === VIEW.GREET && (
-              <>
-                <BotMsg>
-                  Hi, I'm the EVOBRAND Assistant. I can answer questions about our services, process, and past work, or connect you directly with our team.
-                </BotMsg>
-                <Chips>
-                  {QUESTIONS.map((item) => (
-                    <Chip key={item.q} onClick={() => handleAnswer(item)}>{item.q}</Chip>
-                  ))}
-                  <Chip escalate onClick={handleHandoff}>Talk to a real person</Chip>
-                </Chips>
-              </>
-            )}
-
-            {/* ── Answer view ── */}
-            {view === VIEW.ANSWER && active && (
-              <>
-                <UserMsg>{active.q}</UserMsg>
-                <BotMsg>{active.a}</BotMsg>
-                {!resolved ? (
-                  <Chips>
-                    <Chip onClick={handleResolved}>That answered it ✓</Chip>
-                    <Chip onClick={handleBack}>Ask something else</Chip>
-                    <Chip escalate onClick={handleHandoff}>Talk to a real person</Chip>
-                  </Chips>
-                ) : (
-                  <BotMsg>
-                    Glad that helped. Feel free to ask anything else, or{' '}
-                    <a href="/book-consultation" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>
-                      book a strategy call
-                    </a>{' '}
-                    when you're ready.
-                  </BotMsg>
-                )}
-              </>
-            )}
-
-            {/* ── Handoff view ── */}
-            {view === VIEW.HANDOFF && (
-              <>
-                <BotMsg>
-                  No problem. Let's get you to a real person on our team. You can reach us on WhatsApp or book a call directly.
-                </BotMsg>
-                <div style={{
-                  background: 'var(--surface)', border: '1px solid var(--border)',
-                  borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 10,
-                }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.95rem', fontFamily: 'var(--font-display)', color: 'var(--ink)' }}>
-                    Reach our team
+            <button type="button" onClick={closePanel} aria-label="Close chat">&times;</button>
+          </header>
+          <div className="bolt-log" ref={logRef} aria-live="polite">
+            {messages.map((m) => (
+              <div key={m.id} className={`bolt-msg ${m.from}`}>
+                <p>{m.body}</p>
+                {m.links && (
+                  <div className="bolt-links">
+                    {m.links.map((k) => {
+                      const l = LINKS[k];
+                      return (
+                        <a
+                          key={k}
+                          href={l.href}
+                          onClick={(e) => onLink(e, l)}
+                          {...(l.internal ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                        >
+                          {l.label}
+                        </a>
+                      );
+                    })}
                   </div>
-                  <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--ink-soft)', lineHeight: 1.5 }}>
-                    We'll pick up where the chat left off. No repeating yourself.
-                  </p>
-                  <a
-                    href={waUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                      borderRadius: 8, fontWeight: 700, fontSize: '0.9rem', padding: '10px 18px',
-                      border: 'none', cursor: 'pointer', textDecoration: 'none',
-                      background: 'var(--whatsapp)', color: 'var(--whatsapp-ink)',
-                    }}
-                  >
-                    <IconWhatsApp /> Message us on WhatsApp
-                  </a>
-                  <a
-                    href="/book-consultation"
-                    style={{
-                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                      borderRadius: 8, fontWeight: 700, fontSize: '0.9rem', padding: '10px 18px',
-                      border: '1.5px solid var(--accent-border)', cursor: 'pointer', textDecoration: 'none',
-                      background: 'var(--accent-wash)', color: 'var(--accent)',
-                    }}
-                  >
-                    Book a free strategy call
-                  </a>
-                </div>
-                <button
-                  onClick={handleBack}
-                  style={{
-                    background: 'none', border: 'none', color: 'var(--accent)', fontFamily: 'inherit',
-                    fontSize: '0.84rem', textDecoration: 'underline', cursor: 'pointer',
-                    alignSelf: 'flex-start', padding: 0,
-                  }}
-                >
-                  ← Back to chat
-                </button>
-              </>
+                )}
+              </div>
+            ))}
+            {typing && (
+              <div className="bolt-msg bot typing" aria-label="Bolt is typing">
+                <span /><span /><span />
+              </div>
             )}
           </div>
-
-          {/* Footer */}
-          <div style={{
-            padding: '8px 16px', borderTop: '1px solid var(--border)',
-            fontSize: '0.72rem', color: 'var(--ink-soft)', textAlign: 'center',
-          }}>
-            EVOBRAND Concepts · <a href="https://evobrand.net" style={{ color: 'var(--accent)', textDecoration: 'none' }}>evobrand.net</a>
+          <div className="bolt-chips">
+            {CHIPS.map(([label, key]) => (
+              <button key={key} type="button" onClick={() => send(label, key)}>{label}</button>
+            ))}
           </div>
-        </div>
+          <form className="bolt-form" onSubmit={onSubmit} autoComplete="off">
+            <input
+              ref={inputRef}
+              type="text"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Ask Bolt anything"
+              aria-label="Message Bolt"
+              maxLength={200}
+            />
+            <button type="submit" aria-label="Send">Send</button>
+          </form>
+        </section>
       )}
 
-      {/* ── Launcher button ── */}
       <button
-        onClick={open ? () => setOpen(false) : handleOpen}
-        aria-label={open ? 'Close EVOBRAND Assistant' : 'Open EVOBRAND Assistant'}
+        ref={launchRef}
+        className="bolt-launch"
+        type="button"
         aria-expanded={open}
-        style={{
-          width: 56, height: 56,
-          borderRadius: '50%',
-          background: 'var(--accent)',
-          color: 'var(--accent-ink)',
-          border: 'none',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          cursor: 'pointer',
-          boxShadow: '0 8px 24px rgba(34,200,229,0.45)',
-          transition: 'transform 0.2s, background 0.2s',
-        }}
-        onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.1)'}
-        onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+        aria-label="Chat with Bolt, your EVOBRAND AI Concierge"
+        onClick={() => (open ? closePanel() : openPanel())}
       >
-        {open ? <IconClose /> : <IconChat />}
+        <img src="/universe/bolt.webp" alt="" width="354" height="739" decoding="async" />
       </button>
-    </div>
-  );
-}
-
-/* ── Tiny sub-components ── */
-function BotMsg({ children }) {
-  return (
-    <div style={{
-      maxWidth: '84%', padding: '10px 13px', borderRadius: 12,
-      fontSize: '0.89rem', lineHeight: 1.55,
-      alignSelf: 'flex-start',
-      background: 'var(--surface)', border: '1px solid var(--border)',
-      color: 'var(--ink)', borderBottomLeftRadius: 4,
-    }}>
-      {children}
-    </div>
-  );
-}
-
-function UserMsg({ children }) {
-  return (
-    <div style={{
-      maxWidth: '84%', padding: '10px 13px', borderRadius: 12,
-      fontSize: '0.89rem', lineHeight: 1.55,
-      alignSelf: 'flex-end',
-      background: 'var(--accent)', color: 'var(--accent-ink)',
-      fontWeight: 600, borderBottomRightRadius: 4,
-    }}>
-      {children}
-    </div>
-  );
-}
-
-function Chips({ children }) {
-  return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignSelf: 'stretch' }}>
-      {children}
-    </div>
-  );
-}
-
-function Chip({ children, onClick, escalate }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        fontFamily: 'inherit', fontSize: '0.82rem', fontWeight: 600,
-        padding: '7px 13px', borderRadius: 999,
-        border: `1.5px solid ${escalate ? 'var(--whatsapp)' : 'var(--border-strong)'}`,
-        background: 'transparent',
-        color: escalate ? 'var(--whatsapp)' : 'var(--ink)',
-        cursor: 'pointer', transition: 'background 0.15s, border-color 0.15s',
-      }}
-      onMouseEnter={e => {
-        e.currentTarget.style.background = escalate ? 'rgba(37,211,102,0.1)' : 'var(--surface)';
-        if (!escalate) e.currentTarget.style.borderColor = 'var(--accent-border)';
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.background = 'transparent';
-        if (!escalate) e.currentTarget.style.borderColor = 'var(--border-strong)';
-      }}
-    >
-      {children}
-    </button>
+    </aside>
   );
 }

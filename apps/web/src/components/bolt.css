@@ -1,0 +1,96 @@
+/* Bolt, the EVOBRAND AI Concierge. Palette: navy #003258, cyan #22c8e5, ink #030e1b, line #25455c. */
+.bolt {
+  position: fixed; right: clamp(14px, 2.2vw, 32px); bottom: clamp(14px, 2.4vw, 30px); z-index: 90;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none;
+  font-family: 'Inter', var(--font-sans), system-ui, sans-serif; color: #eaf4ff;
+}
+.bolt > * { pointer-events: auto; }
+body[style*='overflow: hidden'] .bolt { display: none; }
+
+.bolt-launch {
+  position: relative; border: none; background: none; cursor: pointer; padding: 0; width: clamp(78px, 7vw, 108px);
+  transform: translateY(130%); opacity: 0; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent;
+  transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.1), opacity 0.6s;
+}
+.bolt-launch img {
+  display: block; width: 100%; height: auto;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px rgba(34, 200, 229, 0.35));
+}
+.bolt-launch:focus-visible { outline: 2px solid #22c8e5; outline-offset: 4px; border-radius: 14px; }
+.bolt.here .bolt-launch { transform: translateY(0); opacity: 1; animation: boltBob 4.2s ease-in-out 1.2s infinite; }
+.bolt.hello .bolt-launch img { animation: boltWave 1.5s ease-in-out 1; }
+.bolt-launch:hover img { filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 26px rgba(34, 200, 229, 0.6)); }
+@keyframes boltBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes boltWave {
+  0%, 100% { transform: rotate(0); } 15% { transform: rotate(-5deg); } 30% { transform: rotate(4deg); }
+  45% { transform: rotate(-5deg); } 60% { transform: rotate(4deg); } 80% { transform: rotate(-2deg); }
+}
+
+.bolt-bubble {
+  max-width: min(280px, 72vw); padding: 13px 16px; border-radius: 16px 16px 4px 16px; cursor: pointer;
+  background: #030e1b; border: 1px solid rgba(34, 200, 229, 0.4); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+  font-size: 14px; line-height: 1.45; color: rgba(234, 244, 255, 0.95);
+  opacity: 0; transform: translateY(8px) scale(0.97); visibility: hidden; transition: opacity 0.35s, transform 0.35s, visibility 0.35s;
+}
+.bolt-bubble b { color: #22c8e5; font-family: 'Sora', sans-serif; }
+.bolt-bubble.show { opacity: 1; transform: none; visibility: visible; }
+.bolt.open .bolt-bubble { display: none; }
+
+.bolt-panel {
+  width: min(360px, calc(100vw - 28px)); max-height: min(460px, calc(100vh - 300px)); display: flex; flex-direction: column;
+  border-radius: 18px; background: #030e1b; border: 1px solid #25455c; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6); overflow: hidden;
+  transform-origin: 100% 100%; animation: boltIn 0.22s ease-out;
+}
+@keyframes boltIn { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+.bolt-head { display: flex; justify-content: space-between; align-items: center; padding: 13px 14px 12px 16px; background: #003258; border-bottom: 1px solid #25455c; }
+.bolt-head b { font: 700 16px 'Sora', sans-serif; display: block; }
+.bolt-head span { font-size: 12px; color: #22c8e5; letter-spacing: 0.04em; }
+.bolt-head button { width: 44px; height: 44px; margin: -8px -6px -8px 0; border: none; background: none; color: #eaf4ff; font-size: 28px; line-height: 1; cursor: pointer; border-radius: 10px; }
+.bolt-log { flex: 1; min-height: 120px; overflow-y: auto; padding: 14px 14px 4px; display: flex; flex-direction: column; gap: 10px; }
+.bolt-msg { max-width: 88%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; }
+.bolt-msg p { margin: 0; }
+.bolt-msg.bot { align-self: flex-start; background: rgba(234, 244, 255, 0.09); border-bottom-left-radius: 4px; }
+.bolt-msg.me { align-self: flex-end; background: #22c8e5; color: #003258; font-weight: 500; border-bottom-right-radius: 4px; }
+.bolt-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.bolt-links a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 13px; border-radius: 999px;
+  border: 1px solid #22c8e5; color: #d0e2ef; font-size: 13px; font-weight: 600; text-decoration: none;
+}
+.bolt-links a:hover { background: rgba(34, 200, 229, 0.14); }
+.bolt-msg.typing { display: flex; gap: 5px; padding: 13px 14px; }
+.bolt-msg.typing span { width: 7px; height: 7px; border-radius: 50%; background: #22c8e5; animation: boltDot 1s infinite ease-in-out; }
+.bolt-msg.typing span:nth-child(2) { animation-delay: 0.15s; }
+.bolt-msg.typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes boltDot { 0%, 80%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+.bolt-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 14px 10px; }
+.bolt-chips button {
+  min-height: 38px; padding: 0 13px; border-radius: 999px; border: 1px solid #25455c; background: rgba(34, 200, 229, 0.07);
+  color: #eaf4ff; font: 500 13px 'Inter', sans-serif; cursor: pointer;
+}
+.bolt-chips button:hover { background: rgba(34, 200, 229, 0.18); border-color: #22c8e5; }
+.bolt-form { display: flex; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid #25455c; }
+.bolt-form input {
+  flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #25455c;
+  background: rgba(234, 244, 255, 0.06); color: #eaf4ff; font: 400 16px 'Inter', sans-serif;
+}
+.bolt-form input:focus { outline: 2px solid #22c8e5; outline-offset: 1px; }
+.bolt-form button { height: 44px; padding: 0 16px; border: none; border-radius: 12px; background: #22c8e5; color: #003258; font: 700 14px 'Sora', sans-serif; cursor: pointer; }
+
+@media (max-width: 760px) {
+  .bolt { bottom: calc(14px + env(safe-area-inset-bottom)); right: 12px; }
+  .bolt-launch {
+    width: 58px; height: 58px; border-radius: 50%; overflow: hidden; background: #041b2b; border: 2px solid #22c8e5;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 16px rgba(34, 200, 229, 0.4);
+  }
+  .bolt-launch img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 4%; filter: none; }
+  .bolt.open .bolt-launch { display: none; }
+  .bolt-panel { max-height: calc(100vh - 110px); }
+}
+/* On the home page the explore chips sit at the bottom edge, so lift Bolt above them. */
+@media (max-width: 760px) {
+  .bolt.on-home:not(.open) { bottom: calc(86px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bolt-launch, .bolt-bubble { transition: none; }
+  .bolt.here .bolt-launch, .bolt.hello .bolt-launch img, .bolt-panel { animation: none; }
+}
