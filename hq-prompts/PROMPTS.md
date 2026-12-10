@@ -73,3 +73,17 @@ Put the files in this folder (`hq-prompts/`) or attach them in the chat:
 - film-1-campus-to-lobby.mp4, film-2-lobby-to-floor.mp4, film-3-floor-to-meeting.mp4
 
 I'll convert them for the web, trace the scrubbing, and wire up the four stops.
+
+---
+
+## Redo: meeting room without the navy fade (December 2026)
+
+The old meeting-room picture (clean/4-meeting.jpg) has a flat dark navy fade over its left third, left over from the old home page. The site draws its own shade now, so the room should run edge to edge.
+
+**4-meeting.png** (attach clean/4-meeting.jpg as the reference; 16:9, 2K or larger)
+
+Recreate this exact meeting room at night with the dark navy fade on the left third removed: the room continues all the way to the left edge. Keep the long walnut table on its steel pedestal, the cream leather chairs, the round grey rug ringed with a cyan light line, the curved brushed-steel arch with the glowing cyan ring in the ceiling, the potted plants, the lounge sofas and the floor-to-ceiling glass wall onto the night city skyline, all in the same places. On the left, where the fade was, continue the room naturally: the curved glass wall and its steel mullions with more of the city skyline and dusk sky behind, the left leg of the steel arch, a second small lounge area with a low sofa, a floor lamp and a potted tree, warm cove lighting along the upper balcony, and the polished dark floor with its reflections. No people, no text, no logos, no interface, no dark gradient or vignette on any side. Same camera height, lens, colors and lighting as the reference. Photorealistic.
+
+**film-3-floor-to-meeting.mp4** (start frame: clean/3-floor.jpg, end frame: the new 4-meeting.png)
+
+The film must be made again so it ends on the new picture. Use the same prompt as before (Step 2 above), without the note about the navy fade.
