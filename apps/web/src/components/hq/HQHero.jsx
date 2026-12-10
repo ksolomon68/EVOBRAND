@@ -76,7 +76,7 @@ export const STOPS = [
       title: 'Choose where to go',
       big: 'HQ',
       dot: 'Websites, apps and AI under one roof',
-      line: 'Dallas–Fort Worth · Nationwide',
+      line: 'Intelligent solutions for real business problems',
       facts: [
         ['Build', 'Web & apps'],
         ['Evolve', 'Practical AI'],
