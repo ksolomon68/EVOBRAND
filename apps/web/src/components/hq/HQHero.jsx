@@ -594,8 +594,6 @@ export default function HQHero() {
             />
             <figcaption>
               <span className="hq-keisha__say">Welcome to EVOBRAND. I&rsquo;m Keisha, your digital guide.</span>
-              <strong>KEISHA</strong>
-              <span className="hq-keisha__role">Your digital welcome host</span>
             </figcaption>
           </figure>
 

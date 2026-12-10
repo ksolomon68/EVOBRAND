@@ -172,17 +172,6 @@
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   font-size: 14px; line-height: 1.45; color: var(--hq-text);
 }
-.hq-keisha figcaption strong {
-  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
-  padding: 6px 12px 4px; border-radius: 999px; background: rgba(4, 8, 15, 0.7); border: 1px solid var(--hq-edge);
-  font: 700 13px / 1 var(--font-label), sans-serif; letter-spacing: 0.12em; white-space: nowrap;
-}
-.hq-keisha figcaption strong em { font-style: normal; color: var(--hq-cyan); }
-.hq-keisha__role {
-  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
-  font-size: 11px; color: var(--hq-muted); white-space: nowrap;
-}
-
 /* Panels: project exhibits and the four platforms */
 .hq-panel {
   width: min(1120px, calc(100vw - 32px)); max-height: min(86vh, 900px); padding: 0;
