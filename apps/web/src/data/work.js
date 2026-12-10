@@ -50,7 +50,7 @@ export const FLAGSHIP = [
     subtitle: 'Real Estate Brokerage Platform',
     category: 'SaaS Platform',
     industry: 'Real Estate & PropTech',
-    image: '/projects/evosphere.png',
+    image: '/projects/optimized/evosphere-1600-v1.webp',
     fit: 'cover',
     highlights: ['Brokerage Overview', 'AI Matching', 'Sales Pipeline', 'Sphere Intelligence'],
     description: 'Full-featured real estate brokerage platform with an agent overview dashboard, live sales pipeline, AI-powered property matching, and Sphere Intelligence insights — all in one connected workspace.',
