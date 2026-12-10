@@ -196,6 +196,16 @@ function toPos(screens) {
 const holdAt = (i) => i * HOLD + MOVE.slice(0, i).reduce((a, b) => a + b, 0) + HOLD / 2;
 
 const FLOOR = STOPS.findIndex((s) => s.id === 'floor');
+const MEET = STOPS.findIndex((s) => s.id === 'meeting');
+
+/*
+ * Keisha stands on the meeting-room floor in image coordinates: feet on the
+ * floor near the camera, head a little above the room's horizon, so she is
+ * life-size for the room. x moves with the screen shape so she stays between
+ * the headline and the card. d is the floor depth at her feet, so she drifts
+ * with the room when the pointer moves.
+ */
+const KEISHA = { feet: 0.9, head: 0.33, d: 0.82, x: { wide: 0.42, mid: 0.54 } };
 
 /**
  * Where an image point lands in the view, in pixels. Live mode matches the
@@ -260,6 +270,7 @@ export default function HQHero() {
   const [panel, setPanel] = useState(null); // 'projects' | 'platforms' | null
   const [pillar, setPillar] = useState(null); // pillar picked from a floor hotspot
   const pinsRef = useRef(null);
+  const keishaRef = useRef(null);
   const dialogRef = useRef(null);
 
   // A picked pillar belongs to the floor; leaving the floor puts its card back.
@@ -298,6 +309,39 @@ export default function HQHero() {
         el.classList.toggle('is-flip', px > w * 0.55);
         el.classList.toggle('is-out', px < 18 || px > w - 18 || py < 60 || py > h - 18 || (px > cx0 && py > cy0));
       });
+      raf = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(raf);
+  }, [active, mode]);
+
+  // Keep Keisha standing on the meeting-room floor (desktop and tablet).
+  useEffect(() => {
+    if (active !== MEET || mode === 'pending') return undefined;
+    const view = rootRef.current?.querySelector('.hq-view');
+    const fig = keishaRef.current;
+    if (!view || !fig) return undefined;
+    const stop = STOPS[MEET];
+    let raf = 0;
+    const place = () => {
+      const w = view.clientWidth;
+      const h = view.clientHeight;
+      if (w <= 760) {
+        fig.classList.remove('is-placed');
+      } else {
+        const scene = sceneRef.current;
+        const live = mode === 'live' && !!scene;
+        const ptr = live ? scene.pointer() : { x: 0, y: 0 };
+        const va = w / h;
+        const x = va < 1.6 ? KEISHA.x.mid : KEISHA.x.wide;
+        const amp = live ? scene.amp : 0;
+        const [fx, fy] = project(stop, [x, KEISHA.feet, KEISHA.d], w, h, live, ptr, amp);
+        const [, hy] = project(stop, [x, KEISHA.head, KEISHA.d], w, h, live, ptr, amp);
+        fig.style.setProperty('--kx', `${fx.toFixed(1)}px`);
+        fig.style.setProperty('--ky', `${hy.toFixed(1)}px`);
+        fig.style.setProperty('--kh', `${(fy - hy).toFixed(1)}px`);
+        fig.classList.add('is-placed');
+      }
       raf = requestAnimationFrame(place);
     };
     place();
@@ -537,8 +581,10 @@ export default function HQHero() {
             </p>
           </div>
 
-          <figure className={`hq-keisha${stop.id === 'meeting' ? ' is-on' : ''}`} aria-hidden={stop.id !== 'meeting'}>
+          <figure ref={keishaRef} className={`hq-keisha${stop.id === 'meeting' ? ' is-on' : ''}`} aria-hidden={stop.id !== 'meeting'}>
+            <img className="hq-keisha__ref" src="/universe/keisha-ai.webp" alt="" width="760" height="1140" loading="lazy" decoding="async" aria-hidden="true" />
             <img
+              className="hq-keisha__me"
               src="/universe/keisha-ai.webp"
               alt="Keisha, digital twin of EVOBRAND founder Keisha Solomon, welcoming visitors"
               width="760"
