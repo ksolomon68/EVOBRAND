@@ -377,3 +377,105 @@
   .uni-javon .uni-says { top: -30%; }
 }
 .uni.pin-clip .p-intel .uni-next { display: none; }
+
+/* ==========================================================================
+   Glass hotspots and cards (after the MotionSites "Villa Tour" design, in
+   EVOBRAND cyan): dark glass pills on a thin stem that ends in a ring on the
+   object, frosted panels with hairlines and small tracked labels.
+   ========================================================================== */
+.uni {
+  --glass-fill: rgba(206, 219, 232, 0.12);
+  --glass-line: rgba(255, 255, 255, 0.28);
+  --glass-dark: rgba(4, 14, 24, 0.62);
+  --glass-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --glass-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23003258' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M8.5 3.5 13 8l-4.5 4.5'/%3E%3C/svg%3E");
+}
+
+/* Workstation hotspots: the ring sits on the desk, the pill hangs below it on a thin stem */
+.uni-pin.station { flex-direction: column; align-items: center; gap: 0; transform: translate(-50%, -6px); }
+.uni-pin.station .tag {
+  flex-direction: row; align-items: center; gap: 10px; padding: 6px 20px 6px 6px; border-radius: 999px;
+  background: var(--glass-dark); border: 1px solid rgba(255, 255, 255, 0.18); color: #fff;
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 12px 30px rgba(0, 8, 16, 0.4); transition: transform 0.3s var(--glass-ease), background 0.2s, border-color 0.2s;
+}
+.uni-pin.station .tag::before {
+  content: ''; flex: none; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--uni-cyan) var(--glass-arrow) center / 14px no-repeat; box-shadow: 0 0 16px rgba(34, 200, 229, 0.55);
+}
+.uni-pin.station .tag b { font: 600 12px var(--font-label), sans-serif; letter-spacing: 0.2em; }
+.uni-pin.station .dot {
+  box-sizing: border-box; width: 12px; height: 12px; margin-bottom: 26px; border: 1.5px solid #fff;
+  background: rgba(34, 200, 229, 0.45); box-shadow: 0 0 12px rgba(34, 200, 229, 0.9), 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.uni-pin.station .dot::before {
+  inset: auto; left: calc(50% - 0.5px); top: calc(100% + 1.5px); width: 1px; height: 26px; border: 0; border-radius: 0;
+  background: linear-gradient(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.25)); animation: none;
+}
+.uni-pin.station .dot::after { inset: -8px; border-width: 1.5px; border-color: rgba(255, 255, 255, 0.75); }
+.uni-pin.station:hover .tag, .uni-pin.station:focus-visible .tag { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.42); }
+.uni-pin.station[aria-pressed='true'] .tag { background: rgba(34, 200, 229, 0.26); border-color: var(--uni-cyan); color: #fff; }
+.uni-pin.station[aria-pressed='true'] .tag::before { background-color: #fff; }
+.uni-pin.station[aria-pressed='true'] .dot { background: #fff; }
+
+/* Pillar card: frosted glass */
+.uni-district {
+  margin-top: 20px; padding: 22px 24px 22px; border: 1px solid var(--glass-line); border-radius: 22px;
+  background: linear-gradient(160deg, rgba(206, 219, 232, 0.16), rgba(206, 219, 232, 0.06)), rgba(4, 14, 24, 0.38);
+  -webkit-backdrop-filter: blur(26px) saturate(1.25); backdrop-filter: blur(26px) saturate(1.25);
+  box-shadow: 0 30px 70px rgba(0, 8, 16, 0.38);
+}
+.uni-district .uni-eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 10.5px; letter-spacing: 0.3em; color: rgba(255, 255, 255, 0.82); }
+.uni-district .uni-eyebrow::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--uni-cyan); box-shadow: 0 0 10px var(--uni-cyan); }
+.uni-district h3 { font-weight: 400; letter-spacing: -0.01em; }
+.uni-district-desc { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
+
+/* Speech bubbles: glass, no tail */
+.uni-says {
+  background: rgba(4, 14, 24, 0.55); border: 1px solid var(--glass-line); border-radius: 18px 18px 18px 6px;
+  -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 18px 40px rgba(0, 8, 16, 0.38);
+}
+.uni-keisha:not(.uni-javon):not(.uni-ethan) .uni-says, .uni-javon .uni-says { border-radius: 18px 18px 6px 18px; }
+.uni-says::after { display: none; }
+.uni-speaker-says {
+  background: rgba(4, 14, 24, 0.55); border: 1px solid var(--glass-line); border-radius: 6px 16px 16px 16px;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+
+/* Name tags: glass pill with a glowing dot */
+.uni-keisha figcaption {
+  padding: 8px 20px 8px 34px; border: 1px solid var(--glass-line); border-radius: 999px; background: rgba(4, 14, 24, 0.42);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 12px 30px rgba(0, 8, 16, 0.35);
+}
+.uni-keisha figcaption::before {
+  content: ''; position: absolute; left: 12px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%;
+  background: var(--uni-cyan); box-shadow: 0 0 12px var(--uni-cyan);
+}
+.uni-keisha figcaption strong { font-size: 13px; letter-spacing: 0.18em; }
+.uni-keisha figcaption span { color: rgba(255, 255, 255, 0.82); }
+
+/* Chips (phones, tablets, no WebGL): the same glass pills in a row */
+.uni-chips, .uni.no-gl .uni-chips, .uni.pin-clip .uni-chips { background: linear-gradient(rgba(3, 14, 27, 0), rgba(3, 14, 27, 0.78)); }
+.uni-chips a, .uni-chips button,
+.uni.no-gl .uni-chips a, .uni.no-gl .uni-chips button, .uni.pin-clip .uni-chips a, .uni.pin-clip .uni-chips button {
+  flex-direction: row; align-items: center; gap: 10px; min-height: 44px; padding: 6px 18px 6px 6px; border-radius: 999px;
+  background: var(--glass-dark); border: 1px solid rgba(255, 255, 255, 0.18); color: #fff;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.uni-chips a::before, .uni-chips button::before {
+  content: ''; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--uni-cyan) var(--glass-arrow) center / 14px no-repeat;
+}
+.uni-chips b { letter-spacing: 0.16em; }
+.uni-chips i:empty { display: none; }
+.uni-chips [aria-pressed='true'] { background: rgba(34, 200, 229, 0.26); border-color: var(--uni-cyan); }
+
+@media (max-width: 760px) {
+  .uni-district { padding: 16px 18px 18px; border-radius: 18px; }
+  .uni-district-desc { padding-bottom: 12px; margin-bottom: 12px; }
+  .uni-keisha figcaption { padding: 5px 12px 5px 26px; }
+  .uni-keisha figcaption::before { left: 9px; width: 9px; height: 9px; margin-top: -4.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uni-pin.station .tag { transition: none; }
+}
