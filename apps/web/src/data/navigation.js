@@ -76,7 +76,7 @@ export const NAV_GROUPS = [
     },
     items: [
       { to: '/our-work#recent-launches', icon: Newspaper, title: 'Recent projects', body: 'Websites for businesses and nonprofits' },
-      { to: '/our-work#dashboard-demos', icon: LayoutDashboard, title: 'Interactive portals', body: 'Live portals you can click through' },
+      { to: '/#live-demos', icon: LayoutDashboard, title: 'Interactive portals', body: 'Live portals you can click through' },
       { to: '/our-work#flagship', icon: Rocket, title: 'Flagship models', body: 'EVOGOVCON, EVOCORE, EVOBRAND AI and more' },
       { to: '/our-work/videos', icon: PlayCircle, title: 'Video library', body: 'Walkthroughs, tutorials and client stories' },
       { to: '/free-demo-portal', icon: MonitorSmartphone, title: 'Request a demo portal', body: 'A working preview built for you, free' },

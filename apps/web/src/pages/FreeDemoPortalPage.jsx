@@ -372,7 +372,7 @@ export default function FreeDemoPortalPage() {
         intro="Tell us what you need and share your logo. We will build a live, customized demo portal for your organization. Free to request, free to review."
         actions={[
           { to: '#request', label: 'Request my demo', cta: 'demo-hero-request' },
-          { to: '/our-work#dashboard-demos', label: 'See example portals', cta: 'demo-hero-examples' },
+          { to: '/#live-demos', label: 'See example portals', cta: 'demo-hero-examples' },
         ]}
         cards={[
           { src: '/projects/optimized/rbca-portal-1024.webp', alt: 'RBCA Workforce Portal dashboard, an example of a custom portal', label: 'Example', title: 'RBCA Workforce Portal' },

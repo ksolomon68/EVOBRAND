@@ -17,7 +17,7 @@ export default function HomePage() {
         canonical="https://evobrand.net/"
       />
       <UniverseHome />
-      <section aria-label="Live demos">
+      <section id="live-demos" aria-label="Live demos">
         <DemoVortex
           demos={DASHBOARD_DEMOS}
           backdrop="/universe/demos-hall.webp"
