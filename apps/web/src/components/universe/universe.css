@@ -228,6 +228,7 @@
 .uni-district-desc { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: rgba(234, 244, 255, 0.88); }
 .uni-district ul { margin: 10px 0 16px; padding-left: 20px; list-style: disc; color: #d0e2ef; font-size: 15px; }
 .uni-district li::marker { color: var(--uni-cyan); }
+.uni-district ul { display: none; }
 .uni-creds { margin-top: 24px; font-size: 12px; letter-spacing: 0.06em; color: rgba(234, 244, 255, 0.7); }
 .uni-dialog {
   width: min(560px, 90vw); background: #092236; color: #fff; border: 1px solid var(--uni-line); border-radius: 12px; padding: 32px;

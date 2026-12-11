@@ -69,7 +69,7 @@ const ITEMS = [
     { x: 0.38, y: 0.69, label: 'CONNECT', district: 0 },
     { x: 0.48, y: 0.52, label: 'COMPETE', district: 1 },
     { x: 0.88, y: 0.52, label: 'EVOLVE', district: 2 },
-    { x: 0.87, y: 0.63, label: 'EXECUTE', district: 3 },
+    { x: 0.2, y: 0.65, label: 'EXECUTE', district: 3 },
   ],
   [
     { x: 0.22, y: 0.63, label: PROJECTS[0][0], sub: 'Explore exhibit', exhibit: 0 },
