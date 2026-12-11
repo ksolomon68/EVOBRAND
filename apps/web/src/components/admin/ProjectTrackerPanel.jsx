@@ -325,7 +325,7 @@ function ProjectCard({ project, contracts, onUpdated, onDeleted }) {
                       color: project.contract_payment_status === 'paid' ? '#34d399' : '#facc15'
                     }}
                   >
-                    ${Number(project.contract_fee).toLocaleString()} ({project.contract_payment_status === 'paid' ? 'Paid' : 'Unpaid'})
+                    ${Number(project.contract_fee).toLocaleString()} ({project.contract_payment_status === 'paid' ? 'Paid' : project.contract_payment_status === 'partial' ? 'Deposit paid' : 'Unpaid'})
                   </span>
                 )}
               </div>

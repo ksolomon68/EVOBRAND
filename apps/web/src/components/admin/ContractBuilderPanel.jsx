@@ -46,6 +46,27 @@ const withCurrent = (opts, v) => (v && !opts.includes(v) ? [...opts, v] : opts);
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
+// Share of the fee Stripe invoices the moment the client signs. Mirrors
+// depositPercent() in apps/api/src/utils/contractBilling.js: "50% upfront"
+// wording sets it, Net terms mean nothing at signing, anything else is 100%.
+const scheduleDepositPct = (payment) => {
+  const text = String(payment || '');
+  const m = text.match(/(\d{1,3}(?:\.\d+)?)\s*%\s*(?:up\s*-?\s*front|deposit|(?:due\s+)?(?:at|on|upon)\s+signing)/i);
+  if (m) return Math.min(100, Number(m[1]));
+  if (/\bnet\s*\d+/i.test(text)) return 0;
+  return 100;
+};
+const depositPctOf = (project) => (project.depositPct === undefined || project.depositPct === null ? scheduleDepositPct(project.payment) : project.depositPct);
+const depositNote = (project) => {
+  const raw = depositPctOf(project);
+  const pct = raw === '' ? scheduleDepositPct(project.payment) : Number(raw);
+  const fee = Number(project.fee) || 0;
+  if (!fee) return 'Add a fee to invoice at signing.';
+  if (!pct) return 'No invoice at signing. Send it from Contracts when it is due.';
+  const amount = Math.round(fee * pct) / 100;
+  return `Stripe emails a ${formatCurrency(amount)} invoice the moment the client signs.${pct < 100 ? ' Send the balance from Contracts at delivery.' : ''}`;
+};
+
 const inputClass = 'w-full bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.08)] text-white p-3 rounded-lg text-[0.9rem] focus:outline-none focus:border-[#22c8e5]';
 const labelClass = 'block text-[0.8rem] font-semibold text-[#8892a4] mb-2 uppercase';
 const sectionHeadClass = 'text-[#22c8e5] text-[0.75rem] font-bold uppercase tracking-[0.1em] mb-4 pb-2 border-b border-[rgba(255,255,255,0.08)]';
@@ -311,10 +332,15 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
                   {withCurrent(['2', '3', '5', 'Unlimited'], project.revisions).map(v => <option key={v} className="bg-[#0a0f14] text-white">{v}</option>)}
                 </select>
               </div>
-              <div className="md:col-span-2"><label className={labelClass}>Payment Structure</label>
-                <select className={inputClass} style={{ backgroundColor: '#0a0f14' }} value={project.payment} onChange={e => setProject({ ...project, payment: e.target.value })}>
+              <div><label className={labelClass}>Payment Structure</label>
+                <select className={inputClass} style={{ backgroundColor: '#0a0f14' }} value={project.payment} onChange={e => setProject({ ...project, payment: e.target.value, depositPct: scheduleDepositPct(e.target.value) })}>
                   {withCurrent(['50% upfront, 50% on delivery', '33% upfront, 33% at midpoint, 33% on delivery', 'Monthly retainer', 'Net 30 upon delivery'], project.payment).map(v => <option key={v} className="bg-[#0a0f14] text-white">{v}</option>)}
                 </select>
+              </div>
+              <div><label htmlFor="cb-deposit" className={labelClass}>Invoice at Signing (% of fee)</label>
+                <input id="cb-deposit" type="number" min="0" max="100" step="1" inputMode="numeric" className={inputClass} aria-describedby="cb-deposit-note"
+                  value={depositPctOf(project)} onChange={e => setProject({ ...project, depositPct: e.target.value === '' ? '' : Math.min(100, Math.max(0, Number(e.target.value))) })} />
+                <p id="cb-deposit-note" className="mt-1.5 text-xs text-[#8892a4]">{depositNote(project)}</p>
               </div>
               <div><label className={labelClass}>Governing State</label>
                 <select className={inputClass} style={{ backgroundColor: '#0a0f14' }} value={project.state} onChange={e => setProject({ ...project, state: e.target.value })}>

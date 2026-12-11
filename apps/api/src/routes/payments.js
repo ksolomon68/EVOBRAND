@@ -3,6 +3,7 @@ const router = express.Router();
 const pool = require('../db/connection');
 const { authenticateToken, requireAdmin } = require('../middleware/auth');
 const { notifyAdmins, createNotification } = require('../utils/notifications');
+const { contractBilling } = require('../utils/contractBilling');
 
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
 const ADMIN_NOTIFY_EMAIL = process.env.ADMIN_EMAIL || 'ks@evobrand.net';
@@ -11,7 +12,7 @@ const ADMIN_NOTIFY_EMAIL = process.env.ADMIN_EMAIL || 'ks@evobrand.net';
 const ensurePaymentColumns = async () => {
   try {
     await pool.query(
-      "ALTER TABLE contracts ADD COLUMN payment_status ENUM('unpaid','paid') DEFAULT 'unpaid'"
+      "ALTER TABLE contracts ADD COLUMN payment_status ENUM('unpaid','partial','paid') DEFAULT 'unpaid'"
     );
   } catch (e) {} // already exists
   try {
@@ -158,6 +159,8 @@ async function applyPaidSession(session) {
       [session.id, id]
     );
     if (!result.affectedRows) return null;
+    // Paid by card checkout: close any invoice still open for the contract.
+    await contractBilling().voidOpenInvoices(id).catch(err => console.error('Void open invoices failed:', err));
     const [rows] = await pool.query('SELECT title, client_email, client_user_id FROM contracts WHERE id = ?', [id]);
     const c = rows[0] || {};
     const title = c.title || `Contract #${id}`;
@@ -217,6 +220,12 @@ router.post('/sync', authenticateToken, requireAdmin, async (req, res) => {
       if (!list.has_more || !list.data.length) break;
       startingAfter = list.data[list.data.length - 1].id;
     }
+    // Contract invoices paid while the webhook was missing or failing.
+    const paidInvoices = await stripe.invoices.list({ status: 'paid', limit: 100 });
+    for (const inv of paidInvoices.data) {
+      const changed = await contractBilling().applyInvoiceEvent('invoice.paid', inv);
+      if (changed) updated.push({ type: 'contract', id: changed.contractId });
+    }
     res.json({ success: true, updated });
   } catch (err) {
     console.error('Stripe sync error:', err);
@@ -225,8 +234,9 @@ router.post('/sync', authenticateToken, requireAdmin, async (req, res) => {
 });
 
 // Stripe webhook, mounted in index.js with a raw body before express.json.
-// In Stripe, send checkout.session.completed and
-// checkout.session.async_payment_succeeded to /api/payments/webhook and set
+// In Stripe, send checkout.session.completed,
+// checkout.session.async_payment_succeeded, invoice.paid, invoice.voided and
+// invoice.marked_uncollectible to /api/payments/webhook and set
 // STRIPE_WEBHOOK_SECRET to that endpoint's signing secret.
 async function webhookHandler(req, res) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -241,6 +251,8 @@ async function webhookHandler(req, res) {
   try {
     if (['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
       await applyPaidSession(event.data.object);
+    } else if (['invoice.paid', 'invoice.voided', 'invoice.marked_uncollectible'].includes(event.type)) {
+      await contractBilling().applyInvoiceEvent(event.type, event.data.object);
     }
     res.json({ received: true });
   } catch (err) {

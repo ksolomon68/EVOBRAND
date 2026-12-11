@@ -17,9 +17,38 @@ const statusConfig = {
 };
 
 const paymentStatusConfig = {
-  paid:   { label: 'Paid', color: '#34d399' },
-  unpaid: { label: 'Unpaid', color: '#facc15' },
+  paid:    { label: 'Paid', color: '#34d399' },
+  partial: { label: 'Deposit paid', color: '#34d399' },
+  unpaid:  { label: 'Unpaid', color: '#facc15' },
 };
+
+const money = (n) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const invoiceWord = (inv) => (inv?.kind === 'deposit' ? 'deposit invoice' : 'invoice');
+
+// Shown once right after a client signs, when Stripe has emailed the invoice.
+function InvoiceNotice({ notice, onClose }) {
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ background: 'rgba(4,8,15,0.88)' }} role="dialog" aria-modal="true" aria-labelledby="invoice-notice-title">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 p-7" style={{ background: 'linear-gradient(135deg, #0a1628 0%, #04080f 70%)' }}>
+        <p className="text-emerald-400 text-[0.68rem] uppercase tracking-[0.18em] font-bold mb-2">Signed</p>
+        <h2 id="invoice-notice-title" className="text-white font-bold text-xl mb-3">Your {invoiceWord(notice)} is on its way</h2>
+        <p className="text-sm text-white/70 mb-6">
+          Thank you for signing <strong className="text-white">{notice.title}</strong>. We've emailed your {invoiceWord(notice)}
+          {notice.number ? <> ({notice.number})</> : null} for <strong className="text-white">{money(notice.amount)}</strong>.
+          You can pay it now or from the email link.
+        </p>
+        <div className="flex flex-wrap justify-end gap-3">
+          <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-xl text-sm font-bold text-white/70 hover:bg-white/10">Later</button>
+          {notice.hostedUrl && (
+            <a href={notice.hostedUrl} target="_blank" rel="noreferrer" onClick={onClose} className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm" style={{ background: GOLD, color: '#003258' }}>
+              <CreditCard size={14} /> Pay {money(notice.amount)} now
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const formatDate = (str) => {
   if (!str) return '-';
@@ -89,6 +118,10 @@ function MarkSignedModal({ contract, onClose, onDone }) {
   const [depositMethod, setDepositMethod] = useState('');
   const [depositDate, setDepositDate] = useState(today);
   const [notifyClient, setNotifyClient] = useState(true);
+  // Only a contract being signed now bills at signing; one already signed has
+  // had its chance (send later invoices from the list).
+  const canInvoice = contract.status !== 'signed';
+  const [sendInvoice, setSendInvoice] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -107,6 +140,7 @@ function MarkSignedModal({ contract, onClose, onDone }) {
       fd.append('depositDate', depositDate);
     }
     fd.append('notifyClient', String(notifyClient));
+    fd.append('sendInvoice', String(canInvoice && !depositReceived && sendInvoice));
     try {
       const res = await fetch(`${API_BASE}/contracts/${contract.id}/mark-signed`, {
         method: 'POST',
@@ -179,6 +213,13 @@ function MarkSignedModal({ contract, onClose, onDone }) {
                 <input id="ms-ddate" type="date" className={field} value={depositDate} onChange={e => setDepositDate(e.target.value)} />
               </div>
             </div>
+          )}
+
+          {canInvoice && !depositReceived && (
+            <label className="flex items-start gap-3 text-sm text-white/80 cursor-pointer">
+              <input type="checkbox" checked={sendInvoice} onChange={e => setSendInvoice(e.target.checked)} className="accent-[#22c8e5] mt-1" />
+              <span>Email the client the invoice due at signing<span className="block text-xs text-white/45">Stripe sends it with a pay link, using the contract's deposit setting.</span></span>
+            </label>
           )}
 
           <label className="flex items-center gap-3 text-sm text-white/80 cursor-pointer">
@@ -493,6 +534,29 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [paymentModal, setPaymentModal] = useState(null); // { type, id, amount, description }
+  const [invoiceNotice, setInvoiceNotice] = useState(null); // { title, kind, amount, number, hostedUrl }
+  const [invoicingId, setInvoicingId] = useState(null);
+  const sendInvoice = async (contract) => {
+    const next = contract.next_invoice;
+    if (!next) return;
+    const what = next.kind === 'deposit' ? 'deposit invoice' : next.full ? 'invoice' : 'final invoice';
+    if (!window.confirm(`Email ${contract.client_email} the ${what} for ${money(next.amount)}? Stripe sends it with a pay link and reminders.`)) return;
+    setInvoicingId(contract.id);
+    try {
+      const res = await fetch(`${API_BASE}/contracts/${contract.id}/invoices`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: next.kind }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || 'Could not send the invoice');
+      await fetchContracts();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setInvoicingId(null);
+    }
+  };
   const [deletingId, setDeletingId] = useState(null);
   const [markSigned, setMarkSigned] = useState(null);
   // Admins: which contracts already have a project, so signed ones can offer "Start project".
@@ -602,21 +666,10 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
         const data2 = await res2.json();
         if (res2.ok) setContracts(data2.contracts || []);
 
-        // Auto-open payment modal if there is a fee
-        try {
-          const contractData = typeof selected.contract_data === 'string'
-            ? JSON.parse(selected.contract_data)
-            : selected.contract_data;
-          const fee = Number(contractData?.project?.fee);
-          if (contractData?.agreementType !== 'mutual-nda' && !isNaN(fee) && fee > 0) {
-            setPaymentModal({
-              type: 'contract',
-              id: selected.id,
-              amount: fee,
-              description: selected.title,
-            });
-          }
-        } catch (e) { /* no fee, skip */ }
+        // Stripe emailed the invoice for what is due at signing: say so and
+        // offer to pay it now.
+        const out = await res.json().catch(() => ({}));
+        if (out?.invoice?.sent) setInvoiceNotice({ title: selected.title, ...out.invoice.invoice });
       }
     } catch (err) {
       console.error('Failed to sign contract:', err);
@@ -759,10 +812,51 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
                         : { background: 'rgba(250,204,21,0.1)', color: '#facc15', border: '1px solid rgba(250,204,21,0.3)' }}
                     >
                       {payingId === c.id ? <Loader2 size={11} className="animate-spin" /> : c.payment_status === 'paid' ? <CheckCircle2 size={11} /> : <CreditCard size={11} />}
-                      {c.payment_status === 'paid' ? (c.deposit_received ? 'Deposit received' : 'Paid') : 'Mark paid'}
+                      {c.payment_status === 'paid' ? (c.deposit_received && !c.has_invoices ? 'Deposit received' : 'Paid') : 'Mark paid'}
                     </button>
                   )}
-                  {!isAdmin && isSignedUnpaid && (
+                  {isAdmin && c.payment_status === 'partial' && (
+                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider" style={{ background: 'rgba(52,211,153,0.12)', color: '#34d399' }}>Deposit paid</span>
+                  )}
+                  {isAdmin && c.open_invoice && (
+                    <a
+                      href={c.open_invoice.hostedUrl || undefined}
+                      target="_blank" rel="noreferrer"
+                      title={`Stripe invoice${c.open_invoice.number ? ` ${c.open_invoice.number}` : ''}, awaiting payment`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider"
+                      style={{ background: 'rgba(250,204,21,0.1)', color: '#facc15', border: '1px solid rgba(250,204,21,0.3)' }}
+                    >
+                      <ExternalLink size={11} /> {c.open_invoice.kind === 'deposit' ? 'Deposit' : 'Invoice'} sent · {money(c.open_invoice.amount)}
+                    </a>
+                  )}
+                  {isAdmin && c.next_invoice && !c.open_invoice && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); sendInvoice(c); }}
+                      disabled={invoicingId === c.id}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider disabled:opacity-50"
+                      style={{ background: 'rgba(34,200,229,0.12)', color: GOLD, border: '1px solid rgba(34,200,229,0.3)' }}
+                    >
+                      {invoicingId === c.id ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />}
+                      Send {c.next_invoice.kind === 'deposit' ? 'deposit' : c.next_invoice.full ? '' : 'final '}invoice · {money(c.next_invoice.amount)}
+                    </button>
+                  )}
+                  {!isAdmin && c.open_invoice?.hostedUrl && (
+                    <a
+                      href={c.open_invoice.hostedUrl}
+                      target="_blank" rel="noreferrer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all hover:brightness-110"
+                      style={{ background: 'rgba(34,200,229,0.12)', color: GOLD, border: '1px solid rgba(34,200,229,0.25)' }}
+                    >
+                      <CreditCard size={13} /> Pay {invoiceWord(c.open_invoice)} · {money(c.open_invoice.amount)}
+                    </a>
+                  )}
+                  {!isAdmin && c.status === 'signed' && c.payment_status === 'partial' && !c.open_invoice && (
+                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider" style={{ background: 'rgba(52,211,153,0.12)', color: '#34d399' }}>Deposit paid</span>
+                  )}
+                  {/* Contracts signed before Stripe invoicing keep card checkout. */}
+                  {!isAdmin && isSignedUnpaid && c.payment_status !== 'partial' && !c.has_invoices && (
                     <button
                       onClick={async () => {
                         const full = await fetch(`${API_BASE}/contracts/${c.id}`, {
@@ -789,7 +883,7 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
                     </button>
                   )}
                   {!isAdmin && c.status === 'signed' && c.payment_status === 'paid' && (
-                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider" style={{ background: 'rgba(52,211,153,0.12)', color: '#34d399' }}>{c.deposit_received ? 'Deposit received' : 'Paid'}</span>
+                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider" style={{ background: 'rgba(52,211,153,0.12)', color: '#34d399' }}>{c.deposit_received && !c.has_invoices ? 'Deposit received' : 'Paid'}</span>
                   )}
                   <StatusIcon size={14} style={{ color: cfg.color }} />
                   <span className="text-xs font-bold" style={{ color: cfg.color }}>{cfg.label}</span>
@@ -821,6 +915,8 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
           onDone={() => { setMarkSigned(null); fetchContracts(); }}
         />
       )}
+
+      {invoiceNotice && <InvoiceNotice notice={invoiceNotice} onClose={() => setInvoiceNotice(null)} />}
 
       {paymentModal && (
         <PaymentModal
