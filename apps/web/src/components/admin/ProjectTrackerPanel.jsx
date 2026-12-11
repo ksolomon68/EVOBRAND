@@ -511,7 +511,7 @@ function ProjectCard({ project, contracts, onUpdated, onDeleted }) {
   );
 }
 
-export default function ProjectTrackerPanel() {
+export default function ProjectTrackerPanel({ prefillContract, onPrefillHandled } = {}) {
   const [projects, setProjects] = useState([]);
   const [contracts, setContracts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -549,6 +549,19 @@ export default function ProjectTrackerPanel() {
   };
 
   useEffect(() => { load(); }, []);
+
+  // Arriving from a signed contract: open the new-project form already linked to it.
+  useEffect(() => {
+    if (!prefillContract) return;
+    setForm(f => ({
+      ...f,
+      contractId: String(prefillContract.id),
+      clientEmail: prefillContract.client_email || f.clientEmail,
+      name: prefillContract.title || f.name,
+    }));
+    setShowForm(true);
+    onPrefillHandled?.();
+  }, [prefillContract, onPrefillHandled]);
 
   const handleContractSelect = (contractId) => {
     const contract = contracts.find(c => String(c.id) === String(contractId));

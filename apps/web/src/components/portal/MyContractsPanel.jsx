@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, X, Download, Clock, CheckCircle2, Send, CreditCard, Copy, Trash2, Loader2, ExternalLink, FileCheck2, Upload } from 'lucide-react';
+import { FileText, X, Download, Clock, CheckCircle2, Send, CreditCard, Copy, Trash2, Loader2, ExternalLink, FileCheck2, Upload, Plus, ShieldCheck, Layers } from 'lucide-react';
 import PaymentModal from './PaymentModal';
 import MutualNdaDocument from '../contracts/MutualNdaDocument';
 
@@ -487,7 +487,7 @@ function ContractModal({ contract, onClose, onSign, isAdmin, onEditContract }) {
   );
 }
 
-export default function MyContractsPanel({ user, onEditContract, onDuplicateContract }) {
+export default function MyContractsPanel({ user, onEditContract, onDuplicateContract, onNewContract, onUploadContract, onNewNda, onStartProject, onOpenProjects }) {
   const isAdmin = user?.is_admin === 1 || user?.is_admin === true;
   const [contracts, setContracts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -495,6 +495,8 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
   const [paymentModal, setPaymentModal] = useState(null); // { type, id, amount, description }
   const [deletingId, setDeletingId] = useState(null);
   const [markSigned, setMarkSigned] = useState(null);
+  // Admins: which contracts already have a project, so signed ones can offer "Start project".
+  const [projectContractIds, setProjectContractIds] = useState(new Set());
 
   const fetchContracts = async () => {
     try {
@@ -513,6 +515,12 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
 
   useEffect(() => {
     fetchContracts();
+    if (isAdmin && onStartProject) {
+      fetch(`${API_BASE}/projects`, { headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` } })
+        .then(r => (r.ok ? r.json() : null))
+        .then(out => setProjectContractIds(new Set((out?.projects || []).map(p => p.contract_id).filter(Boolean))))
+        .catch(() => {});
+    }
     // Admins: pick up any Stripe checkout payment that never got recorded.
     if (isAdmin) {
       fetch(`${API_BASE}/payments/sync`, {
@@ -617,10 +625,24 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
 
   return (
     <>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white mb-1">My Contracts</h1>
-        <p className="text-evo-fog">Review, sign, and download agreements sent to you by EVOBRAND.</p>
-      </div>
+      {isAdmin ? (
+        <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-white mb-1">Contracts</h1>
+            <p className="text-evo-fog">Create, send and track agreements. Signed contracts can start a project in one click.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {onNewContract && <button type="button" onClick={onNewContract} className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold" style={{ background: GOLD, color: '#003258' }}><Plus size={15} /> New contract</button>}
+            {onUploadContract && <button type="button" onClick={onUploadContract} className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10"><Upload size={15} /> Upload contract</button>}
+            {onNewNda && <button type="button" onClick={onNewNda} className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10"><ShieldCheck size={15} /> Mutual NDA</button>}
+          </div>
+        </div>
+      ) : (
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-white mb-1">My Contracts</h1>
+          <p className="text-evo-fog">Review, sign, and download agreements sent to you by EVOBRAND.</p>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
@@ -632,7 +654,7 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
             <FileText size={28} style={{ color: GOLD }} />
           </div>
           <h3 className="text-white font-bold text-lg mb-2">No contracts yet</h3>
-          <p className="text-evo-fog text-sm">Contracts sent to you by EVOBRAND will appear here.</p>
+          <p className="text-evo-fog text-sm">{isAdmin ? 'Create one with New contract, or from a lead in the sales pipeline.' : 'Contracts sent to you by EVOBRAND will appear here.'}</p>
         </div>
       ) : (
         <div className="space-y-4 max-w-3xl">
@@ -711,6 +733,20 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
                         {deletingId === c.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
                       </button>
                     </>
+                  )}
+                  {isAdmin && c.status === 'signed' && onStartProject && (
+                    projectContractIds.has(c.id) ? (
+                      <button type="button" onClick={(e) => { e.stopPropagation(); onOpenProjects?.(); }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-white/70 border border-white/15 hover:bg-white/10">
+                        <Layers size={11} /> View project
+                      </button>
+                    ) : (
+                      <button type="button" onClick={(e) => { e.stopPropagation(); onStartProject(c); }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider"
+                        style={{ background: GOLD, color: '#003258' }}>
+                        <Layers size={11} /> Start project
+                      </button>
+                    )
                   )}
                   {isAdmin && c.status === 'signed' && (
                     <button

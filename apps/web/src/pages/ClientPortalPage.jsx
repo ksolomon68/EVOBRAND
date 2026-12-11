@@ -105,31 +105,40 @@ function Sidebar({ user, view, setView, setSelectedTicket, openTicketCount, hand
     return () => { drawer?.removeEventListener('keydown', onKey); previous?.focus(); };
   }, [mobileOpen, setMobileOpen]);
 
-  const navGroups = [
+  const CONTRACT_VIEWS = ['my-contracts', 'contract-builder', 'contract-upload', 'nda-builder'];
+  const navGroups = isAdmin ? [
+    { label: 'Today', items: [
+      { key: 'dashboard', icon: LayoutDashboard, label: 'Overview' },
+      { key: 'meetings', icon: Calendar, label: 'Meetings' },
+      { key: 'admin', icon: Ticket, label: 'Support tickets' },
+    ] },
+    { label: 'Client pipeline', items: [
+      { key: 'contact-forms', icon: Bell, label: '1. Inquiries' },
+      { key: 'sales', icon: Users, label: '2. Sales pipeline' },
+      { key: 'my-contracts', icon: FileText, label: '3. Contracts' },
+      { key: 'project-tracker', icon: Layers, label: '4. Projects' },
+    ] },
+    { label: 'Client care', items: [
+      { key: 'crm', icon: Users, label: 'CRM & campaigns' },
+      { key: 'client-plans', icon: ShieldCheck, label: 'Service plans' },
+    ] },
+    { label: 'Settings & tools', items: [
+      { key: 'analytics', icon: BarChart2, label: 'Analytics' },
+      { key: 'scheduler-admin', icon: Calendar, label: 'Booking availability' },
+      { key: 'govcon', icon: Landmark, label: 'GovCon capture desk', href: GOVCON_URL },
+    ] },
+  ] : [
     { label: 'Workspace', items: [
       { key: 'dashboard', icon: LayoutDashboard, label: 'Overview' },
-      { key: isAdmin ? 'project-tracker' : 'my-projects', icon: Layers, label: isAdmin ? 'Projects' : 'Project timeline' },
+      { key: 'my-projects', icon: Layers, label: 'Project timeline' },
       { key: 'meetings', icon: Calendar, label: 'Meetings' },
       { key: 'my-contracts', icon: FileText, label: 'Contracts' },
-      { key: isAdmin ? 'admin' : 'my-tickets', icon: Ticket, label: 'Support tickets' },
+      { key: 'my-tickets', icon: Ticket, label: 'Support tickets' },
     ] },
-    ...(isAdmin ? [
-      { label: 'Relationships', items: [
-        { key: 'contact-forms', icon: Bell, label: 'Inquiries' },
-        { key: 'sales', icon: Users, label: 'Sales pipeline' },
-        { key: 'crm', icon: Users, label: 'CRM & campaigns' },
-        { key: 'client-plans', icon: ShieldCheck, label: 'Service plans' },
-      ] },
-      { label: 'Operations', items: [
-        { key: 'scheduler-admin', icon: Calendar, label: 'Booking availability' },
-        { key: 'analytics', icon: BarChart2, label: 'Analytics' },
-        { key: 'contract-builder', icon: FileText, label: 'Contract builder' },
-        { key: 'contract-upload', icon: UploadCloud, label: 'Upload contract' },
-        { key: 'nda-builder', icon: ShieldCheck, label: 'Mutual NDA' },
-        { key: 'govcon', icon: Landmark, label: 'GovCon capture desk', href: GOVCON_URL },
-      ] },
-    ] : []),
   ];
+  const isActive = key => view === key
+    || (view === 'detail' && key === (isAdmin ? 'admin' : 'my-tickets'))
+    || (key === 'my-contracts' && CONTRACT_VIEWS.includes(view));
 
   const initials =
     user?.name
@@ -150,7 +159,7 @@ function Sidebar({ user, view, setView, setSelectedTicket, openTicketCount, hand
               <p className="portal-nav-label">{group.label}</p>
               <div className="space-y-1">{group.items.map(({ key, icon, label, href }) => (
                 <NavItem key={key} icon={icon} label={label} href={href}
-                  active={!href && (view === key || (view === 'detail' && key === (isAdmin ? 'admin' : 'my-tickets')))}
+                  active={!href && isActive(key)}
                   onClick={href ? undefined : () => { setView(key); setSelectedTicket(null); setMobileOpen(false); }} />
               ))}</div>
             </div>)}
@@ -226,6 +235,15 @@ const ClientPortalPage = () => {
   const [ticketsError, setTicketsError] = useState(false);
   const [editingContract, setEditingContract] = useState(null);
   const [duplicatingContract, setDuplicatingContract] = useState(null);
+  // One-click handoffs between pipeline steps: inquiry -> sales lead -> contract -> project.
+  const [salesFocusEmail, setSalesFocusEmail] = useState(null);
+  const [projectPrefill, setProjectPrefill] = useState(null);
+  const backToContracts = (
+    <button type="button" onClick={() => { setEditingContract(null); setDuplicatingContract(null); setView('my-contracts'); }}
+      className="mb-5 inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-sm text-white/80 hover:bg-white/10">
+      <span aria-hidden="true">&larr;</span> Back to contracts
+    </button>
+  );
   const [loading, setLoading] = useState(true);
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [showNewTicketModal, setShowNewTicketModal] = useState(false);
@@ -466,8 +484,10 @@ const ClientPortalPage = () => {
     'my-tickets': 'Support tickets',
     analytics: 'Analytics',
     detail: 'Ticket Details',
-    meetings: 'My Meetings',
-    'my-contracts': 'My Contracts',
+    meetings: isAdmin ? 'Meetings' : 'My Meetings',
+    'my-contracts': isAdmin ? 'Contracts' : 'My Contracts',
+    'contract-upload': 'Upload contract',
+    'nda-builder': 'Mutual NDA',
     'my-projects': 'Project timeline',
     admin: 'Support Tickets',
     'client-plans': 'Service plans',
@@ -729,7 +749,7 @@ const ClientPortalPage = () => {
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <AdminContactFormsPanel user={user} />
+                    <AdminContactFormsPanel user={user} onOpenInSales={(email) => { setSalesFocusEmail(email); setView('sales'); }} />
                   </motion.div>
                 )}
 
@@ -746,7 +766,25 @@ const ClientPortalPage = () => {
                   </motion.div>
                 )}
 
-                {view === 'sales' && isAdmin && <AdminSalesPanel />}
+                {view === 'sales' && isAdmin && (
+                  <AdminSalesPanel
+                    focusEmail={salesFocusEmail}
+                    onFocusHandled={() => setSalesFocusEmail(null)}
+                    onCreateContract={(lead) => {
+                      // Reuses the builder's import path: found values fill in, everything else keeps its default.
+                      setEditingContract(null);
+                      setDuplicatingContract({
+                        _importedFrom: 'sales',
+                        title: lead.company ? `${lead.company} Service Agreement` : '',
+                        contract_data: {
+                          clientInfo: { companyName: lead.company || '', repName: lead.name || '', email: lead.email || '', phone: lead.phone || '' },
+                          project: Number(lead.value) > 0 ? { fee: Number(lead.value) } : {},
+                        },
+                      });
+                      setView('contract-builder');
+                    }}
+                  />
+                )}
 
                 {/* ── CRM Panel ── */}
                 {view === 'crm' && (
@@ -770,6 +808,7 @@ const ClientPortalPage = () => {
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.2 }}
                   >
+                    {backToContracts}
                     <ContractBuilderPanel
                       editingContract={editingContract}
                       duplicatingContract={duplicatingContract}
@@ -787,6 +826,7 @@ const ClientPortalPage = () => {
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.2 }}
                   >
+                    {backToContracts}
                     <ContractUploadPanel
                       onImport={(contract) => {
                         setEditingContract(null);
@@ -806,6 +846,7 @@ const ClientPortalPage = () => {
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.2 }}
                   >
+                    {backToContracts}
                     <MutualNdaPanel />
                   </motion.div>
                 )}
@@ -831,6 +872,11 @@ const ClientPortalPage = () => {
                         setEditingContract(null);
                         setView('contract-builder');
                       }}
+                      onNewContract={() => { setEditingContract(null); setDuplicatingContract(null); setView('contract-builder'); }}
+                      onUploadContract={() => setView('contract-upload')}
+                      onNewNda={() => setView('nda-builder')}
+                      onStartProject={(contract) => { setProjectPrefill(contract); setView('project-tracker'); }}
+                      onOpenProjects={() => setView('project-tracker')}
                     />
                   </motion.div>
                 )}
@@ -856,7 +902,7 @@ const ClientPortalPage = () => {
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <ProjectTrackerPanel />
+                    <ProjectTrackerPanel prefillContract={projectPrefill} onPrefillHandled={() => setProjectPrefill(null)} />
                   </motion.div>
                 )}
               </AnimatePresence>

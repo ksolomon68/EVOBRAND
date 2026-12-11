@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, CheckCircle2, Archive, Loader2, RefreshCw } from 'lucide-react';
+import { Mail, CheckCircle2, Archive, Loader2, RefreshCw, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
@@ -8,7 +8,7 @@ const API_BASE = window.location.hostname === 'localhost' || window.location.hos
 
 const GOLD = '#22c8e5';
 
-export default function AdminContactFormsPanel({ user }) {
+export default function AdminContactFormsPanel({ user, onOpenInSales }) {
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
@@ -140,7 +140,15 @@ export default function AdminContactFormsPanel({ user }) {
                     </div>
                     <div className="text-xs text-white/40 mt-1">{formatDate(selected.created_at)}</div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {onOpenInSales && selected.email && (
+                      <button
+                        onClick={() => onOpenInSales(selected.email)}
+                        className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-[#003258] bg-[#22c8e5] hover:brightness-110 transition"
+                      >
+                        Open in sales <ArrowRight size={14} />
+                      </button>
+                    )}
                     {selected.status !== 'archived' ? (
                       <button
                         onClick={() => updateStatus(selected.id, 'archived')}

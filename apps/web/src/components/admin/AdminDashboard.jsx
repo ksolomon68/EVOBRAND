@@ -105,6 +105,7 @@ export default function AdminDashboard({ tickets = [], onViewTicket, setView }) 
   const [crmCount, setCrmCount]   = useState(null);
   const [contracts, setContracts] = useState([]);
   const [salesLeads, setSalesLeads] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [loading, setLoading]     = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -123,7 +124,8 @@ export default function AdminDashboard({ tickets = [], onViewTicket, setView }) 
       read(`${API}/crm/contacts`),
       read(`${API}/contracts`),
       read(`${API}/sales`),
-    ]).then(([c, m, a, crm, co, sales]) => {
+      read(`${API}/projects`),
+    ]).then(([c, m, a, crm, co, sales, pr]) => {
       clearTimeout(timer);
       setLoadError([c, m, a, crm, co, sales].some(r => r.status === 'rejected'));
       if (c.status === 'fulfilled') setContacts(Array.isArray(c.value) ? c.value : []);
@@ -135,6 +137,7 @@ export default function AdminDashboard({ tickets = [], onViewTicket, setView }) 
       }
       if (co.status === 'fulfilled') setContracts(Array.isArray(co.value) ? co.value : co.value?.contracts || []);
       if (sales.status === 'fulfilled') setSalesLeads(sales.value.leads || []);
+      if (pr.status === 'fulfilled') setProjects(pr.value?.projects || []);
       setLoading(false);
     });
     return () => { clearTimeout(timer); controller.abort(); };
@@ -153,10 +156,16 @@ export default function AdminDashboard({ tickets = [], onViewTicket, setView }) 
   const dueSales = salesLeads.filter(lead => !['won', 'lost'].includes(lead.stage) && lead.follow_up_date?.slice(0, 10) <= salesToday);
 
   // Needs-attention alerts
+  const linkedContracts = new Set(projects.map(p => p.contract_id).filter(Boolean));
+  const signedNoProject = contracts.filter(c => c.status === 'signed' && !linkedContracts.has(c.id));
+  const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
+  // Ordered the way a client moves through the pipeline.
   const alerts = [
-    dueSales.length && { label: `${dueSales.length} sales follow-up${dueSales.length > 1 ? 's' : ''} due`, icon: Clock, action: () => setView('sales'), color: '#22c8e5' },
-    pendingTickets.length && { label: `${pendingTickets.length} pending response${pendingTickets.length > 1 ? 's' : ''}`, icon: Clock, action: () => setView('admin'),  color: '#facc15' },
-    unsignedContracts.length && { label: `${unsignedContracts.length} unsigned contract${unsignedContracts.length > 1 ? 's' : ''}`, icon: FileText, action: () => setView('contract-builder'), color: '#a78bfa' },
+    newContacts.length && { label: `${plural(newContacts.length, 'new inquiry')}`.replace('inquirys', 'inquiries'), icon: Mail, action: () => setView('contact-forms'), color: '#22c8e5' },
+    dueSales.length && { label: `${plural(dueSales.length, 'sales follow-up')} due`, icon: Clock, action: () => setView('sales'), color: '#22c8e5' },
+    unsignedContracts.length && { label: `${plural(unsignedContracts.length, 'contract')} awaiting signature`, icon: FileText, action: () => setView('my-contracts'), color: '#a78bfa' },
+    signedNoProject.length && { label: `${plural(signedNoProject.length, 'signed contract')} with no project yet`, icon: FileText, action: () => setView('my-contracts'), color: '#34d399' },
+    pendingTickets.length && { label: `${plural(pendingTickets.length, 'pending response')}`, icon: Clock, action: () => setView('admin'), color: '#facc15' },
   ].filter(Boolean);
 
   const now = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
@@ -164,7 +173,7 @@ export default function AdminDashboard({ tickets = [], onViewTicket, setView }) 
   return (
     <div className="space-y-7">
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold text-white">Studio overview</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--evo-muted)' }}>{now} · Your work, in one place.</p>
