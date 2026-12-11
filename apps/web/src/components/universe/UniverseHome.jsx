@@ -142,7 +142,7 @@ export default function UniverseHome() {
               <p className="uni-lead">Select a workstation to explore the four pillars of EVOBRAND ONE.</p>
               <div className="uni-speaker" aria-hidden="true">
                 <span className="uni-speaker-face" style={{ backgroundImage: 'url(/universe/team-javon.webp)', backgroundPosition: '67% 1%' }} />
-                <p className="uni-speaker-says"><b>Javon, Project Manager</b>Pick a workstation and I&rsquo;ll show you how we keep every build on track.</p>
+                <p className="uni-speaker-says"><b>Javon, Content Strategist</b>Pick a workstation and I&rsquo;ll show you how we tell your story across every channel.</p>
               </div>
               <article className="uni-district" aria-live="polite">
                 <p className="uni-eyebrow">{dist.pillar} / district</p>
@@ -173,7 +173,7 @@ export default function UniverseHome() {
               <p className="uni-lead">Bring your challenge. We&rsquo;ll help you architect an intelligent solution.</p>
               <div className="uni-speaker" aria-hidden="true">
                 <span className="uni-speaker-face" style={{ backgroundImage: 'url(/universe/team-ethan.webp)', backgroundPosition: '30% 1%' }} />
-                <p className="uni-speaker-says"><b>Ethan, EVOBRAND team</b>Pull up a chair and tell us what you&rsquo;re trying to build.</p>
+                <p className="uni-speaker-says"><b>Ethan, Project Manager</b>Pull up a chair and tell us what you&rsquo;re building. I&rsquo;ll keep every step on track.</p>
               </div>
               <div className="uni-btns">
                 <a className="uni-btn uni-btn-solid" href={LINKS.book} data-internal="1">Book a consultation</a>
@@ -201,30 +201,30 @@ export default function UniverseHome() {
           <figure className="uni-keisha uni-javon" data-scene="2">
             <img
               src="/universe/team-javon.webp"
-              alt="Javon Solomon, EVOBRAND project manager, gesturing toward the workstations"
+              alt="Javon Solomon, EVOBRAND content strategist, gesturing toward the workstations"
               width="582"
               height="1140"
               decoding="async"
             />
-            <p className="uni-says">I&rsquo;m Javon, project manager here. Pick a workstation and I&rsquo;ll show you how we keep every build on track.</p>
+            <p className="uni-says">I&rsquo;m Javon, content strategist here. Pick a workstation and I&rsquo;ll show you how we tell your story across every channel.</p>
             <figcaption>
               <strong>JAVON</strong>
-              <span>Project Manager</span>
+              <span>Content Strategist</span>
             </figcaption>
           </figure>
 
           <figure className="uni-keisha uni-ethan" data-scene="3">
             <img
               src="/universe/team-ethan.webp"
-              alt="Ethan, EVOBRAND team member, welcoming visitors to the meeting table"
+              alt="Ethan, EVOBRAND project manager, welcoming visitors to the meeting table"
               width="626"
               height="1140"
               decoding="async"
             />
-            <p className="uni-says">I&rsquo;m Ethan. Pull up a chair and tell us what you&rsquo;re trying to build.</p>
+            <p className="uni-says">I&rsquo;m Ethan, project manager. Pull up a chair and tell us what you&rsquo;re building. I&rsquo;ll keep every step on track.</p>
             <figcaption>
               <strong>ETHAN</strong>
-              <span>EVOBRAND team</span>
+              <span>Project Manager</span>
             </figcaption>
           </figure>
 
