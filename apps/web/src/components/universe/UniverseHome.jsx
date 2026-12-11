@@ -140,6 +140,10 @@ export default function UniverseHome() {
                 <em>Endless possibilities.</em>
               </h2>
               <p className="uni-lead">Select a workstation to explore the four pillars of EVOBRAND ONE.</p>
+              <div className="uni-speaker" aria-hidden="true">
+                <span className="uni-speaker-face" style={{ backgroundImage: 'url(/universe/team-javon.webp)', backgroundPosition: '67% 1%' }} />
+                <p className="uni-speaker-says"><b>Javon, Project Manager</b>Pick a workstation and I&rsquo;ll show you how we keep every build on track.</p>
+              </div>
               <article className="uni-district" aria-live="polite">
                 <p className="uni-eyebrow">{dist.pillar} / district</p>
                 <h3>{dist.name}</h3>
@@ -167,6 +171,10 @@ export default function UniverseHome() {
                 starts <em>here.</em>
               </h2>
               <p className="uni-lead">Bring your challenge. We&rsquo;ll help you architect an intelligent solution.</p>
+              <div className="uni-speaker" aria-hidden="true">
+                <span className="uni-speaker-face" style={{ backgroundImage: 'url(/universe/team-ethan.webp)', backgroundPosition: '30% 1%' }} />
+                <p className="uni-speaker-says"><b>Ethan, EVOBRAND team</b>Pull up a chair and tell us what you&rsquo;re trying to build.</p>
+              </div>
               <div className="uni-btns">
                 <a className="uni-btn uni-btn-solid" href={LINKS.book} data-internal="1">Book a consultation</a>
               </div>

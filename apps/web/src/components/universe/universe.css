@@ -341,3 +341,20 @@
 @media (prefers-reduced-motion: reduce) {
   .uni-grain, .uni-hint i, .uni-pin .dot::after, .uni-pin .dot::before { animation: none; }
 }
+
+/* Phones: Javon and Ethan speak from a compact row inside the panel, so nothing overlaps. */
+.uni-speaker { display: none; }
+@media (max-width: 760px) {
+  .uni-javon, .uni-ethan { display: none; }
+  .uni-speaker { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0 4px; }
+  .uni-speaker-face {
+    flex: none; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--uni-cyan);
+    background-color: #0b2236; background-repeat: no-repeat; background-size: 390% auto;
+    box-shadow: 0 0 14px rgba(34, 200, 229, 0.45);
+  }
+  .uni-speaker-says {
+    position: relative; margin: 0; padding: 9px 12px; border-radius: 4px 14px 14px 14px; font-size: 13px; line-height: 1.45; color: #fff;
+    background: rgba(3, 24, 39, 0.93); border: 1px solid rgba(34, 200, 229, 0.55);
+  }
+  .uni-speaker-says b { display: block; font: 700 11px var(--font-label), sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--uni-cyan); margin-bottom: 2px; }
+}
