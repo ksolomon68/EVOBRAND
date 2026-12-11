@@ -13,9 +13,14 @@ export const SCENES = [
   { id: 'universe', name: 'Arrival', focus: [0.62, 0.5] },
   { id: 'approach', name: 'Approach', focus: [0.55, 0.5] },
   { id: 'intel', name: 'Intelligence', focus: [0.55, 0.5] },
-  { id: 'gallery', name: 'Innovation', focus: [0.55, 0.5] },
   { id: 'lounge', name: 'Connect', focus: [0.6, 0.5] },
+  { id: 'gallery', name: 'Innovation', focus: [0.55, 0.5] },
 ];
+
+/* Camera clips that fly from one scene to the next. Index i plays between scene
+   i and scene i + 1 and is scrubbed by scroll. A scene pair with no clip uses
+   the depth crossfade. Mobile loads the smaller "-m" files. */
+const CLIPS = ['arrival-approach', 'approach-atrium', 'atrium-lounge', null];
 
 const N = SCENES.length;
 const PMAX = N - 1; // scroll range: scenes 0 to 4
@@ -258,10 +263,64 @@ export function createUniverse(root, opts) {
 
   let pending = N;
   let ready = false;
+  /* camera clips, loaded after the stills so the first paint is never delayed */
+  const clipVids = [];
+  let vidTex = null;
+  let flatDepth = null;
+  function loadClips() {
+    if (!hasGL) return;
+    vidTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, vidTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([2, 5, 9]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    flatDepth = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, flatDepth);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([107, 107, 107]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const small = isMobile();
+    CLIPS.forEach((name, i) => {
+      if (!name) return;
+      const v = document.createElement('video');
+      v.muted = true;
+      v.defaultMuted = true;
+      v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      v.setAttribute('muted', '');
+      v.preload = 'auto';
+      v.disablePictureInPicture = true;
+      v.setAttribute('aria-hidden', 'true');
+      v.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0';
+      v.src = BASE + name + (small ? '-m' : '') + '.mp4';
+      stage.appendChild(v);
+      const rec = { v, ok: false, lastT: -1, failed: false };
+      v.addEventListener('loadeddata', () => { rec.ok = true; });
+      v.addEventListener('error', () => { rec.failed = true; rec.ok = false; });
+      clipVids[i] = rec;
+      v.load();
+    });
+    // Some mobile browsers only decode a video after it has been played once.
+    const unlock = () => {
+      clipVids.forEach((rec) => {
+        if (!rec || rec.failed) return;
+        const pr = rec.v.play();
+        if (pr && pr.then) pr.then(() => rec.v.pause()).catch(() => {});
+      });
+    };
+    on(window, 'pointerdown', unlock, { once: true, passive: true });
+    on(window, 'touchstart', unlock, { once: true, passive: true });
+  }
+
   function onAssetsReady() {
     if (!alive) return;
     ready = true;
     loadLayers();
+    loadClips();
     if (loader) loader.classList.add('done');
     root.classList.add('is-ready');
     raf = requestAnimationFrame(frame);
@@ -516,6 +575,53 @@ export function createUniverse(root, opts) {
     gl.useProgram(prog);
   }
 
+  /* Draws the camera clip for scene i to i + 1 at scroll fraction f. Returns the
+     alpha it was drawn with, or 0 when the clip is not ready. The clip uses the
+     same crop, zoom and focus as the stills, so its ends line up with them. */
+  function drawClip(i, f, zoom, time) {
+    const rec = clipVids[i];
+    if (!rec || !rec.ok || rec.failed || !vidTex) return 0;
+    const v = rec.v;
+    if (v.readyState < 2 || !(v.duration > 0)) return 0;
+    const want = clamp(f, 0, 1) * (v.duration - 0.05);
+    if (!v.seeking && Math.abs(v.currentTime - want) > 0.012) v.currentTime = want;
+    if (!v.seeking && v.readyState >= 2 && v.currentTime !== rec.lastT) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, vidTex);
+      try {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
+        rec.lastT = v.currentTime;
+        rec.drawn = true;
+      } catch (e) {
+        rec.failed = true;
+        return 0;
+      }
+    }
+    if (!rec.drawn || rec.lastT < 0) return 0;
+    // fade in over the first 7% of the flight, out over the last 7%
+    const a = smooth(0, 0.07, f) * (1 - smooth(0.93, 1, f));
+    if (a <= 0.001) return 0;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, vidTex);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, flatDepth);
+    gl.uniform2f(U.uRes, canvas.width, canvas.height);
+    gl.uniform1f(U.uAsp, ASPECT);
+    gl.uniform1f(U.uZoom, zoom);
+    const fa = SCENES[i].focus;
+    const fb = SCENES[i + 1].focus;
+    const fx = fa[0] + (fb[0] - fa[0]) * f;
+    const fy = fa[1] + (fb[1] - fa[1]) * f;
+    gl.uniform2f(U.uFocus, isMobile() ? fx : 0.5, fy);
+    gl.uniform2f(U.uMouse, 0, 0);
+    gl.uniform1f(U.uAmp, 0);
+    gl.uniform1f(U.uShift, 0);
+    gl.uniform1f(U.uAlpha, a);
+    gl.uniform1f(U.uTime, time);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return a;
+  }
+
   // Screen position of an image point, matching the shader math.
   function imageToScreen(si, ux, uy, zoom, shift) {
     const va = W / H;
@@ -564,12 +670,25 @@ export function createUniverse(root, opts) {
       const zOut = ZOOM + (reduce ? 0 : 0.5 * f * f * f) + extra * 0.08;
       gl.clearColor(0.02, 0.05, 0.09, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      drawScene(i, zOut, 1, tsec, shift);
-      if (LAYERS[i]) drawLayers(i, zOut, 1 - mixF, shift);
-      if (mixF > 0.001 && i < N - 1) {
-        const zIn = ZOOM - 0.04 * (1 - mixF);
-        drawScene(i + 1, Math.max(1.06, zIn), mixF, tsec, shift - 0.02);
-        if (LAYERS[i + 1]) drawLayers(i + 1, Math.max(1.06, zIn), mixF, shift - 0.02);
+      const rec = clipVids[i];
+      const clipOn = !reduce && i < N - 1 && f > 0 && rec && rec.ok && !rec.failed && !!vidTex;
+      if (clipOn) {
+        // Camera clip: a still under the video at each end, the clip scrubbed by scroll between.
+        const clipA = smooth(0, 0.07, f) * (1 - smooth(0.93, 1, f));
+        const baseI = f < 0.5 ? i : i + 1;
+        const zb = baseI === i ? zOut : ZOOM;
+        const sh = baseI === i ? shift : shift - 0.02;
+        drawScene(baseI, zb, 1, tsec, sh);
+        if (LAYERS[baseI]) drawLayers(baseI, zb, 1 - clipA, sh);
+        drawClip(i, f, ZOOM, tsec);
+      } else {
+        drawScene(i, zOut, 1, tsec, shift);
+        if (LAYERS[i]) drawLayers(i, zOut, 1 - mixF, shift);
+        if (mixF > 0.001 && i < N - 1) {
+          const zIn = ZOOM - 0.04 * (1 - mixF);
+          drawScene(i + 1, Math.max(1.06, zIn), mixF, tsec, shift - 0.02);
+          if (LAYERS[i + 1]) drawLayers(i + 1, Math.max(1.06, zIn), mixF, shift - 0.02);
+        }
       }
     } else {
       const bg = Math.round(Math.min(p, N - 1));
@@ -650,6 +769,15 @@ export function createUniverse(root, opts) {
     if (hasGL) {
       textures.forEach((t) => {
         if (t) { gl.deleteTexture(t.tex); gl.deleteTexture(t.depth); }
+      });
+      if (vidTex) gl.deleteTexture(vidTex);
+      if (flatDepth) gl.deleteTexture(flatDepth);
+      clipVids.forEach((rec) => {
+        if (!rec) return;
+        rec.v.pause();
+        rec.v.removeAttribute('src');
+        rec.v.load();
+        rec.v.remove();
       });
       const ext = gl.getExtension('WEBGL_lose_context');
       if (ext) ext.loseContext();

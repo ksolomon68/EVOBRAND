@@ -281,6 +281,7 @@
   .uni-keisha figcaption strong { font-size: 13px; }
   .uni-keisha figcaption span { display: none; }
   .uni-next { display: none; }
+  .p-gallery .uni-btns { display: none; }
   .uni-motion { top: 8px; right: 8px; font-size: 12px; padding: 6px 12px; }
   .uni-district { margin-top: 14px; padding: 14px 16px 16px; }
   .uni-district ul { display: none; }

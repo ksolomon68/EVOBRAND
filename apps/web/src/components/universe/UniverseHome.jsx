@@ -71,6 +71,7 @@ const ITEMS = [
     { x: 0.88, y: 0.52, label: 'EVOLVE', district: 2 },
     { x: 0.2, y: 0.65, label: 'EXECUTE', district: 3 },
   ],
+  [],
   [
     { x: 0.22, y: 0.63, label: PROJECTS[0][0], sub: 'Explore exhibit', exhibit: 0 },
     { x: 0.38, y: 0.54, label: PROJECTS[1][0], sub: 'Explore exhibit', exhibit: 1 },
@@ -79,7 +80,6 @@ const ITEMS = [
     { x: 0.9, y: 0.57, label: PROJECTS[4][0], sub: 'Explore exhibit', exhibit: 4 },
     { x: 0.56, y: 0.76, label: PROJECTS[5][0], sub: 'Explore exhibit', exhibit: 5 },
   ],
-  [],
 ];
 
 export default function UniverseHome() {
@@ -136,7 +136,7 @@ export default function UniverseHome() {
               </p>
               <div className="uni-btns">
                 <button className="uni-btn uni-btn-solid" type="button" data-goto="1">Enter the universe</button>
-                <button className="uni-btn uni-btn-ghost" type="button" data-goto="4">Let&rsquo;s build together</button>
+                <button className="uni-btn uni-btn-ghost" type="button" data-goto="3">Let&rsquo;s build together</button>
               </div>
             </div>
             <button className="uni-next" type="button" data-goto="1">Scroll to explore <span aria-hidden="true">&darr;</span></button>
@@ -184,19 +184,7 @@ export default function UniverseHome() {
                 )}
               </article>
             </div>
-            <button className="uni-next" type="button" data-goto="3">Visit the innovation gallery <span aria-hidden="true">&darr;</span></button>
-          </section>
-
-          <section className="uni-panel p-gallery" aria-label="The Innovation Gallery">
-            <div className="uni-panel-inner">
-              <p className="uni-eyebrow">The innovation gallery</p>
-              <h2>
-                Real problems.<br />
-                <em>Intelligent solutions.</em>
-              </h2>
-              <p className="uni-lead">Select an exhibit to discover the platforms we are building.</p>
-            </div>
-            <button className="uni-next" type="button" data-goto="4">Continue to the lounge <span aria-hidden="true">&darr;</span></button>
+            <button className="uni-next" type="button" data-goto="3">Continue to the lounge <span aria-hidden="true">&darr;</span></button>
           </section>
 
           <section className="uni-panel p-lounge" aria-label="The Executive Lounge">
@@ -211,6 +199,21 @@ export default function UniverseHome() {
                 <a className="uni-btn uni-btn-solid" href={LINKS.book} data-internal="1">Book a consultation</a>
               </div>
               <p className="uni-creds">EVOBRAND CONCEPTS, LLC &middot; MBE / SBE / WBE &middot; SAM.gov registered</p>
+            </div>
+            <button className="uni-next" type="button" data-goto="4">Explore the innovation gallery <span aria-hidden="true">&darr;</span></button>
+          </section>
+
+          <section className="uni-panel p-gallery" aria-label="The Innovation Gallery">
+            <div className="uni-panel-inner">
+              <p className="uni-eyebrow">The innovation gallery</p>
+              <h2>
+                Real problems.<br />
+                <em>Intelligent solutions.</em>
+              </h2>
+              <p className="uni-lead">Select an exhibit to discover the platforms we are building.</p>
+              <div className="uni-btns">
+                <a className="uni-btn uni-btn-solid" href={LINKS.book} data-internal="1">Book a consultation</a>
+              </div>
             </div>
             <button className="uni-next" type="button" data-goto="0">Return to the universe <span aria-hidden="true">&uarr;</span></button>
           </section>
