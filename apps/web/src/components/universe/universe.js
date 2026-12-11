@@ -13,7 +13,7 @@ export const SCENES = [
   { id: 'universe', name: 'Arrival', focus: [0.62, 0.5] },
   { id: 'approach', name: 'Approach', focus: [0.55, 0.5] },
   { id: 'intel', name: 'Intelligence', focus: [0.55, 0.5] },
-  { id: 'lounge', name: 'Connect', focus: [0.6, 0.5] },
+  { id: 'lounge', name: 'Lounge', focus: [0.6, 0.5] },
 ];
 
 /* Camera clips that fly from one scene to the next. Index i plays between scene
@@ -394,6 +394,7 @@ export function createUniverse(root, opts) {
   });
 
   let chipScene = -1;
+  let pinClip = false;
   function renderChips(si) {
     if (si === chipScene) return;
     chipScene = si;
@@ -724,6 +725,9 @@ export function createUniverse(root, opts) {
       ch.style.transform = 'translate3d(' + (kx + (1 - ka) * 70 * (p > sc ? 0.3 : 1)).toFixed(1) + 'px,' + ky.toFixed(1) + 'px,0)';
     });
 
+    // Portrait tablets crop the scene so some pins land off screen; then the
+    // chips row stands in for the pins so every pillar stays reachable.
+    let clipped = false;
     if (!isMobile() && hasGL) {
       for (let s = 0; s < N; s += 1) {
         const sa = clamp(1 - (Math.abs(p - s) - 0.03) * 9, 0, 1);
@@ -738,11 +742,17 @@ export function createUniverse(root, opts) {
           pn.el.style.visibility = sa > 0.01 ? 'visible' : 'hidden';
           pn.el.style.pointerEvents = sa > 0.7 ? 'auto' : 'none';
           pn.el.tabIndex = sa > 0.7 ? 0 : -1;
+          if (s === Math.round(p) && (pos.x < 24 || pos.x > W - 24)) clipped = true;
         }
       }
     }
 
-    if (isMobile() || !hasGL) {
+    if (clipped !== pinClip) {
+      pinClip = clipped;
+      root.classList.toggle('pin-clip', clipped);
+    }
+
+    if (isMobile() || !hasGL || pinClip) {
       const near = Math.round(p);
       const showChips = near >= 0 && near < N && (items[near] || []).length > 0 && Math.abs(p - near) < 0.08 && extra < 0.05;
       renderChips(near < N ? near : N - 1);
