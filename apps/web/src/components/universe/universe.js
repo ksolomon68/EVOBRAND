@@ -76,12 +76,7 @@ const LFRAG = [
 
 /* Transparent depth layers per scene. k is the parallax multiplier against the
    plate (about 1.4x for the mid layer, 2x for the near layer). */
-const LAYERS = {
-  0: [
-    { src: 'universe-mid.webp', k: 0.8 },
-    { src: 'universe-fg.webp', k: 1.25 },
-  ],
-};
+const LAYERS = {};
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => {
@@ -718,7 +713,7 @@ export function createUniverse(root, opts) {
 
     if (!isMobile() && hasGL) {
       for (let s = 0; s < N; s += 1) {
-        let sa = alphaFor(s, p);
+        const sa = clamp(1 - (Math.abs(p - s) - 0.03) * 9, 0, 1);
         const zoomS = s === i ? ZOOM + (reduce ? 0 : 0.5 * f * f * f) + extra * 0.08 : Math.max(1.06, ZOOM - 0.04 * (1 - mixF));
         const shS = s === i ? shift : shift - 0.02;
         for (let k = 0; k < pinEls[s].length; k += 1) {
@@ -736,7 +731,7 @@ export function createUniverse(root, opts) {
 
     if (isMobile() || !hasGL) {
       const near = Math.round(p);
-      const showChips = near >= 0 && near < N && (items[near] || []).length > 0 && Math.abs(p - near) < 0.25 && extra < 0.05;
+      const showChips = near >= 0 && near < N && (items[near] || []).length > 0 && Math.abs(p - near) < 0.08 && extra < 0.05;
       renderChips(near < N ? near : N - 1);
       chipsRoot.classList.toggle('show', showChips);
     }
