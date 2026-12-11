@@ -4468,8 +4468,12 @@ body:has(.cta-band) .site-footer__statement { display: none; }
 
 /* Home: the spiral sits in a hall of the universe (photo painted by the GL
    scene; the same photo under it covers the moment before WebGL is ready) */
-.vx--home { margin-top: 0; }
-.vx--home .vx-pin { background: linear-gradient(rgba(7, 11, 18, 0.5), rgba(7, 11, 18, 0.5)), var(--vx-plate) center / cover no-repeat, #070b12; }
+/* It overlaps the universe's last screen (the hall) by one stage height and
+   stays clear until pinned, so the cards fade in over the same frame. */
+.vx--home { z-index: 2; height: calc(var(--vx-h) + (var(--n) - 1) * 46svh + 14svh); margin-top: calc(-100svh + 80px); background: transparent; pointer-events: none; }
+/* jump target: lands (96px under the top) once the stage has faded in */
+.vx-anchor { position: absolute; top: calc(14svh + 16px); left: 0; width: 1px; height: 1px; pointer-events: none; }
+.vx--home .vx-pin { opacity: 0; pointer-events: none; background: linear-gradient(rgba(7, 11, 18, 0.5), rgba(7, 11, 18, 0.5)), var(--vx-plate) center / cover no-repeat, #070b12; }
 .vx-cap-brand { display: flex; align-items: center; gap: 0.22em; font-family: var(--font-display); font-size: var(--vx-brand); font-weight: 500; line-height: 0.98; letter-spacing: -0.03em; white-space: nowrap; text-shadow: 0 2px 30px rgba(7, 11, 18, 0.7); }
 .vx-cap-brand i { flex: none; width: 0.24em; height: 0.24em; border-radius: 50%; }
 

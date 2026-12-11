@@ -124,7 +124,7 @@ void main(){
   gl_FragColor=vec4(col,m*uAlpha);
 }`;
 const bgVS = 'void main(){gl_Position=vec4(position.xy,0.0,1.0);}';
-const bgFS = `uniform sampler2D uPlate;uniform float uPlateOn;uniform float uPlateAR;uniform vec2 uRes;uniform vec2 uCore;uniform vec3 uBg;uniform vec3 uAccent;uniform float uTime;uniform float uSpin;uniform float uTravel;uniform float uDim;
+const bgFS = `uniform sampler2D uPlate;uniform float uPlateOn;uniform float uPlateAR;uniform float uPlateZoom;uniform vec2 uRes;uniform vec2 uCore;uniform vec3 uBg;uniform vec3 uAccent;uniform float uTime;uniform float uSpin;uniform float uTravel;uniform float uDim;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   vec2 frag=gl_FragCoord.xy;vec2 p=(frag-uCore)/uRes.y;float r=length(p);float a=atan(p.y,p.x);vec2 uv=frag/uRes;
@@ -135,7 +135,7 @@ void main(){
   float halo=exp(-r*5.2);float core=exp(-r*r*260.0);
   vec3 tint=mix(vec3(0.62,0.9,1.0),uAccent,0.35);vec3 col=uBg;
   if(uPlateOn>0.5){float A=uRes.x/uRes.y;vec2 pu=A>uPlateAR?vec2(uv.x,(uv.y-0.5)*uPlateAR/A+0.5):vec2((uv.x-0.5)*A/uPlateAR+0.5,uv.y);
-    pu=(pu-0.5)/1.03+0.5;vec3 pl=texture2D(uPlate,pu).rgb;col=mix(uBg,pl*0.62,0.92);}
+    pu=(pu-0.5)/uPlateZoom+0.5;vec3 pl=texture2D(uPlate,pu).rgb;col=mix(uBg,pl*0.62,0.92);}
   col*=mix(0.5,1.0,vig);col+=tint*(halo*0.3+rays*0.16)+vec3(0.8,0.95,1.0)*ring*0.05;col+=vec3(0.9,0.98,1.0)*core*0.72;col*=1.0-uDim*0.6;
   col+=(hash(frag+fract(uTime)*97.0)-0.5)*0.035;
   gl_FragColor=vec4(col,1.0);
@@ -204,7 +204,7 @@ export class DemoVortex {
     tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.bg = new THREE.Mesh(tri, new THREE.ShaderMaterial({
       vertexShader: bgVS, fragmentShader: bgFS, depthTest: false, depthWrite: false,
-      uniforms: { uPlate: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uPlateOn: { value: 0 }, uPlateAR: { value: 16 / 9 }, uRes: { value: new THREE.Vector2(1, 1) }, uCore: { value: new THREE.Vector2() }, uBg: { value: BG.clone() }, uAccent: { value: this.accent }, uTime: { value: 0 }, uSpin: { value: 0 }, uTravel: { value: 0 }, uDim: { value: 0 } },
+      uniforms: { uPlate: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uPlateOn: { value: 0 }, uPlateAR: { value: 16 / 9 }, uPlateZoom: { value: 1.03 }, uRes: { value: new THREE.Vector2(1, 1) }, uCore: { value: new THREE.Vector2() }, uBg: { value: BG.clone() }, uAccent: { value: this.accent }, uTime: { value: 0 }, uSpin: { value: 0 }, uTravel: { value: 0 }, uDim: { value: 0 } },
     }));
     this.bg.frustumCulled = false; this.bg.renderOrder = -10; this.scene.add(this.bg);
     const an = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
@@ -303,12 +303,12 @@ export class DemoVortex {
     const ms = this.cards.filter((c) => c.alpha > 0.35).map((c) => c.mesh), hit = this.ray.intersectObjects(ms, false)[0];
     return hit ? this.cards.findIndex((c) => c.mesh === hit.object) : -1;
   }
-  /** Paint a photo behind the spiral (cover-fit, dimmed). */
-  setPlate(img) {
+  /** Paint a photo behind the spiral (cover-fit, dimmed, zoomed in by `zoom`). */
+  setPlate(img, zoom = 1.03) {
     const u = this.bg.material.uniforms, t = new THREE.Texture(img);
     t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
     this.plate?.dispose(); this.plate = t;
-    u.uPlate.value = t; u.uPlateAR.value = img.naturalWidth / img.naturalHeight; u.uPlateOn.value = 1;
+    u.uPlate.value = t; u.uPlateAR.value = img.naturalWidth / img.naturalHeight; u.uPlateOn.value = 1; u.uPlateZoom.value = zoom;
   }
   resize() {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight); this.w = w; this.h = h;

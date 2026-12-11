@@ -10,6 +10,7 @@ import DemoExplorer from '@/components/work/DemoExplorer.jsx';
  */
 
 const HEADER = 80; // sticky site header height; the stage pins just below it
+const FADE = 0.14; // share of the viewport the fadeIn variant spends fading in (matches .vx--home)
 const PALETTE = [
   { color: '#22c8e5', ink: '#04203a', dot: '#22c8e5' },
   { color: '#003258', ink: '#f5f8fb', dot: '#4aa8e8' },
@@ -35,10 +36,14 @@ function webglAvailable() {
  * @param {object[]} demos
  * @param {string} [backdrop]       photo painted behind the spiral (dimmed)
  * @param {string} [backdropSmall]  lighter copy of it for phones
+ * @param {number} [backdropZoom]  how far the photo is zoomed in (1 = cover)
  * @param {boolean} [minimal]       hide the counter, sector line and big title
+ * @param {boolean} [fadeIn]        stay invisible until pinned, then fade in (for
+ *                                  overlapping the end of the section above)
+ * @param {string} [anchorId]       id of a jump target placed where the first card is in view
  * @param {string} [className]      extra class on the root
  */
-export default function DemoVortex({ demos, backdrop, backdropSmall, minimal = false, className = '' }) {
+export default function DemoVortex({ demos, backdrop, backdropSmall, backdropZoom, minimal = false, fadeIn = false, anchorId, className = '' }) {
   const N = demos.length;
   const cards = useRef(demos.map((d, i) => ({ ...d, ...PALETTE[i % PALETTE.length], layout: LAYOUTS[i % LAYOUTS.length] }))).current;
 
@@ -66,14 +71,18 @@ export default function DemoVortex({ demos, backdrop, backdropSmall, minimal = f
   const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- scroll geometry ---------- */
+  // With fadeIn the first stretch of scroll (FADE of the viewport) only fades
+  // the stage in; the cards start travelling after it.
+  const lead = useCallback(() => (fadeIn ? window.innerHeight * FADE : 0), [fadeIn]);
   const geo = useCallback(() => {
     const r = rootRef.current.getBoundingClientRect();
-    const span = Math.max(1, r.height - pinRef.current.clientHeight);
-    return { r, span, top: window.scrollY + r.top - HEADER };
-  }, []);
+    const l = lead();
+    const span = Math.max(1, r.height - pinRef.current.clientHeight - l);
+    return { r, span, l, top: window.scrollY + r.top - HEADER + l };
+  }, [lead]);
   const progress = useCallback(() => {
-    const { r, span } = geo();
-    return clamp((HEADER - r.top) / span, 0, 1) * (N - 1);
+    const { r, span, l } = geo();
+    return clamp((HEADER - l - r.top) / span, 0, 1) * (N - 1);
   }, [geo, N]);
   const scrollToIdx = useCallback((i, behavior = 'smooth') => {
     const { span, top } = geo();
@@ -111,7 +120,7 @@ export default function DemoVortex({ demos, backdrop, backdropSmall, minimal = f
         const bi = new Image();
         bi.decoding = 'async';
         bi.src = backdropSmall && window.matchMedia('(max-width: 760px)').matches ? backdropSmall : backdrop;
-        bi.decode().then(() => { if (!cancelled) scene.setPlate(bi); }).catch(() => {});
+        bi.decode().then(() => { if (!cancelled) scene.setPlate(bi, backdropZoom); }).catch(() => {});
       }
       scene.setTarget(progress());
       const fonts = Promise.all([
@@ -134,21 +143,26 @@ export default function DemoVortex({ demos, backdrop, backdropSmall, minimal = f
       scene?.dispose();
       sceneRef.current = null;
     };
-  }, [cards, N, progress, reduced, backdrop, backdropSmall]);
+  }, [cards, N, progress, reduced, backdrop, backdropSmall, backdropZoom]);
 
   /* ---------- scroll: target + snap, and block scrolling while a panel is open ---------- */
   useEffect(() => {
     if (fallback) return undefined;
     let snapT = 0;
     const onScroll = () => {
+      if (fadeIn && pinRef.current) {
+        const a = clamp((HEADER - rootRef.current.getBoundingClientRect().top) / lead(), 0, 1);
+        pinRef.current.style.opacity = a.toFixed(3);
+        pinRef.current.style.pointerEvents = a > 0.5 ? 'auto' : 'none';
+      }
       const v = progress();
       sceneRef.current?.setTarget(v);
       if (v > 0.05) setScrolled(true);
       clearTimeout(snapT);
       snapT = setTimeout(() => {
         if (openRef.current !== null || indexRef.current) return;
-        const { r } = geo();
-        const pinned = r.top <= HEADER + 1 && r.bottom >= HEADER + pinRef.current.clientHeight - 1;
+        const { r, l } = geo();
+        const pinned = r.top <= HEADER - l + 1 && r.bottom >= HEADER + pinRef.current.clientHeight - 1;
         const p = progress();
         if (pinned && Math.abs(p - Math.round(p)) > 0.01) scrollToIdx(Math.round(p));
       }, 170);
@@ -167,7 +181,7 @@ export default function DemoVortex({ demos, backdrop, backdropSmall, minimal = f
       removeEventListener('wheel', block);
       removeEventListener('touchmove', block);
     };
-  }, [fallback, geo, progress, scrollToIdx]);
+  }, [fallback, fadeIn, geo, lead, progress, scrollToIdx]);
 
   /* ---------- follow pill ---------- */
   useEffect(() => {
@@ -268,7 +282,7 @@ export default function DemoVortex({ demos, backdrop, backdropSmall, minimal = f
 
   if (fallback) {
     return (
-      <div className="evo-container">
+      <div className="evo-container" id={anchorId}>
         <DemoExplorer demos={demos} />
       </div>
     );
@@ -284,6 +298,7 @@ export default function DemoVortex({ demos, backdrop, backdropSmall, minimal = f
       className={`vx${minimal ? ' vx--minimal' : ''}${openIdx !== null ? ' is-case' : ''}${indexOpen ? ' is-index' : ''}${className ? ` ${className}` : ''}`}
       style={{ '--n': N, ...(backdrop ? { '--vx-plate': `url(${backdrop})` } : null) }}
     >
+      {anchorId && <span id={anchorId} className="vx-anchor" aria-hidden="true" />}
       <div ref={pinRef} className="vx-pin" onPointerMove={onPinMove}>
         <div
           ref={stageRef}
