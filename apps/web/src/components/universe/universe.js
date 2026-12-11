@@ -416,9 +416,16 @@ export function createUniverse(root, opts) {
     W = Math.max(1, Math.round(r.width));
     H = Math.max(1, Math.round(r.height));
     const dpr = Math.min(window.devicePixelRatio || 1, isMobile() ? 1.75 : 1.5);
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    if (hasGL) gl.viewport(0, 0, canvas.width, canvas.height);
+    const cw = Math.round(W * dpr);
+    const ch = Math.round(H * dpr);
+    // Assigning canvas.width clears it, so only resize on a real change. On phones the
+    // address bar showing or hiding changes the height a little; ignore that to avoid a flash.
+    const smallHeightOnly = coarse && cw === canvas.width && Math.abs(ch - canvas.height) < 160 * dpr;
+    if ((cw !== canvas.width || ch !== canvas.height) && !smallHeightOnly) {
+      canvas.width = cw;
+      canvas.height = ch;
+      if (hasGL) gl.viewport(0, 0, canvas.width, canvas.height);
+    }
   }
 
   /* navigation */
@@ -535,7 +542,7 @@ export function createUniverse(root, opts) {
     const f = SCENES[i].focus;
     gl.uniform2f(U.uFocus, isMobile() ? f[0] : 0.5, f[1]);
     gl.uniform2f(U.uMouse, mouse.x, mouse.y);
-    gl.uniform1f(U.uAmp, reduce ? 0 : AMP);
+    gl.uniform1f(U.uAmp, reduce ? 0 : coarse ? AMP * 0.55 : AMP);
     gl.uniform1f(U.uShift, reduce ? 0 : shift);
     gl.uniform1f(U.uAlpha, alpha);
     gl.uniform1f(U.uTime, time);
@@ -572,6 +579,7 @@ export function createUniverse(root, opts) {
   /* Draws the camera clip for scene i to i + 1 at scroll fraction f. Returns the
      alpha it was drawn with, or 0 when the clip is not ready. The clip uses the
      same crop, zoom and focus as the stills, so its ends line up with them. */
+  let texOwner = -1;
   function drawClip(i, f, zoom, time) {
     const rec = clipVids[i];
     if (!rec || !rec.ok || rec.failed || !vidTex) return 0;
@@ -579,19 +587,21 @@ export function createUniverse(root, opts) {
     if (v.readyState < 2 || !(v.duration > 0)) return 0;
     const want = clamp(f, 0, 1) * (v.duration - 0.05);
     if (!v.seeking && Math.abs(v.currentTime - want) > 0.012) v.currentTime = want;
-    if (!v.seeking && v.readyState >= 2 && v.currentTime !== rec.lastT) {
+    // The video texture is shared by every clip, so re-upload whenever another clip last filled it.
+    if (!v.seeking && v.readyState >= 2 && (v.currentTime !== rec.lastT || texOwner !== i)) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, vidTex);
       try {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
         rec.lastT = v.currentTime;
         rec.drawn = true;
+        texOwner = i;
       } catch (e) {
         rec.failed = true;
         return 0;
       }
     }
-    if (!rec.drawn || rec.lastT < 0) return 0;
+    if (!rec.drawn || rec.lastT < 0 || texOwner !== i) return 0;
     // fade in over the first 7% of the flight, out over the last 7%
     const a = smooth(0, 0.07, f) * (1 - smooth(0.93, 1, f));
     if (a <= 0.001) return 0;

@@ -173,7 +173,7 @@ const ResourcesPage = () => {
         <section className="evo-block evo-block--ink" aria-labelledby="featured-heading">
           <div className="evo-container">
             <SectionHeading id="featured-heading" label="Featured" lead="Start" emphasis="with these." />
-            <div className="work-grid work-grid--2 mt-space-xl">
+            <div className="work-grid work-grid--2 swipe-row-sm mt-space-xl">
               {featuredPosts.map((post, i) => <PostCard key={post.id} post={post} label={categoryLabel(post.category)} index={i} featured />)}
             </div>
           </div>
@@ -192,7 +192,7 @@ const ResourcesPage = () => {
           {paginatedPosts.length === 0 ? (
             <p className="evo-intro mt-space-l">No articles match that search yet. Try another word or topic.</p>
           ) : (
-            <div className="work-grid work-grid--3 mt-space-xl">
+            <div className="work-grid work-grid--3 swipe-row-sm mt-space-xl">
               {paginatedPosts.map((post, i) => <PostCard key={post.id} post={post} label={categoryLabel(post.category)} index={i} />)}
             </div>
           )}

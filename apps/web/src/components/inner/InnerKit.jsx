@@ -153,6 +153,8 @@ export function InnerHero({ crumbs, label, lead, emphasis, intro, actions = [], 
                 </>
               )}
             </h1>
+            {/* The explanation comes before the buttons so visitors know what they are choosing. */}
+            {intro && <p className="ih__intro ih__rise ih__d4">{intro}</p>}
             {actions.length > 0 && (
               <div className="ih__actions">
                 {actions.map((a, i) => (
@@ -160,7 +162,7 @@ export function InnerHero({ crumbs, label, lead, emphasis, intro, actions = [], 
                     key={a.to}
                     to={a.to}
                     data-cta={a.cta}
-                    className={`ih__pill ${i === 0 ? 'ih__pill--solid' : 'ih__pill--glass'} ih__rise ${i === 0 ? 'ih__d4' : 'ih__d5'}`}
+                    className={`ih__pill ${i === 0 ? 'ih__pill--solid' : 'ih__pill--glass'} ih__rise ${i === 0 ? 'ih__d5' : 'ih__d6'}`}
                   >
                     {a.label}
                     <span className="ih__well" aria-hidden="true">
@@ -171,8 +173,6 @@ export function InnerHero({ crumbs, label, lead, emphasis, intro, actions = [], 
               </div>
             )}
           </div>
-
-          {intro && <p className="ih__intro ih__rise ih__d6">{intro}</p>}
 
           {work && (
             <ul className="ih__cards ih__rise ih__d6" aria-label="Featured work">
