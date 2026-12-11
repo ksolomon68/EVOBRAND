@@ -1,8 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db/connection');
-const { authenticateToken } = require('../middleware/auth');
-const { notifyAdmins } = require('../utils/notifications');
+const { authenticateToken, requireAdmin } = require('../middleware/auth');
+const { notifyAdmins, createNotification } = require('../utils/notifications');
 
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
 const ADMIN_NOTIFY_EMAIL = process.env.ADMIN_EMAIL || 'ks@evobrand.net';
@@ -72,7 +72,7 @@ router.post('/create-checkout-session', authenticateToken, async (req, res) => {
   }
 
   const origin = process.env.APP_URL || 'https://evobrandconcepts.com';
-  const successUrl = `${origin}/client-portal?payment=success&type=${type}&id=${id}`;
+  const successUrl = `${origin}/client-portal?payment=success&type=${type}&id=${id}&sessionId={CHECKOUT_SESSION_ID}`;
   const cancelUrl  = `${origin}/client-portal?payment=cancelled`;
 
   try {
@@ -130,53 +130,124 @@ router.get('/verify-session', authenticateToken, async (req, res) => {
     if (session.payment_status !== 'paid') {
       return res.status(402).json({ error: 'Payment not completed', status: session.payment_status });
     }
-
-    // Mark as paid in the DB
-    if (type === 'contract') {
-      await pool.query(
-        "UPDATE contracts SET payment_status = 'paid' WHERE id = ? AND stripe_session_id = ?",
-        [id, sessionId]
-      );
-    } else {
-      const [result] = await pool.query(
-        "UPDATE support_tickets SET is_paid = 1 WHERE id = ? AND stripe_session_id = ?",
-        [id, sessionId]
-      );
-
-      // Alert admins the first time this session marks the ticket paid —
-      // affectedRows is 0 on a re-verify of an already-paid ticket, so this
-      // fires once per payment rather than on every polling call.
-      if (result.affectedRows > 0) {
-        const [rows] = await pool.query(
-          'SELECT t.subject, u.name AS user_name, u.email AS user_email FROM support_tickets t LEFT JOIN users u ON t.user_id = u.id WHERE t.id = ?',
-          [id]
-        );
-        const ticket = rows[0] || {};
-        const amountPaid = typeof session.amount_total === 'number' ? (session.amount_total / 100).toFixed(2) : '';
-
-        await notifyAdmins(
-          'Ticket Payment Received',
-          `${ticket.user_name || ticket.user_email || 'A client'} paid $${amountPaid} for ticket #${id}: ${ticket.subject || ''}`,
-          '/client-portal',
-          'ticket'
-        );
-
-        sendEmail({
-          from: `"EVOBRAND" <${process.env.RESEND_FROM_EMAIL || 'info@evobrand.net'}>`,
-          to: ADMIN_NOTIFY_EMAIL,
-          subject: `Payment Received: Ticket #${id}`,
-          html: getEmailTemplate('Payment Received', `<p><strong>${ticket.user_name || ticket.user_email || 'A client'}</strong> just paid <strong>$${amountPaid}</strong> for ticket #${id}: ${ticket.subject || ''}.</p>
-               <p>The ticket has been marked as <strong>Paid</strong> in the client portal.</p>`)
-        }).catch(err => console.error('Ticket payment admin email failed:', err));
-      }
+    if (session.metadata?.type !== type || session.metadata?.id !== String(id)) {
+      return res.status(400).json({ error: 'Session does not match this record' });
     }
 
+    await applyPaidSession(session);
     res.json({ success: true, paymentStatus: session.payment_status });
   } catch (err) {
     console.error('Stripe verify error:', err);
     res.status(500).json({ error: 'Failed to verify payment', details: err.message });
   }
 });
+
+// Marks the contract or ticket named in a paid Checkout session's metadata as
+// paid. Safe to call repeatedly: alerts only fire the first time a record
+// flips to paid. Returns { type, id } when something changed, else null.
+async function applyPaidSession(session) {
+  const type = session?.metadata?.type;
+  const id = Number(session?.metadata?.id);
+  if (session?.payment_status !== 'paid' || !id || !['contract', 'ticket'].includes(type)) return null;
+  const amountPaid = typeof session.amount_total === 'number' ? (session.amount_total / 100).toFixed(2) : '';
+  const from = `"EVOBRAND" <${process.env.RESEND_FROM_EMAIL || 'info@evobrand.net'}>`;
+
+  if (type === 'contract') {
+    const [result] = await pool.query(
+      "UPDATE contracts SET payment_status = 'paid', stripe_session_id = ? WHERE id = ? AND (payment_status IS NULL OR payment_status <> 'paid')",
+      [session.id, id]
+    );
+    if (!result.affectedRows) return null;
+    const [rows] = await pool.query('SELECT title, client_email, client_user_id FROM contracts WHERE id = ?', [id]);
+    const c = rows[0] || {};
+    const title = c.title || `Contract #${id}`;
+    await notifyAdmins('Contract Payment Received', `${c.client_email || 'A client'} paid $${amountPaid} for "${title}" via Stripe.`, '/client-portal', 'contract');
+    if (c.client_user_id) {
+      await createNotification(c.client_user_id, 'Payment received', `Thank you. Your $${amountPaid} payment for "${title}" has been received.`, '/client-portal', 'contract');
+    }
+    sendEmail({
+      from,
+      to: ADMIN_NOTIFY_EMAIL,
+      subject: `Payment Received: ${title}`,
+      html: getEmailTemplate('Payment Received', `<p><strong>${c.client_email || 'A client'}</strong> paid <strong>$${amountPaid}</strong> for <strong>${title}</strong> via Stripe.</p>
+           <p>The contract has been marked as <strong>Paid</strong> in the client portal.</p>`)
+    }).catch(err => console.error('Contract payment admin email failed:', err));
+    return { type, id };
+  }
+
+  const [result] = await pool.query(
+    'UPDATE support_tickets SET is_paid = 1, stripe_session_id = ? WHERE id = ? AND (is_paid IS NULL OR is_paid = 0)',
+    [session.id, id]
+  );
+  if (!result.affectedRows) return null;
+  const [rows] = await pool.query(
+    'SELECT t.subject, u.name AS user_name, u.email AS user_email FROM support_tickets t LEFT JOIN users u ON t.user_id = u.id WHERE t.id = ?',
+    [id]
+  );
+  const ticket = rows[0] || {};
+  await notifyAdmins(
+    'Ticket Payment Received',
+    `${ticket.user_name || ticket.user_email || 'A client'} paid $${amountPaid} for ticket #${id}: ${ticket.subject || ''}`,
+    '/client-portal',
+    'ticket'
+  );
+  sendEmail({
+    from,
+    to: ADMIN_NOTIFY_EMAIL,
+    subject: `Payment Received: Ticket #${id}`,
+    html: getEmailTemplate('Payment Received', `<p><strong>${ticket.user_name || ticket.user_email || 'A client'}</strong> just paid <strong>$${amountPaid}</strong> for ticket #${id}: ${ticket.subject || ''}.</p>
+         <p>The ticket has been marked as <strong>Paid</strong> in the client portal.</p>`)
+  }).catch(err => console.error('Ticket payment admin email failed:', err));
+  return { type, id };
+}
+
+// POST /api/payments/sync — admin: look through recent completed Checkout
+// sessions and record any portal payment that never got marked paid (the
+// client closed the tab before returning, paid an older link, etc.).
+router.post('/sync', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const updated = [];
+    let startingAfter;
+    for (let page = 0; page < 3; page++) {
+      const list = await stripe.checkout.sessions.list({ status: 'complete', limit: 100, ...(startingAfter ? { starting_after: startingAfter } : {}) });
+      for (const session of list.data) {
+        const changed = await applyPaidSession(session);
+        if (changed) updated.push(changed);
+      }
+      if (!list.has_more || !list.data.length) break;
+      startingAfter = list.data[list.data.length - 1].id;
+    }
+    res.json({ success: true, updated });
+  } catch (err) {
+    console.error('Stripe sync error:', err);
+    res.status(500).json({ error: 'Failed to sync with Stripe', details: err.message });
+  }
+});
+
+// Stripe webhook, mounted in index.js with a raw body before express.json.
+// In Stripe, send checkout.session.completed and
+// checkout.session.async_payment_succeeded to /api/payments/webhook and set
+// STRIPE_WEBHOOK_SECRET to that endpoint's signing secret.
+async function webhookHandler(req, res) {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret) return res.status(503).send('Webhook secret not configured');
+  let event;
+  try {
+    event = stripe.webhooks.constructEvent(req.body, req.get('stripe-signature'), secret);
+  } catch (err) {
+    console.error('Stripe webhook signature error:', err.message);
+    return res.status(400).send(`Webhook Error: ${err.message}`);
+  }
+  try {
+    if (['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
+      await applyPaidSession(event.data.object);
+    }
+    res.json({ received: true });
+  } catch (err) {
+    console.error('Stripe webhook handling error:', err);
+    res.status(500).send('Webhook handler failed');
+  }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/payments/publishable-key
@@ -413,4 +484,5 @@ router.post('/verify-public-session', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.webhookHandler = webhookHandler;
 

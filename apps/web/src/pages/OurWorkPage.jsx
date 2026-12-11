@@ -7,7 +7,7 @@ import FlipReel from '@/components/blueprint/FlipReel.jsx';
 import { CtaBand, InnerHero } from '@/components/inner/InnerKit.jsx';
 import { ButtonLink, SectionHeading } from '@/components/system/Section.jsx';
 import AllianceSpotlight from '@/components/work/AllianceSpotlight.jsx';
-import DemoExplorer from '@/components/work/DemoExplorer.jsx';
+import DemoVortex from '@/components/work/DemoVortex.jsx';
 import PrintGallery from '@/components/work/PrintGallery.jsx';
 import { DASHBOARD_DEMOS, FLAGSHIP, RECENT_LAUNCHES, TESTIMONIALS } from '@/data/work.js';
 
@@ -99,6 +99,10 @@ export default function OurWorkPage() {
             { to: '/book-consultation', label: 'Start a project', cta: 'work-hero-start' },
             { to: '#dashboard-demos', label: 'Try a live demo', cta: 'work-hero-demo' },
           ]}
+          cards={[
+            { src: '/projects/optimized/evoalliance-1024.webp', alt: 'EVOALLIANCE business network platform', label: 'EVOALLIANCE', title: 'Business networking platform', to: '#alliance' },
+            { src: '/projects/optimized/evogovcon-1024.webp', alt: 'EVOGOVCON government contracting platform', label: 'EVOGOVCON', title: 'Government contracting ecosystem', to: '#flagship' },
+          ]}
           jumps={[
             { href: '#alliance', label: 'EVOALLIANCE' },
             { href: '#flagship', label: 'Flagship platforms' },
@@ -127,12 +131,12 @@ export default function OurWorkPage() {
                 label="03 · Live demos"
                 lead="Interactive portals"
                 emphasis="you can click through."
-                intro="Pick any industry portal below to preview it, then launch the working demo."
+                intro="Scroll to travel through working portals built for real industries. Click one to open it, then launch the live demo."
               />
               <ButtonLink to="/free-demo-portal" variant="secondary">Request a custom demo</ButtonLink>
             </div>
-            <DemoExplorer demos={DASHBOARD_DEMOS} />
           </div>
+          <DemoVortex demos={DASHBOARD_DEMOS} />
         </section>
 
         <section id="recent-launches" className="evo-block evo-block--ink" aria-labelledby="launches-heading">

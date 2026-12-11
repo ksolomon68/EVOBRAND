@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
 
@@ -70,74 +70,124 @@ export default function Footer() {
     }
   };
 
-  return (
-    <footer className="site-footer">
-      <div className="evo-container">
-        <div className="site-footer__statement">
-          <p className="evo-eyebrow">EVOBRAND Concepts</p>
-          <h2>Make the next thing<br /><em>work beautifully.</em></h2>
-          <Link to="/book-consultation" className="evo-btn evo-btn--primary">
-            Book a strategy call <ArrowUpRight size={16} aria-hidden="true" />
-          </Link>
-        </div>
+  // The entrance plays once, when the footer first scrolls into view.
+  const footerRef = useRef(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const node = footerRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setSeen(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setSeen(true);
+        io.disconnect();
+      }
+    }, { rootMargin: '0px 0px -12% 0px' });
+    io.observe(node);
+    return () => io.disconnect();
+  }, []);
 
-        <div className="site-footer__grid">
-          <div className="site-footer__brand">
-            <Link to="/"><img src="/logo-holiday.png" alt="EVOBRAND home" /></Link>
-            <p>Websites, applications, and practical AI workflows, designed around how your organization really works.</p>
-            <div className="site-footer__socials">
-              {SOCIALS.map(([label, href, Icon]) => (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`}>
-                  <Icon size={17} aria-hidden="true" />
-                </a>
-              ))}
+  return (
+    <footer ref={footerRef} className={`site-footer sf${seen ? ' is-in' : ''}`}>
+      <section className="site-footer__statement sf-cta" aria-labelledby="sf-cta-title">
+        <div className="evo-container sf-cta__grid">
+          <div className="sf-cta__copy">
+            <span className="sf-pill sf-in sf-in--0">
+              <span className="sf-pill__dot" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <g transform="rotate(28 10 10)" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round">
+                    <path d="M10 2.6 C10.7 7 13 9.3 17.4 10 C13 10.7 10.7 13 10 17.4 C9.3 13 7 10.7 2.6 10 C7 9.3 9.3 7 10 2.6Z" fill="currentColor" fillOpacity=".22" />
+                  </g>
+                </svg>
+              </span>
+              EVOBRAND Concepts
+            </span>
+            <h2 id="sf-cta-title" className="sf-cta__title">
+              <span className="sf-line"><span className="sf-in sf-in--1">Make the next thing</span></span>
+              <span className="sf-line"><em className="sf-in sf-in--2">work beautifully.</em></span>
+            </h2>
+            <p className="sf-cta__sub sf-in sf-in--3">
+              Websites, applications and practical AI, designed around how your organization really works.
+              Start with a free strategy call.
+            </p>
+            <Link to="/book-consultation" className="sf-btn sf-in sf-in--4">
+              Book a strategy call <ArrowUpRight size={17} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="sf-cta__panel sf-in sf-in--panel" aria-hidden="true">
+            <div className="sf-cta__tilt">
+              <img src="/projects/optimized/evoalliance-1024.webp?v=2" alt="" width="1024" height="552" loading="lazy" decoding="async" />
             </div>
           </div>
+        </div>
+      </section>
 
-          <nav className="site-footer__links" aria-label="Footer">
-            <p className="site-footer__label">Explore</p>
-            <Link to="/services">Services</Link>
-            <Link to="/our-work">Our work</Link>
-            <Link to="/how-it-works">Process</Link>
-            <Link to="/about">About</Link>
-            <Link to="/auditors">Free tools</Link>
-            <Link to="/maintenance-plans">Maintenance plans</Link>
-            <Link to="/resources">Resources</Link>
+      <div className="evo-container sf-main">
+        <div className="sf-brand sf-in sf-in--5">
+          <Link to="/" className="sf-brand__logo"><img src="/logo-holiday.png" alt="EVOBRAND home" /></Link>
+          <p>Every surface of your business, designed to work together.</p>
+          <div className="sf-socials">
+            {SOCIALS.map(([label, href, Icon]) => (
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`}>
+                <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <div className="sf-cols sf-in sf-in--6">
+          <nav className="sf-col" aria-label="Explore">
+            <p className="sf-col__title">Explore</p>
+            <ul>
+              <li><Link to="/services">Services</Link></li>
+              <li><Link to="/our-work">Our work</Link></li>
+              <li><Link to="/how-it-works">Process</Link></li>
+              <li><Link to="/about">About</Link></li>
+            </ul>
           </nav>
-
-          <div className="site-footer__contact">
-            <p className="site-footer__label">Start here</p>
-            <a href="mailto:info@evobrand.net">
-              info@evobrand.net<span className="sr-only"> (opens your email application)</span>
-            </a>
-            <a href="tel:+12145314427">+1 214-531-4427</a>
-            <p>Dallas–Fort Worth, Texas<br />Serving clients nationwide</p>
-            <Link to="/client-portal">Client portal <ArrowUpRight size={14} aria-hidden="true" /></Link>
-          </div>
-
-          <div className="site-footer__newsletter">
-            <p className="site-footer__label">Useful ideas, occasionally</p>
-            <p>Notes on design, AI, and building better systems.</p>
-            <form onSubmit={handleNewsletterSubmit}>
-              <label htmlFor="footer-newsletter-name" className="sr-only">Name</label>
-              <input id="footer-newsletter-name" type="text" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" autoComplete="name" required />
-              <label htmlFor="footer-newsletter-email" className="sr-only">Email address</label>
-              <div className="site-footer__email-row">
-                <input id="footer-newsletter-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email address" autoComplete="email" required />
-                <button type="submit" aria-label="Subscribe to newsletter" disabled={status === 'loading'}>
-                  <ArrowUpRight size={18} aria-hidden="true" />
-                </button>
-              </div>
-              <p className={`site-footer__status is-${status}`} aria-live="polite">{message}</p>
-            </form>
+          <nav className="sf-col" aria-label="Resources">
+            <p className="sf-col__title">Resources</p>
+            <ul>
+              <li><Link to="/auditors">Free tools</Link></li>
+              <li><Link to="/maintenance-plans">Maintenance plans</Link></li>
+              <li><Link to="/resources">Resources</Link></li>
+              <li><Link to="/client-portal">Client portal</Link></li>
+            </ul>
+          </nav>
+          <div className="sf-col">
+            <p className="sf-col__title">Start here</p>
+            <ul>
+              <li><a href="mailto:info@evobrand.net">info@evobrand.net<span className="sr-only"> (opens your email application)</span></a></li>
+              <li><a href="tel:+12145314427">+1 214-531-4427</a></li>
+              <li className="sf-col__note">Dallas–Fort Worth, Texas<br />Serving clients nationwide</li>
+            </ul>
           </div>
         </div>
 
-        <div className="site-footer__bottom">
-          <span className="site-footer__copyright"><HollySprig /> © {new Date().getFullYear()} EVOBRAND Concepts</span>
-          <span>SBE · WBE · MBE certified</span>
-          <Link to="/accessibility-statement">Accessibility</Link>
-        </div>
+        <form className="sf-news sf-in sf-in--7" onSubmit={handleNewsletterSubmit}>
+          <p className="sf-news__title" id="sf-news-title">Useful ideas, occasionally</p>
+          <p className="sf-news__sub">Notes on design, AI, and building better systems.</p>
+          <label htmlFor="footer-newsletter-name" className="sr-only">Name</label>
+          <div className="sf-field">
+            <input id="footer-newsletter-name" type="text" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" autoComplete="name" required />
+          </div>
+          <label htmlFor="footer-newsletter-email" className="sr-only">Email address</label>
+          <div className="sf-field">
+            <input id="footer-newsletter-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email address" autoComplete="email" required />
+            <button type="submit" className="sf-field__go" aria-label="Subscribe to newsletter" disabled={status === 'loading'}>
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </button>
+          </div>
+          <p className={`site-footer__status is-${status}`} aria-live="polite">{message || 'Unsubscribe anytime.'}</p>
+        </form>
+      </div>
+
+      <div className="evo-container sf-legal">
+        <span className="site-footer__copyright"><HollySprig /> © {new Date().getFullYear()} EVOBRAND Concepts</span>
+        <span>SBE · WBE · MBE certified</span>
+        <Link to="/accessibility-statement">Accessibility</Link>
       </div>
     </footer>
   );

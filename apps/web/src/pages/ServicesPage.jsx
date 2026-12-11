@@ -62,13 +62,10 @@ export default function ServicesPage() {
           { to: '/book-consultation', label: 'Book a strategy call', cta: 'services-hero-call' },
           { to: '/free-demo-portal', label: 'Get a free demo portal', cta: 'services-hero-demo' },
         ]}
-        media={{
-          src: `${IMG}/chambercore-1024.webp`,
-          width: 1024,
-          height: 548,
-          alt: 'ChamberCore platform home page',
-          caption: 'ChamberCore · Membership and operations platform',
-        }}
+        cards={[
+          { src: `${IMG}/chambercore-1024.webp`, alt: 'ChamberCore platform home page', label: 'ChamberCore', title: 'Membership and operations platform', to: '/our-work' },
+          { src: `${IMG}/evogovcon-1024.webp`, alt: 'EVOGOVCON government contracting platform', label: 'EVOGOVCON', title: 'Government contracting ecosystem', to: '/our-work' },
+        ]}
         jumps={[
           ...SERVICE_GROUPS.map((g) => ({ href: `#${g.id}`, label: g.label })),
           { href: '#nonprofits', label: 'Nonprofits' },

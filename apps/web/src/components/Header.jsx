@@ -46,54 +46,145 @@ const itemVariants = {
   open: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } },
 };
 
-function MegaPanel({ group, reduce, onNavigate }) {
+/*
+ * Moving between menus does not close and reopen the panel: one shell stays
+ * up, its height glides to the new content, and the content slides in from
+ * the side the pointer travelled to, crossfading through a soft blur.
+ */
+const slideVariants = {
+  enter: (dir) => ({ opacity: 0, x: dir * 56, filter: 'blur(8px)' }),
+  center: {
+    opacity: 1,
+    x: 0,
+    filter: 'blur(0px)',
+    transition: { x: { duration: 0.5, ease: EASE }, opacity: { duration: 0.36, delay: 0.06 }, filter: { duration: 0.45, delay: 0.04 } },
+  },
+  exit: (dir) => ({
+    opacity: 0,
+    x: dir * -56,
+    filter: 'blur(8px)',
+    transition: { x: { duration: 0.5, ease: EASE }, opacity: { duration: 0.26 }, filter: { duration: 0.4 } },
+  }),
+};
+
+/** Link grid with one highlight that glides to whichever link is under the pointer or focus. */
+function MegaGrid({ group, reduce, onNavigate }) {
+  const [hl, setHl] = useState(null);
+  return (
+    <motion.ul
+      className="mega-grid"
+      variants={listVariants}
+      initial={reduce ? false : 'closed'}
+      animate="open"
+      onPointerLeave={() => setHl(null)}
+    >
+      {group.items.map((item, i) => {
+        const Icon = item.icon;
+        return (
+          <motion.li
+            key={item.to + item.title}
+            variants={itemVariants}
+            className={hl === i ? 'is-hot' : undefined}
+            onPointerEnter={() => setHl(i)}
+            onFocus={() => setHl(i)}
+          >
+            {hl === i && (reduce
+              ? <span className="mega-link__hl" aria-hidden="true" />
+              : <motion.span layoutId={`mega-hl-${group.id}`} className="mega-link__hl" aria-hidden="true" transition={{ type: 'spring', stiffness: 460, damping: 38 }} />)}
+            <Link to={item.to} className="mega-link" onClick={onNavigate}>
+              <span className="mega-link__icon" aria-hidden="true"><Icon size={20} strokeWidth={1.6} /></span>
+              <span className="mega-link__text">
+                <span className="mega-link__title">{item.title}</span>
+                <span className="mega-link__body">{item.body}</span>
+              </span>
+              <ArrowUpRight className="mega-link__arrow" size={16} aria-hidden="true" />
+            </Link>
+          </motion.li>
+        );
+      })}
+    </motion.ul>
+  );
+}
+
+function MegaShell({ group, dir, reduce, onNavigate }) {
+  const [height, setHeight] = useState(null);
+  const observer = useRef(null);
+  // Measures whichever slide is current. A slide leaving calls this with
+  // null, which is ignored so it cannot stop watching the new one.
+  const measure = useCallback((node) => {
+    if (!node) return;
+    observer.current?.disconnect();
+    setHeight(node.offsetHeight);
+    if (typeof ResizeObserver !== 'undefined') {
+      observer.current = new ResizeObserver(() => setHeight(node.offsetHeight));
+      observer.current.observe(node);
+    }
+  }, []);
+  useEffect(() => () => observer.current?.disconnect(), []);
+  // The first height is set without a transition; later ones glide.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (height == null || ready) return undefined;
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [height, ready]);
+
   return (
     <motion.div
-      id={`mega-${group.id}`}
       className="mega-panel"
-      initial={reduce ? false : { opacity: 0, y: -10, clipPath: 'inset(0% 0% 12% 0% round 28px)' }}
-      animate={{ opacity: 1, y: 0, clipPath: 'inset(0% 0% 0% 0% round 28px)' }}
-      exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, transition: { duration: 0.16 } }}
+      initial={reduce ? false : { opacity: 0, y: -10, clipPath: 'inset(0% 0% 12% 0% round 24px)' }}
+      animate={{ opacity: 1, y: 0, clipPath: 'inset(0% 0% 0% 0% round 24px)' }}
+      exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6, transition: { duration: 0.16 } }}
       transition={{ duration: 0.5, ease: EASE }}
     >
-      <FeatureCard groupId={group.id} feature={group.feature} onNavigate={onNavigate} />
-      <div className="mega-panel__main">
-        <div className="mega-panel__head">
-          <p className="mega-panel__title">{group.title}</p>
-        </div>
-        <motion.ul className="mega-grid" variants={listVariants} initial={reduce ? false : 'closed'} animate="open">
-          {group.items.map((item) => {
-            const Icon = item.icon;
-            return (
-              <motion.li key={item.to + item.title} variants={itemVariants}>
-                <Link to={item.to} className="mega-link" onClick={onNavigate}>
-                  <span className="mega-link__icon" aria-hidden="true"><Icon size={20} strokeWidth={1.6} /></span>
-                  <span className="mega-link__text">
-                    <span className="mega-link__title">{item.title}</span>
-                    <span className="mega-link__body">{item.body}</span>
-                  </span>
-                  <ArrowUpRight className="mega-link__arrow" size={16} aria-hidden="true" />
-                </Link>
-              </motion.li>
-            );
-          })}
-        </motion.ul>
-        <Link to={PORTAL_LINK.to} className="mega-portal" onClick={onNavigate}>
-          <Users size={22} strokeWidth={1.6} aria-hidden="true" />
-          <span>
-            <span className="mega-portal__note">{PORTAL_LINK.note}</span>
-            <span className="mega-portal__label">{PORTAL_LINK.label}</span>
-          </span>
-          <ArrowUpRight size={20} aria-hidden="true" />
-        </Link>
+      <div
+        className={`mega-stage ${ready && !reduce ? 'is-ready' : ''}`}
+        style={height == null ? undefined : { height }}
+      >
+        <AnimatePresence initial={false} custom={dir}>
+          <motion.div
+            key={group.id}
+            ref={measure}
+            id={`mega-${group.id}`}
+            className="mega-slide"
+            custom={dir}
+            variants={reduce ? undefined : slideVariants}
+            initial="enter"
+            animate="center"
+            exit={reduce ? { opacity: 0, transition: { duration: 0 } } : 'exit'}
+          >
+            <FeatureCard groupId={group.id} feature={group.feature} onNavigate={onNavigate} />
+            <div className="mega-panel__main">
+              <div className="mega-panel__head">
+                <p className="mega-panel__title">{group.title}</p>
+              </div>
+              <MegaGrid group={group} reduce={reduce} onNavigate={onNavigate} />
+              <Link to={PORTAL_LINK.to} className="mega-portal" onClick={onNavigate}>
+                <Users size={22} strokeWidth={1.6} aria-hidden="true" />
+                <span>
+                  <span className="mega-portal__note">{PORTAL_LINK.note}</span>
+                  <span className="mega-portal__label">{PORTAL_LINK.label}</span>
+                </span>
+                <ArrowUpRight size={20} aria-hidden="true" />
+              </Link>
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
     </motion.div>
   );
 }
 
+const groupIndex = (id) => NAV_GROUPS.findIndex((g) => g.id === id);
+
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openId, setOpenId] = useState(null);
+  const [navState, setNavState] = useState({ id: null, dir: 1 });
+  const openId = navState.id;
+  const setOpenId = useCallback((id) => setNavState((prev) => ({
+    id,
+    dir: id && prev.id && id !== prev.id ? (groupIndex(id) > groupIndex(prev.id) ? 1 : -1) : prev.dir,
+  })), []);
   const [mobileGroup, setMobileGroup] = useState(null);
   const menuButtonRef = useRef(null);
   const closeButtonRef = useRef(null);
@@ -101,6 +192,7 @@ export default function Header() {
   const timer = useRef(null);
   const reduce = useReducedMotion();
   const { pathname, hash } = useLocation();
+  const openGroup = NAV_GROUPS.find((g) => g.id === openId) || null;
 
   const clearTimer = () => clearTimeout(timer.current);
   const openLater = (id) => {
@@ -114,7 +206,7 @@ export default function Header() {
   const closeNow = useCallback(() => {
     clearTimer();
     setOpenId(null);
-  }, []);
+  }, [setOpenId]);
 
   useEffect(() => {
     closeNow();
@@ -328,13 +420,16 @@ export default function Header() {
                       <ChevronDown size={15} aria-hidden="true" />
                     </button>
                   </div>
-                  {open
-                    ? <MegaPanel group={group} reduce={reduce} onNavigate={closeNow} />
-                    : <div id={`mega-${group.id}`} hidden />}
+                  {!open && <div id={`mega-${group.id}`} hidden />}
                 </div>
               );
             })}
           </nav>
+          <AnimatePresence>
+            {openGroup && (
+              <MegaShell key="mega" group={openGroup} dir={navState.dir} reduce={reduce} onNavigate={closeNow} />
+            )}
+          </AnimatePresence>
 
           <div className="site-header__actions">
             <Link to="/client-portal" className="site-header__portal">Client portal</Link>

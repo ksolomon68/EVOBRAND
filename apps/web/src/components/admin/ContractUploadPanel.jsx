@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { UploadCloud, FileText, Send, Loader2, CheckCircle2, X } from 'lucide-react';
+import { UploadCloud, FileText, Send, Loader2, CheckCircle2, X, PenLine, Wand2 } from 'lucide-react';
 
 const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
   ? 'http://localhost:5000/api'
@@ -9,7 +9,11 @@ const API_BASE = window.location.hostname === 'localhost' || window.location.hos
 const inputClass = 'w-full bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.08)] text-white p-3 rounded-lg text-[0.9rem] focus:outline-none focus:border-[#22c8e5]';
 const labelClass = 'block text-[0.8rem] font-semibold text-[#8892a4] mb-2 uppercase';
 
-export default function ContractUploadPanel() {
+export default function ContractUploadPanel({ onImport }) {
+  // 'format': read the document into the Contract Builder (EVOBRAND format,
+  // e-signature). 'asis': send the file itself for approval.
+  const [mode, setMode] = useState(onImport ? 'format' : 'asis');
+  const [importing, setImporting] = useState(false);
   const [title, setTitle] = useState('');
   const [clientEmail, setClientEmail] = useState('');
   const [fee, setFee] = useState('');
@@ -25,6 +29,37 @@ export default function ContractUploadPanel() {
     setFee('');
     setFile(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleImport = async () => {
+    setError('');
+    if (!file) return setError('Please choose a PDF, DOC, or DOCX file to convert.');
+    setImporting(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(`${API_BASE}/contracts/import`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` },
+        body: formData,
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || 'Could not read this contract');
+      const data = out.data;
+      if (clientEmail.trim()) data.clientInfo.email = clientEmail.trim();
+      if (fee !== '' && Number(fee) > 0) data.project.fee = Number(fee);
+      onImport({
+        title: title.trim() || data.title || '',
+        client_email: data.clientInfo.email,
+        contract_data: data,
+        _importedFrom: out.fileName || file.name,
+        _missing: out.missing || [],
+      });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setImporting(false);
+    }
   };
 
   const handleUpload = async (status) => {
@@ -65,8 +100,31 @@ export default function ContractUploadPanel() {
     <>
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-white mb-1">Upload Contract</h1>
-        <p className="text-white/40">Send an existing contract document straight to a client to review, approve, and pay.</p>
+        <p className="text-white/40">Turn an existing contract into an EVOBRAND agreement with e-signature, or send the file as it is.</p>
       </div>
+      {onImport && (
+        <div role="radiogroup" aria-label="How to send this contract" className="max-w-xl grid sm:grid-cols-2 gap-3 mb-5">
+          {[
+            { key: 'format', icon: PenLine, title: 'EVOBRAND format', desc: 'Read the document into the Contract Builder. You review it, then the client e-signs.' },
+            { key: 'asis', icon: FileText, title: 'Send file as is', desc: 'The client views your PDF or Word file and approves it.' },
+          ].map(o => (
+            <button
+              key={o.key}
+              type="button"
+              role="radio"
+              aria-checked={mode === o.key}
+              onClick={() => { setMode(o.key); setError(''); }}
+              className="text-left p-4 rounded-2xl border transition-colors"
+              style={mode === o.key
+                ? { background: 'rgba(34,200,229,0.1)', borderColor: 'rgba(34,200,229,0.55)' }
+                : { background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.08)' }}
+            >
+              <span className="flex items-center gap-2 text-white font-bold text-sm"><o.icon size={15} className="text-[#22c8e5]" /> {o.title}{o.key === 'format' && <span className="ml-auto text-[0.6rem] uppercase tracking-wider text-[#22c8e5]">Recommended</span>}</span>
+              <span className="block text-xs text-[#8892a4] mt-1.5 leading-relaxed">{o.desc}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <motion.div
         initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
@@ -74,17 +132,17 @@ export default function ContractUploadPanel() {
       >
         <div className="space-y-5">
           <div>
-            <label className={labelClass}>Contract Title</label>
+            <label className={labelClass}>Contract Title{mode === 'format' && ' (optional)'}</label>
             <input className={inputClass} placeholder="e.g. Acme Corp Master Services Agreement" value={title} onChange={e => setTitle(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Client Email *</label>
+            <label className={labelClass}>Client Email {mode === 'format' ? '(optional, read from the document)' : '*'}</label>
             <input type="email" className={inputClass} placeholder="jane@acme.com" value={clientEmail} onChange={e => setClientEmail(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Amount Due (optional)</label>
+            <label className={labelClass}>{mode === 'format' ? 'Total Fee (optional, read from the document)' : 'Amount Due (optional)'}</label>
             <input type="number" min="0" step="0.01" className={inputClass} placeholder="5000" value={fee} onChange={e => setFee(e.target.value)} />
-            <p className="text-[#8892a4] text-xs mt-1">If set, the client is prompted to pay this amount via card after approving the contract. Leave blank for an approval-only contract.</p>
+            {mode === 'asis' && <p className="text-[#8892a4] text-xs mt-1">If set, the client is prompted to pay this amount via card after approving the contract. Leave blank for an approval-only contract.</p>}
           </div>
           <div>
             <label className={labelClass}>Contract File *</label>
@@ -114,8 +172,18 @@ export default function ContractUploadPanel() {
             />
           </div>
 
-          {error && <p className="text-red-400 text-sm">{error}</p>}
-
+          {error && <p role="alert" className="text-red-400 text-sm">{error}</p>}
+          {mode === 'format' ? (
+            <button
+              onClick={handleImport}
+              disabled={importing}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-bold text-sm transition-all disabled:opacity-60"
+              style={{ background: '#22c8e5', color: '#003258' }}
+            >
+              {importing ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
+              {importing ? 'Reading contract…' : 'Convert & review'}
+            </button>
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             <button
               onClick={() => handleUpload('draft')}
@@ -139,6 +207,7 @@ export default function ContractUploadPanel() {
               {saving ? 'Saving…' : savedStatus === 'sent' ? 'Contract Sent!' : 'Upload & Send'}
             </button>
           </div>
+          )}
         </div>
       </motion.div>
     </>
