@@ -4464,6 +4464,12 @@ body:has(.cta-band) .site-footer__statement { display: none; }
 .vx-cap-line { font-size: 0.95rem; color: var(--evo-muted); white-space: nowrap; }
 .vx-hint { margin-top: 12px; font-family: var(--font-label); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--evo-text); transition: opacity 0.5s; }
 .vx-hint.is-gone { opacity: 0; }
+.vx--minimal .vx-cap { bottom: clamp(18px, 3.5vh, 32px); }
+
+/* Home: the spiral sits in a hall of the universe (photo painted by the GL
+   scene; the same photo under it covers the moment before WebGL is ready) */
+.vx--home { margin-top: 0; }
+.vx--home .vx-pin { background: linear-gradient(rgba(7, 11, 18, 0.5), rgba(7, 11, 18, 0.5)), var(--vx-plate) center / cover no-repeat, #070b12; }
 .vx-cap-brand { display: flex; align-items: center; gap: 0.22em; font-family: var(--font-display); font-size: var(--vx-brand); font-weight: 500; line-height: 0.98; letter-spacing: -0.03em; white-space: nowrap; text-shadow: 0 2px 30px rgba(7, 11, 18, 0.7); }
 .vx-cap-brand i { flex: none; width: 0.24em; height: 0.24em; border-radius: 50%; }
 
