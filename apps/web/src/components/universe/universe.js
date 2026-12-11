@@ -14,14 +14,14 @@ export const SCENES = [
   { id: 'approach', name: 'Approach', focus: [0.55, 0.5] },
   { id: 'intel', name: 'Intelligence', focus: [0.55, 0.5] },
   { id: 'lounge', name: 'Lounge', focus: [0.6, 0.5] },
+  { id: 'hall', name: 'Live demos', focus: [0.5, 0.5] },
 ];
 
 /* Camera clips that fly from one scene to the next. Index i plays between scene
    i and scene i + 1 and is scrubbed by scroll. A scene pair with no clip uses
-   the depth crossfade. Mobile loads the smaller "-m" files.
-   arrival-approach and atrium-lounge are off: the generated footage balloons
-   and warps the globe mid-flight, so those pairs use the crossfade instead. */
-const CLIPS = [null, 'approach-atrium', null];
+   the depth crossfade. Mobile loads the smaller "-m" files. Each clip's first
+   and last frames match the stills of the scenes it joins. */
+const CLIPS = ['arrival-approach', 'approach-atrium', 'atrium-lounge', 'lounge-hall'];
 
 const N = SCENES.length;
 const PMAX = N - 1; // scroll range: scenes 0 to 4

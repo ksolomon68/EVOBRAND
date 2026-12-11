@@ -5,10 +5,9 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Play } from 'lucide-react';
 import SEO from '@/components/SEO.jsx';
 import FlipReel from '@/components/blueprint/FlipReel.jsx';
 import { CtaBand, InnerHero } from '@/components/inner/InnerKit.jsx';
-import { ButtonLink, SectionHeading } from '@/components/system/Section.jsx';
-import DemoVortex from '@/components/work/DemoVortex.jsx';
+import { SectionHeading } from '@/components/system/Section.jsx';
 import PrintGallery from '@/components/work/PrintGallery.jsx';
-import { DASHBOARD_DEMOS, FLAGSHIP, RECENT_LAUNCHES, TESTIMONIALS } from '@/data/work.js';
+import { FLAGSHIP, RECENT_LAUNCHES, TESTIMONIALS } from '@/data/work.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -93,10 +92,10 @@ export default function OurWorkPage() {
           label="Platforms · Portals · Websites"
           lead="Built for real people."
           emphasis="Put to work every day."
-          intro="Platforms for business networking, government contracting, operations, and civic participation, plus live portals and websites you can open right now."
+          intro="Platforms for business networking, government contracting, operations, and civic participation, plus websites you can open right now."
           actions={[
             { to: '/book-consultation', label: 'Start a project', cta: 'work-hero-start' },
-            { to: '#dashboard-demos', label: 'Try a live demo', cta: 'work-hero-demo' },
+            { to: '/#live-demos', label: 'Try a live demo', cta: 'work-hero-demo' },
           ]}
           cards={[
             { src: '/projects/rbcacdc.png', alt: 'RBCA CDC website home page', label: 'Recent launch', title: 'RBCA CDC website', to: '#recent-launches' },
@@ -104,7 +103,6 @@ export default function OurWorkPage() {
           ]}
           jumps={[
             { href: '#recent-launches', label: 'Recent projects' },
-            { href: '#dashboard-demos', label: 'Interactive portals' },
             { href: '#flagship', label: 'Flagship models' },
             { href: '#videos', label: 'Videos' },
           ]}
@@ -125,25 +123,9 @@ export default function OurWorkPage() {
           <PrintGallery items={RECENT_LAUNCHES} />
         </section>
 
-        <section id="dashboard-demos" className="evo-block evo-block--slate" aria-labelledby="demos-heading">
-          <div className="evo-container">
-            <div className="work-section-head">
-              <SectionHeading
-                id="demos-heading"
-                label="02 · Interactive portals"
-                lead="Interactive portals"
-                emphasis="you can click through."
-                intro="Scroll to travel through working portals built for real industries. Click one to open it, then launch the live demo."
-              />
-              <ButtonLink to="/free-demo-portal" variant="secondary">Request a custom demo</ButtonLink>
-            </div>
-          </div>
-          <DemoVortex demos={DASHBOARD_DEMOS} />
-        </section>
-
         <FlipReel
           id="flagship"
-          label="03 · Flagship models"
+          label="02 · Flagship models"
           lead="Products we built"
           emphasis="and still run."
           intro="Platforms for government contracting, field operations, membership, applied AI, and real estate."
@@ -154,7 +136,7 @@ export default function OurWorkPage() {
           <div className="evo-container video-teaser">
             <SectionHeading
               id="videos-heading"
-              label="04 · Video library"
+              label="03 · Video library"
               lead="Watch the work,"
               emphasis="explained on screen."
               intro="Short walkthroughs, AI tutorials, and client stories."
@@ -172,7 +154,7 @@ export default function OurWorkPage() {
 
         <section id="testimonials" className="evo-block evo-block--deep" aria-labelledby="testimonials-heading">
           <div className="evo-container quote-layout">
-            <SectionHeading id="testimonials-heading" label="05 · Clients" lead="In their" emphasis="own words." />
+            <SectionHeading id="testimonials-heading" label="04 · Clients" lead="In their" emphasis="own words." />
             <QuoteRotator />
           </div>
         </section>

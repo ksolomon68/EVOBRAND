@@ -179,7 +179,19 @@ export default function UniverseHome() {
               </div>
               <p className="uni-creds">EVOBRAND CONCEPTS, LLC &middot; MBE / SBE / WBE &middot; SAM.gov registered</p>
             </div>
-            <button className="uni-next" type="button" data-goto="0">Return to the universe <span aria-hidden="true">&uarr;</span></button>
+            <button className="uni-next" type="button" data-goto="4">Continue to the live demos <span aria-hidden="true">&darr;</span></button>
+          </section>
+
+          <section className="uni-panel p-hall" aria-label="The demo hall">
+            <div className="uni-panel-inner">
+              <p className="uni-eyebrow">The demo hall</p>
+              <h2>
+                See it working.<br />
+                <em>Open a live portal.</em>
+              </h2>
+              <p className="uni-lead">Ten working portals built for real industries. Keep scrolling and they fly in.</p>
+            </div>
+            <a className="uni-next" href="#live-demos">Explore the live demos <span aria-hidden="true">&darr;</span></a>
           </section>
 
           <figure className="uni-keisha" data-scene="1">
