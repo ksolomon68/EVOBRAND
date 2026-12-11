@@ -145,9 +145,9 @@
 .uni-keisha:not(.uni-javon):not(.uni-ethan) .uni-says { left: auto; right: 74%; top: 8%; border-radius: 16px 16px 4px 16px; }
 .uni-keisha:not(.uni-javon):not(.uni-ethan) .uni-says::after { left: auto; right: 16px; }
 .uni-javon { left: 57%; right: auto; bottom: 0; height: 62%; width: auto; aspect-ratio: 582 / 1140; }
-.uni-javon .uni-says { left: 62%; top: 4%; }
-.uni-ethan { left: 38%; right: auto; bottom: 0; height: 84%; width: auto; aspect-ratio: 626 / 1140; }
-.uni-ethan .uni-says { left: 64%; top: 0%; }
+.uni-javon .uni-says { left: 10%; top: -30%; border-radius: 16px 16px 16px 4px; }
+.uni-ethan { left: 38%; right: auto; bottom: 0; height: 70%; width: auto; aspect-ratio: 626 / 1140; }
+.uni-ethan .uni-says { left: 70%; top: -4%; }
 .uni-javon figcaption, .uni-ethan figcaption { bottom: 6%; right: auto; left: 100%; margin-left: 6px; white-space: nowrap; }
 
 /* Pins */

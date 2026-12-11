@@ -122,7 +122,7 @@ export default function UniverseHome() {
                 <em>intelligent world.</em>
               </h2>
               <p className="uni-lead">
-                Welcome to EVOBRAND. I&rsquo;m Keisha AI, your digital guide. Explore how we connect technology, people
+                Welcome to EVOBRAND. I&rsquo;m Keisha, founder and CEO of EVOBRAND. Explore how we connect technology, people
                 and opportunity to build intelligent businesses.
               </p>
               <div className="uni-btns">
@@ -178,15 +178,15 @@ export default function UniverseHome() {
           <figure className="uni-keisha" data-scene="1">
             <img
               src="/universe/keisha-ai.webp"
-              alt="Keisha AI, digital twin of EVOBRAND founder Keisha Solomon, welcoming visitors"
+              alt="Keisha Solomon, founder and CEO of EVOBRAND, welcoming visitors"
               width="760"
               height="1140"
               decoding="async"
             />
             <p className="uni-says">Welcome to EVOBRAND! Come on in and let me show you around.</p>
             <figcaption>
-              <strong>KEISHA <em>AI</em></strong>
-              <span>Your digital welcome host</span>
+              <strong>KEISHA</strong>
+              <span>Founder / CEO</span>
             </figcaption>
           </figure>
 
