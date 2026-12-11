@@ -114,8 +114,10 @@ export function createUniverse(root, opts) {
   const pctEl = q('.uni-loader-pct');
 
   const reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let reduce = reduceMq.matches;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
+  // Phones and tablets start with motion paused: still scenes, no clips or zoom.
+  // Visitors can still turn it on with the motion button.
+  let reduce = reduceMq.matches || coarse || window.innerWidth <= 760;
   // Touch screens get no depth parallax: with no mouse it only drifts on its own, and
   // combined with momentum scrolling it reads as the background shaking.
   const isStill = () => reduce || coarse;
@@ -421,10 +423,8 @@ export function createUniverse(root, opts) {
     const dpr = Math.min(window.devicePixelRatio || 1, isMobile() ? 1.75 : 1.5);
     const cw = Math.round(W * dpr);
     const ch = Math.round(H * dpr);
-    // Assigning canvas.width clears it, so only resize on a real change. On phones the
-    // address bar showing or hiding changes the height a little; ignore that to avoid a flash.
-    const smallHeightOnly = coarse && cw === canvas.width && Math.abs(ch - canvas.height) < 160 * dpr;
-    if ((cw !== canvas.width || ch !== canvas.height) && !smallHeightOnly) {
+    // Assigning canvas.width clears it, so only resize when the size really changed.
+    if (cw !== canvas.width || ch !== canvas.height) {
       canvas.width = cw;
       canvas.height = ch;
       if (hasGL) gl.viewport(0, 0, canvas.width, canvas.height);
@@ -490,7 +490,7 @@ export function createUniverse(root, opts) {
   }
   applyMotion(reduce);
   if (motionBtn) on(motionBtn, 'click', () => applyMotion(!reduce));
-  on(reduceMq, 'change', (e) => applyMotion(e.matches));
+  on(reduceMq, 'change', (e) => applyMotion(e.matches || coarse || window.innerWidth <= 760));
 
   /* scroll and pointer */
   let p = 0;
