@@ -294,6 +294,36 @@ function listRow(r) {
   return { ...rest, deposit_received: !!d?.deposit, signed_offline: !!d?.offlineSignature };
 }
 
+// @route POST /api/contracts/import — admin uploads a contract document and
+// gets Contract Builder data back (nothing is saved) so it can be re-issued in
+// the EVOBRAND format with an electronic signature.
+const importUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 20 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (/\.(pdf|doc|docx)$/i.test(file.originalname)) return cb(null, true);
+    const err = new Error('Only PDF, DOC, or DOCX files are supported');
+    err.status = 400;
+    cb(err);
+  },
+});
+router.post('/import', authenticateToken, requireAdmin, (req, res, next) => {
+  importUpload.single('file')(req, res, (err) => {
+    if (err) return res.status(err.status || 400).json({ error: err.message });
+    next();
+  });
+}, async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'A contract file is required' });
+  try {
+    const { importContract } = require('../utils/contractImport');
+    const result = await importContract(req.file.buffer, req.file.originalname);
+    res.json({ ...result, fileName: req.file.originalname });
+  } catch (error) {
+    console.error('Contract import error:', error);
+    res.status(error.status || 500).json({ error: error.message || 'Could not read this contract' });
+  }
+});
+
 // @route GET /api/contracts — admin: all contracts; client: their own
 router.get('/', authenticateToken, async (req, res) => {
   try {

@@ -41,6 +41,9 @@ const formatDate = (dateStr) => {
   return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 };
 
+// Keeps an imported or older value selectable when it isn't a preset.
+const withCurrent = (opts, v) => (v && !opts.includes(v) ? [...opts, v] : opts);
+
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 const inputClass = 'w-full bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.08)] text-white p-3 rounded-lg text-[0.9rem] focus:outline-none focus:border-[#22c8e5]';
@@ -76,7 +79,17 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
       const data = typeof sourceContract.contract_data === 'string'
         ? JSON.parse(sourceContract.contract_data)
         : sourceContract.contract_data;
-      if (data) {
+      if (data && sourceContract._importedFrom) {
+        // Imported from a document: keep builder defaults for anything not found.
+        const keep = (obj) => Object.fromEntries(Object.entries(obj || {}).filter(([, v]) => v !== '' && v != null));
+        setClientInfo({ companyName: '', repName: '', title: '', email: '', address: '', phone: '', ...keep(data.clientInfo) });
+        setProject({ description: '', startDate: todayISO(), completion: '8 weeks from start', fee: 5000, payment: '50% upfront, 50% on delivery', revisions: '3', state: 'Texas', dispute: 'Binding Arbitration (AAA)', ...keep(data.project) });
+        setSelectedServices(data.selectedServices?.length ? data.selectedServices : ['ai-app']);
+        setClauses({ nda: true, ip: false, sla: true, wcag_clause: true, ai_ethics: true, liability: true, indemnification: true, termination: true, force_majeure: true, late_payment: true, ...(data.clauses || {}) });
+        setSignature('');
+        setClientDate(todayISO());
+        setContractTitle(sourceContract.title || '');
+      } else if (data) {
         setClientInfo(data.clientInfo || { companyName: '', repName: '', title: '', email: '', address: '', phone: '' });
         setProject(data.project || { description: '', startDate: todayISO(), completion: '8 weeks from start', fee: 5000, payment: '50% upfront, 50% on delivery', revisions: '3', state: 'Texas', dispute: 'Binding Arbitration (AAA)' });
         setSelectedServices(data.selectedServices || ['ai-app']);
@@ -185,14 +198,24 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
   return (
     <>
       <div className="no-print mb-8">
-        {duplicatingContract && (
+        {duplicatingContract?._importedFrom && (
+          <div className="mb-5 px-4 py-3 rounded-xl text-sm"
+            style={{ background: 'rgba(34,200,229,0.1)', border: '1px solid rgba(34,200,229,0.25)', color: '#cfeff6' }}>
+            <p className="font-semibold text-[#22c8e5]">Imported from {duplicatingContract._importedFrom}</p>
+            <p className="mt-1">Review every field before sending. Saving creates a new contract in the EVOBRAND format that the client signs electronically.</p>
+            {duplicatingContract._missing?.length > 0 && (
+              <p className="mt-1 text-[#facc15]">Not found in the document, so check or fill in: {duplicatingContract._missing.join(', ')}.</p>
+            )}
+          </div>
+        )}
+        {duplicatingContract && !duplicatingContract._importedFrom && (
           <div className="mb-5 px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2"
             style={{ background: 'rgba(34,200,229,0.1)', border: '1px solid rgba(34,200,229,0.25)', color: '#22c8e5' }}>
             <span>📋</span> You are editing a <strong>copy</strong> of an existing contract. Saving will create a new contract.
           </div>
         )}
         <h1 className="text-3xl font-bold text-white mb-1">
-          {editingContract ? 'Edit Contract' : duplicatingContract ? 'New Contract (from copy)' : 'Contract Builder'}
+          {editingContract ? 'Edit Contract' : duplicatingContract?._importedFrom ? 'New Contract (imported)' : duplicatingContract ? 'New Contract (from copy)' : 'Contract Builder'}
         </h1>
         <p className="text-white/40">{editingContract ? 'Update and resend this agreement.' : 'Build a Services Agreement and send it to a client account.'}</p>
       </div>
@@ -285,22 +308,22 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
               <div><label className={labelClass}>Total Project Fee</label><input type="number" className={inputClass} placeholder="5000" value={project.fee} onChange={e => setProject({ ...project, fee: e.target.value })} /></div>
               <div><label className={labelClass}>Revisions Included</label>
                 <select className={inputClass} style={{ backgroundColor: '#0a0f14' }} value={project.revisions} onChange={e => setProject({ ...project, revisions: e.target.value })}>
-                  {['2', '3', '5', 'Unlimited'].map(v => <option key={v} className="bg-[#0a0f14] text-white">{v}</option>)}
+                  {withCurrent(['2', '3', '5', 'Unlimited'], project.revisions).map(v => <option key={v} className="bg-[#0a0f14] text-white">{v}</option>)}
                 </select>
               </div>
               <div className="md:col-span-2"><label className={labelClass}>Payment Structure</label>
                 <select className={inputClass} style={{ backgroundColor: '#0a0f14' }} value={project.payment} onChange={e => setProject({ ...project, payment: e.target.value })}>
-                  {['50% upfront, 50% on delivery', '33% upfront, 33% at midpoint, 33% on delivery', 'Monthly retainer', 'Net 30 upon delivery'].map(v => <option key={v} className="bg-[#0a0f14] text-white">{v}</option>)}
+                  {withCurrent(['50% upfront, 50% on delivery', '33% upfront, 33% at midpoint, 33% on delivery', 'Monthly retainer', 'Net 30 upon delivery'], project.payment).map(v => <option key={v} className="bg-[#0a0f14] text-white">{v}</option>)}
                 </select>
               </div>
               <div><label className={labelClass}>Governing State</label>
                 <select className={inputClass} style={{ backgroundColor: '#0a0f14' }} value={project.state} onChange={e => setProject({ ...project, state: e.target.value })}>
-                  {['Texas', 'California', 'New York', 'Florida', 'Delaware', 'Other'].map(v => <option key={v} className="bg-[#0a0f14] text-white">{v}</option>)}
+                  {withCurrent(['Texas', 'California', 'New York', 'Florida', 'Delaware', 'Other'], project.state).map(v => <option key={v} className="bg-[#0a0f14] text-white">{v}</option>)}
                 </select>
               </div>
               <div><label className={labelClass}>Dispute Resolution</label>
                 <select className={inputClass} style={{ backgroundColor: '#0a0f14' }} value={project.dispute} onChange={e => setProject({ ...project, dispute: e.target.value })}>
-                  {['Binding Arbitration (AAA)', 'Mediation then Litigation', 'Litigation only'].map(v => <option key={v} className="bg-[#0a0f14] text-white">{v}</option>)}
+                  {withCurrent(['Binding Arbitration (AAA)', 'Mediation then Litigation', 'Litigation only'], project.dispute).map(v => <option key={v} className="bg-[#0a0f14] text-white">{v}</option>)}
                 </select>
               </div>
             </div>

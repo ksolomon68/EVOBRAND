@@ -787,7 +787,13 @@ const ClientPortalPage = () => {
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <ContractUploadPanel />
+                    <ContractUploadPanel
+                      onImport={(contract) => {
+                        setEditingContract(null);
+                        setDuplicatingContract(contract);
+                        setView('contract-builder');
+                      }}
+                    />
                   </motion.div>
                 )}
 
