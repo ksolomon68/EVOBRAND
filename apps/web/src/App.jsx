@@ -6,6 +6,7 @@ import RouteCurtain from '@/components/RouteCurtain.jsx';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ChatWidget from '@/components/ChatWidget.jsx';
+import BackToTop from '@/components/BackToTop.jsx';
 import HomePage from '@/pages/HomePage.jsx';
 
 // lazy() that can also be preloaded. When a prerendered page boots, main.jsx
@@ -147,6 +148,7 @@ function SiteLayout() {
           </Suspense>
         </main>
         {!isPortal && <Footer />}
+        {!isPortal && <BackToTop />}
         <ChatWidget />
       </div>
     </>

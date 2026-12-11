@@ -175,9 +175,9 @@ const ClientPortalLoginPage = () => {
                   </button>
                 </div>
 
-                <h2 className="text-2xl font-bold text-white mb-2">
+                <h1 className="text-2xl font-bold text-white mb-2">
                   {isLogin ? 'Welcome back' : 'Start your project'}
-                </h2>
+                </h1>
                 <p className="text-evo-fog text-sm mb-8">
                   {isLogin ? 'Sign in to manage your tickets.' : 'Create an account to access support.'}
                 </p>
