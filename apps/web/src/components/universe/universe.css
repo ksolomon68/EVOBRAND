@@ -300,6 +300,9 @@
   .uni-keisha figcaption span { display: none; }
   .uni-says, .uni-keisha:not(.uni-javon):not(.uni-ethan) .uni-says { width: 150px; padding: 9px 11px; font-size: 12px; left: auto; right: 60%; top: 2%; }
   .uni-keisha { z-index: 9; }
+  /* Keisha steps right and her bubble hugs the left edge, so there is clear space between them. */
+  .uni-keisha:not(.uni-javon):not(.uni-ethan) { margin-left: -23%; }
+  .uni-keisha:not(.uni-javon):not(.uni-ethan) .uni-says { right: auto; left: -23vw; top: 8%; width: 128px; }
   .uni-javon, .uni-ethan { left: auto; right: 3%; top: auto; bottom: 76px; height: 36%; margin-left: 0; width: auto; }
   .uni-ethan { height: 46%; }
   .uni-javon .uni-says, .uni-ethan .uni-says { left: auto; right: 88%; top: -4%; width: 160px; border-radius: 16px 16px 4px 16px; }
