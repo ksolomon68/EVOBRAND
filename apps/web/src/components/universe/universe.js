@@ -14,13 +14,12 @@ export const SCENES = [
   { id: 'approach', name: 'Approach', focus: [0.55, 0.5] },
   { id: 'intel', name: 'Intelligence', focus: [0.55, 0.5] },
   { id: 'lounge', name: 'Connect', focus: [0.6, 0.5] },
-  { id: 'gallery', name: 'Innovation', focus: [0.55, 0.5] },
 ];
 
 /* Camera clips that fly from one scene to the next. Index i plays between scene
    i and scene i + 1 and is scrubbed by scroll. A scene pair with no clip uses
    the depth crossfade. Mobile loads the smaller "-m" files. */
-const CLIPS = ['arrival-approach', 'approach-atrium', 'atrium-lounge', null];
+const CLIPS = ['arrival-approach', 'approach-atrium', 'atrium-lounge'];
 
 const N = SCENES.length;
 const PMAX = N - 1; // scroll range: scenes 0 to 4
@@ -110,7 +109,7 @@ export function createUniverse(root, opts) {
   canvas.setAttribute('aria-hidden', 'true');
   stage.insertBefore(canvas, stage.firstChild);
   const panels = qa('.uni-panel');
-  const keisha = q('.uni-keisha');
+  const chars = qa('.uni-keisha');
   const pinsRoot = q('.uni-pins');
   const chipsRoot = q('.uni-chips');
   const dotsRoot = q('.uni-dots');
@@ -707,12 +706,15 @@ export function createUniverse(root, opts) {
       pe.style.pointerEvents = a > 0.6 ? 'auto' : 'none';
     }
 
-    const ka = alphaFor(1, p);
-    keisha.style.opacity = ka.toFixed(3);
-    keisha.style.visibility = ka > 0.01 ? 'visible' : 'hidden';
-    const kx = reduce ? 0 : -mouse.x * 14;
-    const ky = reduce ? 0 : -mouse.y * 6;
-    keisha.style.transform = 'translate3d(' + (kx + (1 - ka) * 70 * (p > 1 ? 0.3 : 1)).toFixed(1) + 'px,' + ky.toFixed(1) + 'px,0)';
+    chars.forEach((ch) => {
+      const sc = Number(ch.getAttribute('data-scene')) || 0;
+      const ka = alphaFor(sc, p);
+      ch.style.opacity = ka.toFixed(3);
+      ch.style.visibility = ka > 0.01 ? 'visible' : 'hidden';
+      const kx = reduce ? 0 : -mouse.x * 14;
+      const ky = reduce ? 0 : -mouse.y * 6;
+      ch.style.transform = 'translate3d(' + (kx + (1 - ka) * 70 * (p > sc ? 0.3 : 1)).toFixed(1) + 'px,' + ky.toFixed(1) + 'px,0)';
+    });
 
     if (!isMobile() && hasGL) {
       for (let s = 0; s < N; s += 1) {

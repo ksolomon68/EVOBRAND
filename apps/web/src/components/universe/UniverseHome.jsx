@@ -51,17 +51,8 @@ const DISTRICTS = [
   },
 ];
 
-const PROJECTS = [
-  ['EVOALLIANCE', 'Member engagement', 'An intelligent business network connecting entrepreneurs, executives and partners through capability matching.', LINKS.alliance],
-  ['EVOGOVCON', 'Contracting intelligence', 'Connecting primes, subcontractors and workers through a government contracting platform.', LINKS.govcon],
-  ['EVOCORE', 'Intelligent operations', 'An operational core concept for integrating business workflows and digital tools.', LINKS.core],
-  ['EVOBRAND AI', 'AI implementation', 'Practical AI education, implementation labs and intelligent workflow transformation.', LINKS.ai],
-  ['Vibe Hyr', 'Connected experiences', 'A platform designed for personal, educator and business experiences.', LINKS.vibehyr],
-  ['Pivotal Voice', 'Civic media', 'A civic media platform focused on community conversations.', LINKS.pivotal],
-];
-
 // Hotspots per scene. x and y are positions inside each image, 0 to 1.
-// `district` selects a pillar card, `exhibit` opens a project, `goto` flies to a scene.
+// `district` selects a pillar card, `goto` flies to a scene.
 const ITEMS = [
   [],
   [],
@@ -72,24 +63,14 @@ const ITEMS = [
     { x: 0.2, y: 0.65, label: 'EXECUTE', district: 3 },
   ],
   [],
-  [
-    { x: 0.22, y: 0.63, label: PROJECTS[0][0], sub: 'Explore exhibit', exhibit: 0 },
-    { x: 0.38, y: 0.54, label: PROJECTS[1][0], sub: 'Explore exhibit', exhibit: 1 },
-    { x: 0.52, y: 0.46, label: PROJECTS[2][0], sub: 'Explore exhibit', exhibit: 2 },
-    { x: 0.82, y: 0.54, label: PROJECTS[3][0], sub: 'Explore exhibit', exhibit: 3 },
-    { x: 0.9, y: 0.57, label: PROJECTS[4][0], sub: 'Explore exhibit', exhibit: 4 },
-    { x: 0.56, y: 0.76, label: PROJECTS[5][0], sub: 'Explore exhibit', exhibit: 5 },
-  ],
 ];
 
 export default function UniverseHome() {
   const rootRef = useRef(null);
-  const dialogRef = useRef(null);
   const navigate = useNavigate();
   const [district, setDistrict] = useState(0);
-  const [exhibit, setExhibit] = useState(null);
   const cb = useRef({});
-  cb.current = { setDistrict, setExhibit };
+  cb.current = { setDistrict };
 
   useEffect(() => {
     const root = rootRef.current;
@@ -98,7 +79,6 @@ export default function UniverseHome() {
       items: ITEMS,
       navigate: (href) => navigate(href),
       onDistrict: (n) => cb.current.setDistrict(n),
-      onExhibit: (n) => cb.current.setExhibit(n),
       scrollTo: (y) => {
         const lenis = getLoadedMotion()?.lenis;
         if (lenis) lenis.scrollTo(y, { duration: 1.4 });
@@ -107,15 +87,7 @@ export default function UniverseHome() {
     });
   }, [navigate]);
 
-  useEffect(() => {
-    const d = dialogRef.current;
-    if (!d) return;
-    if (exhibit != null && !d.open && typeof d.showModal === 'function') d.showModal();
-    if (exhibit == null && d.open) d.close();
-  }, [exhibit]);
-
   const dist = DISTRICTS[district];
-  const proj = exhibit != null ? PROJECTS[exhibit] : null;
 
   return (
     <div className="uni" ref={rootRef}>
@@ -200,25 +172,10 @@ export default function UniverseHome() {
               </div>
               <p className="uni-creds">EVOBRAND CONCEPTS, LLC &middot; MBE / SBE / WBE &middot; SAM.gov registered</p>
             </div>
-            <button className="uni-next" type="button" data-goto="4">Explore the innovation gallery <span aria-hidden="true">&darr;</span></button>
-          </section>
-
-          <section className="uni-panel p-gallery" aria-label="The Innovation Gallery">
-            <div className="uni-panel-inner">
-              <p className="uni-eyebrow">The innovation gallery</p>
-              <h2>
-                Real problems.<br />
-                <em>Intelligent solutions.</em>
-              </h2>
-              <p className="uni-lead">Select an exhibit to discover the platforms we are building.</p>
-              <div className="uni-btns">
-                <a className="uni-btn uni-btn-solid" href={LINKS.book} data-internal="1">Book a consultation</a>
-              </div>
-            </div>
             <button className="uni-next" type="button" data-goto="0">Return to the universe <span aria-hidden="true">&uarr;</span></button>
           </section>
 
-          <figure className="uni-keisha">
+          <figure className="uni-keisha" data-scene="1">
             <img
               src="/universe/keisha-ai.webp"
               alt="Keisha AI, digital twin of EVOBRAND founder Keisha Solomon, welcoming visitors"
@@ -226,9 +183,40 @@ export default function UniverseHome() {
               height="1140"
               decoding="async"
             />
+            <p className="uni-says">Welcome to EVOBRAND! Come on in and let me show you around.</p>
             <figcaption>
               <strong>KEISHA <em>AI</em></strong>
               <span>Your digital welcome host</span>
+            </figcaption>
+          </figure>
+
+          <figure className="uni-keisha uni-javon" data-scene="2">
+            <img
+              src="/universe/team-javon.webp"
+              alt="Javon Solomon, EVOBRAND project manager, gesturing toward the workstations"
+              width="582"
+              height="1140"
+              decoding="async"
+            />
+            <p className="uni-says">I&rsquo;m Javon, project manager here. Pick a workstation and I&rsquo;ll show you how we keep every build on track.</p>
+            <figcaption>
+              <strong>JAVON</strong>
+              <span>Project Manager</span>
+            </figcaption>
+          </figure>
+
+          <figure className="uni-keisha uni-ethan" data-scene="3">
+            <img
+              src="/universe/team-ethan.webp"
+              alt="Ethan, EVOBRAND team member, welcoming visitors to the meeting table"
+              width="626"
+              height="1140"
+              decoding="async"
+            />
+            <p className="uni-says">I&rsquo;m Ethan. Pull up a chair and tell us what you&rsquo;re trying to build.</p>
+            <figcaption>
+              <strong>ETHAN</strong>
+              <span>EVOBRAND team</span>
             </figcaption>
           </figure>
 
@@ -248,15 +236,6 @@ export default function UniverseHome() {
         </div>
       </div>
 
-      <dialog ref={dialogRef} className="uni-dialog" onClose={() => setExhibit(null)} aria-labelledby="uni-dlg-title">
-        <button className="uni-dialog-x" type="button" aria-label="Close project" onClick={() => setExhibit(null)}>&times;</button>
-        <p className="uni-eyebrow">Project showcase</p>
-        <h2 id="uni-dlg-title">{proj ? proj[0] : ''}</h2>
-        <p className="uni-lead">{proj ? proj[2] : ''}</p>
-        {proj && (
-          <a className="uni-btn uni-btn-solid" href={proj[3]} target="_blank" rel="noopener noreferrer">Visit project</a>
-        )}
-      </dialog>
     </div>
   );
 }

@@ -132,6 +132,24 @@
 .uni-keisha figcaption em { font-style: normal; color: var(--uni-cyan); }
 .uni-keisha figcaption span { font-size: 12px; color: #c7e0ea; }
 
+/* Team members, each with a speech bubble */
+.uni-says {
+  position: absolute; z-index: 2; margin: 0; left: 68%; top: 1%; width: clamp(190px, 17vw, 250px); padding: 12px 15px;
+  background: rgba(3, 24, 39, 0.93); border: 1px solid rgba(34, 200, 229, 0.55); border-radius: 16px 16px 16px 4px; color: #fff;
+  font: 500 clamp(13px, 1vw, 15px) / 1.45 var(--font-body, inherit), sans-serif; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4), 0 0 18px rgba(34, 200, 229, 0.18);
+}
+.uni-says::after {
+  content: ''; position: absolute; left: 16px; bottom: -8px; width: 14px; height: 14px; background: rgba(3, 24, 39, 0.93);
+  border-right: 1px solid rgba(34, 200, 229, 0.55); border-bottom: 1px solid rgba(34, 200, 229, 0.55); transform: rotate(45deg) skew(8deg, 8deg);
+}
+.uni-keisha:not(.uni-javon):not(.uni-ethan) .uni-says { left: auto; right: 74%; top: 8%; border-radius: 16px 16px 4px 16px; }
+.uni-keisha:not(.uni-javon):not(.uni-ethan) .uni-says::after { left: auto; right: 16px; }
+.uni-javon { left: 57%; right: auto; bottom: 0; height: 62%; width: auto; aspect-ratio: 582 / 1140; }
+.uni-javon .uni-says { left: 62%; top: 4%; }
+.uni-ethan { left: 40%; right: auto; bottom: 0; height: 66%; width: auto; aspect-ratio: 626 / 1140; }
+.uni-ethan .uni-says { left: 66%; top: 2%; }
+.uni-javon figcaption, .uni-ethan figcaption { bottom: 6%; right: auto; left: 100%; margin-left: 6px; white-space: nowrap; }
+
 /* Pins */
 .uni-pins { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
 .uni-pin {
@@ -198,7 +216,7 @@
 /* Chips: touch and no-WebGL replacement for pins */
 .uni-chips { display: none; }
 
-/* Chapter cue, motion toggle, stations, district card, creds, dialog */
+/* Chapter cue, motion toggle, stations, district card, creds */
 .uni-next {
   position: absolute; left: clamp(22px, 6vw, 96px); bottom: 26px; pointer-events: auto; background: none; border: 0; cursor: pointer;
   font: 600 12px var(--font-label), sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(234, 244, 255, 0.82); padding: 8px 0;
@@ -230,13 +248,6 @@
 .uni-district li::marker { color: var(--uni-cyan); }
 .uni-district ul { display: none; }
 .uni-creds { margin-top: 24px; font-size: 12px; letter-spacing: 0.06em; color: rgba(234, 244, 255, 0.7); }
-.uni-dialog {
-  width: min(560px, 90vw); background: #092236; color: #fff; border: 1px solid var(--uni-line); border-radius: 12px; padding: 32px;
-}
-.uni-dialog::backdrop { background: rgba(1, 8, 13, 0.86); }
-.uni-dialog h2 { margin: 6px 0 0; font-size: clamp(30px, 5vw, 40px); }
-.uni-dialog .uni-btn { margin-top: 24px; }
-.uni-dialog-x { position: absolute; top: 10px; right: 14px; background: none; border: 0; color: #fff; font-size: 30px; line-height: 1; cursor: pointer; min-width: 44px; min-height: 44px; }
 
 /* Loader */
 .uni-loader {
@@ -268,7 +279,7 @@
   .uni-lead { font-size: 16px; margin-top: 14px; }
   .uni-btns { margin-top: 20px; gap: 10px; }
   .uni-btn { padding: 12px 20px; font-size: 14px; }
-  .p-gallery, .p-lounge, .p-intel { padding-top: 24px; }
+  .p-lounge, .p-intel { padding-top: 24px; }
   .p-approach { align-items: flex-end; justify-content: center; padding: 0 0 20px; }
   .p-approach .uni-panel-inner {
     width: calc(100% - 32px); max-width: none; margin: 0 16px; padding: 22px 20px 24px; border-radius: 20px;
@@ -280,8 +291,12 @@
   .uni-keisha figcaption { right: 0; bottom: 0; padding: 6px 10px; }
   .uni-keisha figcaption strong { font-size: 13px; }
   .uni-keisha figcaption span { display: none; }
+  .uni-says, .uni-keisha:not(.uni-javon):not(.uni-ethan) .uni-says { width: 150px; padding: 9px 11px; font-size: 12px; left: auto; right: 60%; top: 2%; }
+  .uni-javon, .uni-ethan { left: auto; right: 3%; top: auto; bottom: 76px; height: 36%; margin-left: 0; width: auto; }
+  .uni-javon .uni-says, .uni-ethan .uni-says { left: auto; right: 88%; top: -4%; width: 160px; border-radius: 16px 16px 4px 16px; }
+  .uni-javon .uni-says::after, .uni-ethan .uni-says::after { left: auto; right: 16px; }
+  .uni-javon figcaption, .uni-ethan figcaption { display: none; }
   .uni-next { display: none; }
-  .p-gallery .uni-btns { display: none; }
   .uni-motion { top: 8px; right: 8px; font-size: 12px; padding: 6px 12px; }
   .uni-district { margin-top: 14px; padding: 14px 16px 16px; }
   .uni-district ul { display: none; }
