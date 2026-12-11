@@ -29,6 +29,11 @@ const ZOOM = 1.1; // base zoom leaves room for parallax at the edges
 const AMP = 0.032; // parallax strength
 const ASPECT = 1672 / 941;
 const BASE = '/universe/';
+// Set by vite.config.js from the files' contents, so a replaced video or
+// scene gets a new URL instead of a stale browser-cached copy.
+/* global __UNIVERSE_V__ */
+const VERSION = typeof __UNIVERSE_V__ !== 'undefined' && __UNIVERSE_V__ ? '?v=' + __UNIVERSE_V__ : '';
+const asset = (name) => BASE + name + VERSION;
 
 const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}';
 const FRAG = [
@@ -222,7 +227,7 @@ export function createUniverse(root, opts) {
           if (!layerTex[si]) layerTex[si] = [];
           layerTex[si][li] = makeLayerTexture(im);
         };
-        im.src = BASE + ly.src;
+        im.src = asset(ly.src);
       });
     });
   }
@@ -297,7 +302,7 @@ export function createUniverse(root, opts) {
       v.disablePictureInPicture = true;
       v.setAttribute('aria-hidden', 'true');
       v.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0';
-      v.src = BASE + name + (small ? '-m' : '') + '.mp4';
+      v.src = asset(name + (small ? '-m' : '') + '.mp4');
       stage.appendChild(v);
       const rec = { v, ok: false, lastT: -1, failed: false };
       v.addEventListener('loadeddata', () => { rec.ok = true; });
@@ -345,8 +350,8 @@ export function createUniverse(root, opts) {
       pending -= 1;
       if (pending === 0) onAssetsReady();
     };
-    loadImg(BASE + s.id + '.webp', (im) => { imgRef = im; done(); });
-    loadImg(BASE + s.id + '-depth.png', (im) => { depRef = im; done(); });
+    loadImg(asset(s.id + '.webp'), (im) => { imgRef = im; done(); });
+    loadImg(asset(s.id + '-depth.png'), (im) => { depRef = im; done(); });
   });
 
   /* pins, dots, chips */
@@ -704,7 +709,7 @@ export function createUniverse(root, opts) {
       const bg = Math.round(Math.min(p, N - 1));
       if (bg !== lastBg) {
         lastBg = bg;
-        stage.style.backgroundImage = 'url(' + BASE + SCENES[bg].id + '.webp)';
+        stage.style.backgroundImage = 'url(' + asset(SCENES[bg].id + '.webp') + ')';
       }
     }
 
