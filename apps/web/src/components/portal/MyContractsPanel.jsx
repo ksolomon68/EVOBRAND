@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, X, Download, Clock, CheckCircle2, Send, CreditCard, Copy, Trash2, Loader2, ExternalLink } from 'lucide-react';
+import { FileText, X, Download, Clock, CheckCircle2, Send, CreditCard, Copy, Trash2, Loader2, ExternalLink, FileCheck2, Upload } from 'lucide-react';
 import PaymentModal from './PaymentModal';
 import MutualNdaDocument from '../contracts/MutualNdaDocument';
 
@@ -35,6 +35,171 @@ const resolveFileUrl = (url) => {
   return `${base}${url}`;
 };
 
+const longDate = (d) => {
+  if (!d) return '';
+  const dt = /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T12:00:00`) : new Date(d);
+  return isNaN(dt) ? '' : dt.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+};
+
+// Shown inside any contract view once EVOBRAND has recorded a signed copy
+// received outside the portal and/or a deposit.
+function ReceiptBanner({ data }) {
+  const off = data?.offlineSignature;
+  const dep = data?.deposit;
+  if (!off && !dep) return null;
+  const fileUrl = off?.fileUrl ? resolveFileUrl(off.fileUrl) : '';
+  return (
+    <div className="mb-4 rounded-2xl p-5 border border-emerald-400/25 bg-[#07111d] no-print">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2">
+          <p className="text-emerald-400 text-[0.68rem] uppercase tracking-[0.18em] font-bold">Received by EVOBRAND</p>
+          {off && (
+            <p className="flex items-start gap-2 text-sm text-white/85">
+              <FileCheck2 size={16} className="text-emerald-400 mt-0.5 flex-shrink-0" />
+              <span>Signed copy from <strong>{off.signerName}</strong>{off.signedAt && <> dated {longDate(off.signedAt)}</>}.</span>
+            </p>
+          )}
+          {dep && (
+            <p className="flex items-start gap-2 text-sm text-white/85">
+              <CheckCircle2 size={16} className="text-emerald-400 mt-0.5 flex-shrink-0" />
+              <span>
+                Deposit received{dep.amount ? <> of <strong>{Number(dep.amount).toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</strong></> : ''}
+                {dep.receivedAt && <> on {longDate(dep.receivedAt)}</>}{dep.method && <> by {dep.method}</>}.
+              </span>
+            </p>
+          )}
+        </div>
+        {fileUrl && (
+          <a href={fileUrl} target="_blank" rel="noreferrer" download={off.fileName || undefined} className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm" style={{ background: 'rgba(52,211,153,0.14)', color: '#34d399', border: '1px solid rgba(52,211,153,0.3)' }}>
+            <Download size={14} /> Signed copy
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MarkSignedModal({ contract, onClose, onDone }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [signerName, setSignerName] = useState('');
+  const [signedDate, setSignedDate] = useState(today);
+  const [file, setFile] = useState(null);
+  const [depositReceived, setDepositReceived] = useState(true);
+  const [depositAmount, setDepositAmount] = useState('');
+  const [depositMethod, setDepositMethod] = useState('');
+  const [depositDate, setDepositDate] = useState(today);
+  const [notifyClient, setNotifyClient] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!signerName.trim()) { setError('Enter the name of the person who signed.'); return; }
+    setSaving(true); setError('');
+    const fd = new FormData();
+    fd.append('signerName', signerName.trim());
+    fd.append('signedDate', signedDate);
+    if (file) fd.append('signedCopy', file);
+    fd.append('depositReceived', String(depositReceived));
+    if (depositReceived) {
+      fd.append('depositAmount', depositAmount);
+      fd.append('depositMethod', depositMethod);
+      fd.append('depositDate', depositDate);
+    }
+    fd.append('notifyClient', String(notifyClient));
+    try {
+      const res = await fetch(`${API_BASE}/contracts/${contract.id}/mark-signed`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` },
+        body: fd,
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || 'Could not save');
+      onDone();
+    } catch (err) {
+      setError(err.message);
+      setSaving(false);
+    }
+  };
+
+  const field = 'w-full px-4 py-2.5 rounded-xl text-sm bg-white/5 border border-white/10 text-white focus:outline-none focus:border-[#22c8e5]/50';
+  const label = 'block text-xs font-bold uppercase tracking-wider text-white/55 mb-1.5';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-12 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.85)' }} role="dialog" aria-modal="true" aria-labelledby="mark-signed-title">
+      <form onSubmit={submit} className="relative w-full max-w-lg rounded-2xl p-6 border border-white/10 bg-[#07111d] shadow-2xl">
+        <div className="flex items-start justify-between gap-4 mb-5">
+          <div>
+            <p className="text-[#22c8e5] text-[0.68rem] uppercase tracking-[0.18em] font-bold">Mark signed</p>
+            <h2 id="mark-signed-title" className="text-white font-bold text-lg">{contract.title}</h2>
+            <p className="text-xs text-white/50 mt-1">{contract.client_email}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="p-2 rounded-lg text-white/50 hover:text-white hover:bg-white/10"><X size={18} /></button>
+        </div>
+
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-[1fr_auto] gap-4">
+            <div>
+              <label htmlFor="ms-name" className={label}>Signed by</label>
+              <input id="ms-name" className={field} value={signerName} onChange={e => setSignerName(e.target.value)} placeholder="Full name on the signature" autoFocus />
+            </div>
+            <div>
+              <label htmlFor="ms-date" className={label}>Date signed</label>
+              <input id="ms-date" type="date" className={field} value={signedDate} onChange={e => setSignedDate(e.target.value)} />
+            </div>
+          </div>
+
+          <div>
+            <span className={label}>Signed copy (PDF, DOC or DOCX)</span>
+            <label htmlFor="ms-file" className="flex items-center gap-3 px-4 py-3 rounded-xl border border-dashed border-white/20 text-sm text-white/70 cursor-pointer hover:border-[#22c8e5]/50">
+              <Upload size={16} className="text-[#22c8e5]" />
+              <span className="truncate">{file ? file.name : 'Choose the scanned document'}</span>
+            </label>
+            <input id="ms-file" type="file" accept=".pdf,.doc,.docx" className="sr-only" onChange={e => setFile(e.target.files?.[0] || null)} />
+          </div>
+
+          <label className="flex items-center gap-3 text-sm text-white/80 cursor-pointer">
+            <input type="checkbox" checked={depositReceived} onChange={e => setDepositReceived(e.target.checked)} className="accent-[#22c8e5]" />
+            Deposit received
+          </label>
+
+          {depositReceived && (
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label htmlFor="ms-amt" className={label}>Amount</label>
+                <input id="ms-amt" type="number" min="0" step="0.01" inputMode="decimal" className={field} value={depositAmount} onChange={e => setDepositAmount(e.target.value)} placeholder="0.00" />
+              </div>
+              <div>
+                <label htmlFor="ms-method" className={label}>Method</label>
+                <input id="ms-method" className={field} value={depositMethod} onChange={e => setDepositMethod(e.target.value)} placeholder="Check, Zelle…" list="ms-methods" />
+                <datalist id="ms-methods"><option value="Check" /><option value="Zelle" /><option value="Cash App" /><option value="Bank transfer" /><option value="Cash" /><option value="Card" /></datalist>
+              </div>
+              <div>
+                <label htmlFor="ms-ddate" className={label}>Received</label>
+                <input id="ms-ddate" type="date" className={field} value={depositDate} onChange={e => setDepositDate(e.target.value)} />
+              </div>
+            </div>
+          )}
+
+          <label className="flex items-center gap-3 text-sm text-white/80 cursor-pointer">
+            <input type="checkbox" checked={notifyClient} onChange={e => setNotifyClient(e.target.checked)} className="accent-[#22c8e5]" />
+            Email and notify the client
+          </label>
+
+          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+        </div>
+
+        <div className="flex justify-end gap-3 mt-6">
+          <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-xl text-sm font-bold text-white/70 hover:bg-white/10">Cancel</button>
+          <button type="submit" disabled={saving} className="flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm disabled:opacity-50" style={{ background: GOLD, color: '#003258' }}>
+            {saving ? <Loader2 size={14} className="animate-spin" /> : <FileCheck2 size={14} />} {saving ? 'Saving…' : 'Mark signed'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function UploadedContractModal({ contract, data, onClose, onSign }) {
   const [signature, setSignature] = useState('');
   const [consented, setConsented] = useState(false);
@@ -61,6 +226,7 @@ function UploadedContractModal({ contract, data, onClose, onSign }) {
           </div>
         </div>
 
+        <ReceiptBanner data={data} />
         <div className="bg-white rounded-xl overflow-hidden shadow-2xl" style={{ height: '70vh' }}>
           {isPdf ? (
             <iframe src={fileUrl} title={data.fileName || 'Contract document'} className="w-full h-full border-0" />
@@ -125,6 +291,7 @@ function NdaContractModal({ contract, data, onClose, onSign }) {
             <button onClick={onClose} aria-label="Close agreement" className="p-2 rounded-lg text-white/50 hover:text-white hover:bg-white/10"><X size={20} /></button>
           </div>
         </div>
+        <ReceiptBanner data={data} />
         <MutualNdaDocument data={data} contract={contract} />
         {contract.status !== 'signed' && contract.status !== 'draft' && (
           <div className="mt-6 rounded-2xl p-6 border border-[#22c8e5]/20 bg-[#07111d] shadow-xl no-print">
@@ -204,6 +371,7 @@ function ContractModal({ contract, onClose, onSign, isAdmin, onEditContract }) {
           </div>
         </div>
 
+        <ReceiptBanner data={data} />
         {/* Contract document: renders identically to ContractBuilderPanel preview */}
         <div className="bg-white rounded p-10 shadow-2xl print-contract-preview" style={{ fontFamily: 'Times New Roman, serif' }}>
           <div className="text-black text-[0.9rem] leading-[1.8]">
@@ -326,24 +494,24 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
   const [selected, setSelected] = useState(null);
   const [paymentModal, setPaymentModal] = useState(null); // { type, id, amount, description }
   const [deletingId, setDeletingId] = useState(null);
+  const [markSigned, setMarkSigned] = useState(null);
 
-  useEffect(() => {
-    const fetchContracts = async () => {
-      try {
-        const token = localStorage.getItem('evobrand_token');
-        const res = await fetch(`${API_BASE}/contracts`, {
-          headers: { 'Authorization': `Bearer ${token}` },
-        });
-        const data = await res.json();
-        if (res.ok) setContracts(data.contracts || []);
-      } catch (err) {
-        console.error('Failed to fetch contracts:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchContracts();
-  }, []);
+  const fetchContracts = async () => {
+    try {
+      const token = localStorage.getItem('evobrand_token');
+      const res = await fetch(`${API_BASE}/contracts`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok) setContracts(data.contracts || []);
+    } catch (err) {
+      console.error('Failed to fetch contracts:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { fetchContracts(); }, []);
 
   const openContract = async (id) => {
     try {
@@ -465,6 +633,14 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
                   {isAdmin && (
                     <>
                       <button
+                        title={c.status === 'signed' ? 'Attach a signed copy or record a deposit' : 'Record a contract signed outside the portal'}
+                        onClick={(e) => { e.stopPropagation(); setMarkSigned(c); }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all hover:bg-emerald-400/20"
+                        style={{ background: 'rgba(52,211,153,0.1)', color: '#34d399', border: '1px solid rgba(52,211,153,0.25)' }}
+                      >
+                        <FileCheck2 size={11} /> {c.status !== 'signed' ? 'Mark signed' : c.signed_offline ? 'Update receipt' : 'Add receipt'}
+                      </button>
+                      <button
                         onClick={async (e) => {
                           e.stopPropagation();
                           const full = await fetch(`${API_BASE}/contracts/${c.id}`, {
@@ -532,7 +708,7 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
                     </button>
                   )}
                   {c.status === 'signed' && c.payment_status === 'paid' && (
-                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider" style={{ background: 'rgba(52,211,153,0.12)', color: '#34d399' }}>Paid</span>
+                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider" style={{ background: 'rgba(52,211,153,0.12)', color: '#34d399' }}>{c.deposit_received ? 'Deposit received' : 'Paid'}</span>
                   )}
                   <StatusIcon size={14} style={{ color: cfg.color }} />
                   <span className="text-xs font-bold" style={{ color: cfg.color }}>{cfg.label}</span>
@@ -556,6 +732,14 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
           </motion.div>
         )}
       </AnimatePresence>
+
+      {markSigned && (
+        <MarkSignedModal
+          contract={markSigned}
+          onClose={() => setMarkSigned(null)}
+          onDone={() => { setMarkSigned(null); fetchContracts(); }}
+        />
+      )}
 
       {paymentModal && (
         <PaymentModal

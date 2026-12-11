@@ -8,6 +8,7 @@ const { authenticateToken, requireAdmin } = require('../middleware/auth');
 const { addToCustomersList } = require('../utils/crmHelpers');
 const { getEmailTemplate } = require('../utils/emailTemplate');
 const { sendEmail } = require('../utils/mailer');
+const { createNotification } = require('../utils/notifications');
 
 // ── Contract file upload setup ──────────────────────────────────────────────
 const UPLOADS_DIR = path.join(__dirname, '../../uploads');
@@ -81,6 +82,9 @@ const ensureTable = async () => {
   } catch (e) {}
   try {
     await pool.query('ALTER TABLE contracts ADD COLUMN signer_user_agent VARCHAR(500)');
+  } catch (e) {}
+  try {
+    await pool.query("ALTER TABLE contracts ADD COLUMN payment_status ENUM('unpaid','paid') DEFAULT 'unpaid'");
   } catch (e) {}
 };
 
@@ -281,6 +285,15 @@ router.post('/upload', authenticateToken, requireAdmin, contractUpload.single('f
   }
 });
 
+const LIST_COLS = 'id, title, client_email, status, payment_status, contract_data, created_at';
+// Trim contract_data down to the receipt flags the list needs.
+function listRow(r) {
+  let d = r.contract_data;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch { d = null; } }
+  const { contract_data, ...rest } = r;
+  return { ...rest, deposit_received: !!d?.deposit, signed_offline: !!d?.offlineSignature };
+}
+
 // @route GET /api/contracts — admin: all contracts; client: their own
 router.get('/', authenticateToken, async (req, res) => {
   try {
@@ -289,16 +302,16 @@ router.get('/', authenticateToken, async (req, res) => {
     let rows;
     if (req.user.is_admin) {
       [rows] = await pool.query(
-        'SELECT id, title, client_email, status, created_at FROM contracts ORDER BY created_at DESC'
+        `SELECT ${LIST_COLS} FROM contracts ORDER BY created_at DESC`
       );
     } else {
       [rows] = await pool.query(
-        'SELECT id, title, client_email, status, created_at FROM contracts WHERE (client_user_id = ? OR client_email = ?) AND status != \'draft\' ORDER BY created_at DESC',
+        `SELECT ${LIST_COLS} FROM contracts WHERE (client_user_id = ? OR client_email = ?) AND status != 'draft' ORDER BY created_at DESC`,
         [req.user.id, req.user.email]
       );
     }
 
-    res.json({ contracts: rows });
+    res.json({ contracts: rows.map(listRow) });
   } catch (error) {
     console.error('List contracts error:', error);
     res.status(500).json({ error: 'Server error fetching contracts' });
@@ -339,6 +352,111 @@ router.put('/:id/status', authenticateToken, requireAdmin, async (req, res) => {
     res.status(500).json({ error: 'Server error updating status' });
   }
 });
+
+// @route POST /api/contracts/:id/mark-signed — admin records a contract signed
+// outside the portal (wet ink or scanned copy), optionally with the signed
+// file and a deposit received, then lets the client know.
+router.post('/:id/mark-signed', authenticateToken, requireAdmin, contractUpload.single('signedCopy'), async (req, res) => {
+  const signerName = String(req.body.signerName || '').trim();
+  if (!signerName) return res.status(400).json({ error: 'Signer name is required' });
+
+  const dateOnly = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
+  const signedDate = dateOnly(req.body.signedDate) || new Date().toISOString().slice(0, 10);
+  const depositReceived = req.body.depositReceived === 'true' || req.body.depositReceived === true;
+  const depositAmount = Number(req.body.depositAmount);
+  const depositMethod = String(req.body.depositMethod || '').trim().slice(0, 60);
+  const depositDate = dateOnly(req.body.depositDate) || signedDate;
+  const notifyClient = req.body.notifyClient !== 'false';
+
+  try {
+    await ensureTable();
+    const [rows] = await pool.query('SELECT * FROM contracts WHERE id = ?', [req.params.id]);
+    if (rows.length === 0) return res.status(404).json({ error: 'Contract not found' });
+    const contract = rows[0];
+
+    let data = contract.contract_data;
+    if (typeof data === 'string') { try { data = JSON.parse(data); } catch { data = {}; } }
+    data = data || {};
+
+    const prior = data.offlineSignature || {};
+    data.offlineSignature = {
+      signerName,
+      signedAt: signedDate,
+      fileUrl: req.file ? `/uploads/${req.file.filename}` : prior.fileUrl || null,
+      fileName: req.file ? req.file.originalname : prior.fileName || null,
+      recordedAt: new Date().toISOString(),
+    };
+    if (depositReceived) {
+      data.deposit = {
+        amount: isNaN(depositAmount) || depositAmount <= 0 ? null : depositAmount,
+        method: depositMethod || null,
+        receivedAt: depositDate,
+      };
+    }
+
+    await pool.query(
+      `UPDATE contracts SET status = 'signed', client_signature = ?, client_signed_at = ?, contract_data = ?${depositReceived ? ", payment_status = 'paid'" : ''} WHERE id = ?`,
+      [signerName, `${signedDate} 12:00:00`, JSON.stringify(data), req.params.id]
+    );
+    await syncSalesContract(req.params.id);
+
+    if (contract.client_email) {
+      const parts = signerName.split(' ');
+      await addToCustomersList(contract.client_email, { firstName: parts[0], lastName: parts.slice(1).join(' ') || null });
+    }
+
+    if (notifyClient) {
+      const fmtDate = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      const dep = data.deposit && depositReceived ? data.deposit : null;
+      const depText = dep
+        ? `${dep.amount ? `$${dep.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })} ` : ''}deposit${dep.method ? ` by ${dep.method}` : ''} on ${fmtDate(dep.receivedAt)}`
+        : '';
+
+      let clientUserId = contract.client_user_id;
+      if (!clientUserId && contract.client_email) {
+        const [u] = await pool.query('SELECT id FROM users WHERE email = ?', [contract.client_email]);
+        if (u.length) clientUserId = u[0].id;
+      }
+      await createNotification(
+        clientUserId,
+        'Signed contract received',
+        `We received your signed copy of "${contract.title}"${depText ? ` and your ${depText}` : ''}.`,
+        '/client-portal',
+        'contract'
+      );
+
+      if (contract.client_email && contract.client_email.includes('@')) {
+        try {
+          const body = `
+            <p>Hi${parts0(signerName)},</p>
+            <p>Thank you. We've received your signed copy of <strong>${contract.title}</strong>, dated ${fmtDate(signedDate)}.</p>
+            ${dep ? `<p>We've also received your ${depText}.</p>` : ''}
+            <p>${data.offlineSignature.fileUrl ? 'The signed document is saved in your EVOBRAND Client Portal, where you can view or download it any time.' : 'The contract now shows as signed in your EVOBRAND Client Portal.'}</p>
+            <p><a href="https://evobrandconcepts.com/login" style="color: #22c8e5; font-weight: bold; text-decoration: none;">Go to Client Portal</a></p>
+          `;
+          await sendEmail({
+            from: `"EVOBRAND" <${process.env.RESEND_FROM_EMAIL || 'info@evobrand.net'}>`,
+            to: [contract.client_email, 'ks@evobrand.net'],
+            subject: `Signed Contract Received: ${contract.title}`,
+            html: getEmailTemplate('Signed Contract Received', body),
+          });
+        } catch (emailErr) {
+          console.error('Failed to send signed-contract receipt email:', emailErr);
+        }
+      }
+    }
+
+    res.json({ success: true, message: 'Contract marked signed' });
+  } catch (error) {
+    console.error('Mark signed error:', error);
+    res.status(500).json({ error: error.message || 'Server error marking contract signed' });
+  }
+});
+
+function parts0(name) {
+  const first = String(name || '').trim().split(' ')[0];
+  return first ? ` ${first}` : '';
+}
 
 // @route POST /api/contracts/:id/sign — client signs contract
 router.post('/:id/sign', authenticateToken, async (req, res) => {
