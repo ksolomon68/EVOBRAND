@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Plus, RefreshCw, Search, Mail, CheckCircle2, Clock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Plus, RefreshCw, Search, Mail, CheckCircle2, Clock, FileText } from 'lucide-react';
 import { formatCST } from '../../lib/datetime';
 
 const API = ['localhost', '127.0.0.1'].includes(window.location.hostname) ? 'http://localhost:5000/api/sales' : `${window.location.origin}/api/sales`;
@@ -77,7 +77,7 @@ function EmailDraft({ lead, templates }) {
   </section>;
 }
 
-export default function AdminSalesPanel() {
+export default function AdminSalesPanel({ focusEmail, onFocusHandled, onCreateContract }) {
   const [data, setData] = useState({ leads: [], stages: [], templates: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -100,6 +100,14 @@ export default function AdminSalesPanel() {
     finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
+  // Arriving from an inquiry: open that person's lead once the board has loaded.
+  useEffect(() => {
+    if (!focusEmail || loading) return;
+    const match = data.leads.find(item => item.email?.toLowerCase() === focusEmail.toLowerCase());
+    if (match) setSelectedId(match.id);
+    else { setSearch(focusEmail); setMessage('No sales lead for this email yet. Add one below.'); }
+    onFocusHandled?.();
+  }, [focusEmail, loading, data.leads, onFocusHandled]);
   useEffect(() => {
     const version = ++selection.current;
     setDetail(null); setEditing(false); setNote('');
@@ -143,6 +151,7 @@ export default function AdminSalesPanel() {
                 <label className="block text-sm text-slate-300">Move to stage<select aria-label="Move to stage" disabled={busy} className={inputClass} value={lead.stage} onChange={e => mutate(() => request(`/${lead.id}`, { method: 'PATCH', body: JSON.stringify({ stage: e.target.value }) }), 'Sales stage updated.')} >{data.stages.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
                 <p className={due(lead) ? 'text-amber-300 text-sm' : 'text-slate-300 text-sm'}><Clock size={14} className="inline mr-2" />{lead.follow_up_date ? `Follow up ${lead.follow_up_date.slice(0, 10)} (Central time)${due(lead) ? ' · Due' : ''}` : 'No reminder scheduled'}</p>
                 {lead.next_action && <p className="text-sm text-white">Next: {lead.next_action}</p>}
+                {onCreateContract && lead.stage !== 'lost' && <button className={`${buttonClass} bg-cyan-500/20 w-full sm:w-auto`} disabled={busy} onClick={() => onCreateContract(lead)}><FileText size={15} />Create contract for this client<ArrowRight size={15} /></button>}
               </>}
             </section>
             <section className="rounded-xl border border-white/10 bg-white/[0.03] p-5 space-y-3">
