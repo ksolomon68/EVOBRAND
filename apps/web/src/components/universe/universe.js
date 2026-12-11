@@ -116,6 +116,9 @@ export function createUniverse(root, opts) {
   const reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
   let reduce = reduceMq.matches;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
+  // Touch screens get no depth parallax: with no mouse it only drifts on its own, and
+  // combined with momentum scrolling it reads as the background shaking.
+  const isStill = () => reduce || coarse;
   const isMobile = () => window.innerWidth <= 760;
 
   let gl = null;
@@ -542,8 +545,8 @@ export function createUniverse(root, opts) {
     const f = SCENES[i].focus;
     gl.uniform2f(U.uFocus, isMobile() ? f[0] : 0.5, f[1]);
     gl.uniform2f(U.uMouse, mouse.x, mouse.y);
-    gl.uniform1f(U.uAmp, reduce ? 0 : coarse ? AMP * 0.55 : AMP);
-    gl.uniform1f(U.uShift, reduce ? 0 : shift);
+    gl.uniform1f(U.uAmp, isStill() ? 0 : AMP);
+    gl.uniform1f(U.uShift, isStill() ? 0 : shift);
     gl.uniform1f(U.uAlpha, alpha);
     gl.uniform1f(U.uTime, time);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -639,9 +642,9 @@ export function createUniverse(root, opts) {
     const cx = clamp(fx, vx / 2, 1 - vx / 2);
     const cy = clamp(fy, vy / 2, 1 - vy / 2);
     const d = depthAt(si, ux, uy) - 0.42;
-    const amp = reduce ? 0 : AMP;
+    const amp = isStill() ? 0 : AMP;
     const gx = ux + mouse.x * amp * d;
-    const gy = uy + (mouse.y * amp * 0.7 + (reduce ? 0 : shift)) * d;
+    const gy = uy + (mouse.y * amp * 0.7 + (isStill() ? 0 : shift)) * d;
     return { x: (0.5 + (gx - cx) / vx) * W, y: (0.5 + (gy - cy) / vy) * H };
   }
   const alphaFor = (k, pp) => clamp(1 - (Math.abs(pp - k) - 0.1) * 3.4, 0, 1);
@@ -655,7 +658,7 @@ export function createUniverse(root, opts) {
 
     p += (pT - p) * (reduce ? 1 : 0.09);
     const idle = coarse || now - lastMove > 2600;
-    if (idle && !reduce) {
+    if (idle && !isStill()) {
       mT.x = Math.sin(tsec * 0.35) * 0.55;
       mT.y = Math.cos(tsec * 0.27) * 0.3;
     }
