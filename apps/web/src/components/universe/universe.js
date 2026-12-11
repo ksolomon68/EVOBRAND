@@ -708,7 +708,7 @@ export function createUniverse(root, opts) {
 
     chars.forEach((ch) => {
       const sc = Number(ch.getAttribute('data-scene')) || 0;
-      const ka = alphaFor(sc, p);
+      const ka = clamp(1 - (Math.abs(p - sc) - 0.03) * 9, 0, 1);
       ch.style.opacity = ka.toFixed(3);
       ch.style.visibility = ka > 0.01 ? 'visible' : 'hidden';
       const kx = reduce ? 0 : -mouse.x * 14;
