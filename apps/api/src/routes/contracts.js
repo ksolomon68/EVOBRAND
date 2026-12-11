@@ -9,6 +9,7 @@ const { addToCustomersList } = require('../utils/crmHelpers');
 const { getEmailTemplate } = require('../utils/emailTemplate');
 const { sendEmail } = require('../utils/mailer');
 const { createNotification } = require('../utils/notifications');
+const { contractBilling } = require('../utils/contractBilling');
 
 // ── Contract file upload setup ──────────────────────────────────────────────
 const UPLOADS_DIR = path.join(__dirname, '../../uploads');
@@ -84,8 +85,9 @@ const ensureTable = async () => {
     await pool.query('ALTER TABLE contracts ADD COLUMN signer_user_agent VARCHAR(500)');
   } catch (e) {}
   try {
-    await pool.query("ALTER TABLE contracts ADD COLUMN payment_status ENUM('unpaid','paid') DEFAULT 'unpaid'");
+    await pool.query("ALTER TABLE contracts ADD COLUMN payment_status ENUM('unpaid','partial','paid') DEFAULT 'unpaid'");
   } catch (e) {}
+  await contractBilling().ensureTable();
 };
 
 // @route POST /api/contracts — admin saves a contract and associates it with a client
@@ -286,12 +288,39 @@ router.post('/upload', authenticateToken, requireAdmin, contractUpload.single('f
 });
 
 const LIST_COLS = 'id, title, client_email, status, payment_status, contract_data, created_at';
-// Trim contract_data down to the receipt flags the list needs.
-function listRow(r) {
+// Trim contract_data down to the receipt and billing flags the list needs.
+// invoices: this contract's contract_invoices rows.
+function listRow(r, invoices = [], isAdmin = false) {
   let d = r.contract_data;
   if (typeof d === 'string') { try { d = JSON.parse(d); } catch { d = null; } }
   const { contract_data, ...rest } = r;
-  return { ...rest, deposit_received: !!d?.deposit, signed_offline: !!d?.offlineSignature };
+  const open = invoices.find(i => i.status === 'open');
+  const row = {
+    ...rest,
+    deposit_received: !!d?.deposit || invoices.some(i => i.kind === 'deposit' && i.status === 'paid'),
+    signed_offline: !!d?.offlineSignature,
+    has_invoices: invoices.some(i => i.status !== 'void'),
+    open_invoice: open ? { kind: open.kind, amount: open.amount_cents / 100, number: open.number, hostedUrl: open.hosted_url } : null,
+  };
+  if (isAdmin && r.status === 'signed') {
+    const next = contractBilling().planNext(r, invoices);
+    row.next_invoice = next.kind ? { kind: next.kind, amount: next.amountCents / 100, full: !!next.full } : null;
+  }
+  return row;
+}
+
+async function invoicesByContract(ids) {
+  const map = new Map();
+  if (!ids.length) return map;
+  const [rows] = await pool.query(
+    'SELECT contract_id, kind, amount_cents, status, number, hosted_url FROM contract_invoices WHERE contract_id IN (?) ORDER BY id',
+    [ids]
+  );
+  for (const r of rows) {
+    if (!map.has(r.contract_id)) map.set(r.contract_id, []);
+    map.get(r.contract_id).push(r);
+  }
+  return map;
 }
 
 // @route POST /api/contracts/import — admin uploads a contract document and
@@ -341,7 +370,8 @@ router.get('/', authenticateToken, async (req, res) => {
       );
     }
 
-    res.json({ contracts: rows.map(listRow) });
+    const invoices = await invoicesByContract(rows.map(r => r.id));
+    res.json({ contracts: rows.map(r => listRow(r, invoices.get(r.id) || [], !!req.user.is_admin)) });
   } catch (error) {
     console.error('List contracts error:', error);
     res.status(500).json({ error: 'Server error fetching contracts' });
@@ -397,6 +427,7 @@ router.post('/:id/mark-signed', authenticateToken, requireAdmin, contractUpload.
   const depositMethod = String(req.body.depositMethod || '').trim().slice(0, 60);
   const depositDate = dateOnly(req.body.depositDate) || signedDate;
   const notifyClient = req.body.notifyClient !== 'false';
+  const sendInvoice = req.body.sendInvoice !== 'false';
 
   try {
     await ensureTable();
@@ -424,11 +455,19 @@ router.post('/:id/mark-signed', authenticateToken, requireAdmin, contractUpload.
       };
     }
 
+    // A recorded deposit smaller than the fee leaves a balance to invoice later.
+    const fee = Number(data.project?.fee) || 0;
+    const depositStatus = data.deposit?.amount && fee && data.deposit.amount < fee ? 'partial' : 'paid';
     await pool.query(
-      `UPDATE contracts SET status = 'signed', client_signature = ?, client_signed_at = ?, contract_data = ?${depositReceived ? ", payment_status = 'paid'" : ''} WHERE id = ?`,
+      `UPDATE contracts SET status = 'signed', client_signature = ?, client_signed_at = ?, contract_data = ?${depositReceived ? `, payment_status = '${depositStatus}'` : ''} WHERE id = ?`,
       [signerName, `${signedDate} 12:00:00`, JSON.stringify(data), req.params.id]
     );
     await syncSalesContract(req.params.id);
+
+    // No deposit in hand: bill what is due at signing, as the portal does.
+    const invoice = !depositReceived && sendInvoice && contract.status !== 'signed'
+      ? await contractBilling().sendInvoiceOnSigning(req.params.id)
+      : null;
 
     if (contract.client_email) {
       const parts = signerName.split(' ');
@@ -476,7 +515,7 @@ router.post('/:id/mark-signed', authenticateToken, requireAdmin, contractUpload.
       }
     }
 
-    res.json({ success: true, message: 'Contract marked signed' });
+    res.json({ success: true, message: 'Contract marked signed', invoice });
   } catch (error) {
     console.error('Mark signed error:', error);
     res.status(500).json({ error: error.message || 'Server error marking contract signed' });
@@ -494,6 +533,8 @@ router.put('/:id/payment', authenticateToken, requireAdmin, async (req, res) => 
     if (rows.length === 0) return res.status(404).json({ error: 'Contract not found' });
     const contract = rows[0];
     await pool.query('UPDATE contracts SET payment_status = ? WHERE id = ?', [status, req.params.id]);
+    // Paid some other way: void open Stripe invoices so the reminders stop.
+    if (status === 'paid') await contractBilling().voidOpenInvoices(req.params.id);
 
     if (status === 'paid' && contract.payment_status !== 'paid' && req.body?.notifyClient !== false) {
       let clientUserId = contract.client_user_id;
@@ -546,6 +587,10 @@ router.post('/:id/sign', authenticateToken, async (req, res) => {
     );
     await syncSalesContract(req.params.id);
 
+    // Stripe emails the invoice for what is due at signing right away.
+    await ensureTable();
+    const invoice = await contractBilling().sendInvoiceOnSigning(req.params.id);
+
     // Auto-add signer to Customers CRM list
     const nameParts = (req.user.name || '').split(' ');
     await addToCustomersList(req.user.email, { firstName: nameParts[0], lastName: nameParts.slice(1).join(' ') || null });
@@ -568,10 +613,43 @@ router.post('/:id/sign', authenticateToken, async (req, res) => {
       console.error('Failed to send contract signed email:', emailErr);
     }
 
-    res.json({ success: true, message: 'Contract signed successfully' });
+    res.json({ success: true, message: 'Contract signed successfully', invoice });
   } catch (error) {
     console.error('Sign contract error:', error);
     res.status(500).json({ error: 'Server error signing contract' });
+  }
+});
+
+// @route GET /api/contracts/:id/billing — fee, deposit, payments and invoices
+router.get('/:id/billing', authenticateToken, async (req, res) => {
+  try {
+    await ensureTable();
+    const [rows] = await pool.query('SELECT * FROM contracts WHERE id = ?', [req.params.id]);
+    if (rows.length === 0) return res.status(404).json({ error: 'Contract not found' });
+    const contract = rows[0];
+    if (!req.user.is_admin && contract.client_user_id !== req.user.id && contract.client_email !== req.user.email) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+    const billing = await contractBilling().summary(contract);
+    if (!req.user.is_admin) delete billing.next;
+    res.json({ billing });
+  } catch (error) {
+    console.error('Contract billing error:', error);
+    res.status(500).json({ error: 'Server error loading billing' });
+  }
+});
+
+// @route POST /api/contracts/:id/invoices — admin sends the next invoice
+// (the deposit if it never went out, otherwise the final balance).
+router.post('/:id/invoices', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    await ensureTable();
+    const out = await contractBilling().sendInvoice(req.params.id, { kind: req.body?.kind });
+    if (!out.sent) return res.status(409).json({ error: out.reason });
+    res.status(201).json(out);
+  } catch (error) {
+    console.error('Send contract invoice error:', error);
+    res.status(502).json({ error: `Stripe could not send the invoice: ${error.message}` });
   }
 });
 

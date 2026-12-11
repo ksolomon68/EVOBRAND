@@ -92,6 +92,30 @@ function ProjectCard({ project, onUpdated }) {
   const [expanded, setExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
+  // Contracts billed by Stripe invoice pay through the open invoice; older
+  // ones (no invoices) keep card checkout for the full fee.
+  const payBalance = async () => {
+    const tab = window.open('', '_blank');
+    try {
+      const res = await fetch(`${API_BASE}/contracts/${project.contract_id}/billing`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` },
+      });
+      const billing = res.ok ? (await res.json()).billing : null;
+      if (billing?.openInvoice?.hostedUrl) {
+        if (tab) tab.location.href = billing.openInvoice.hostedUrl;
+        else window.location.href = billing.openInvoice.hostedUrl;
+        return;
+      }
+      tab?.close();
+      if (billing?.invoices?.length) {
+        alert('Your final invoice will be emailed to you shortly.');
+        return;
+      }
+    } catch {
+      tab?.close();
+    }
+    setShowPayment(true);
+  };
 
   const milestones = (Array.isArray(project.milestones)
     ? project.milestones
@@ -156,7 +180,7 @@ function ProjectCard({ project, onUpdated }) {
                   color: project.contract_payment_status === 'paid' ? '#34d399' : '#facc15'
                 }}
               >
-                ${Number(project.contract_fee).toLocaleString()} ({project.contract_payment_status === 'paid' ? 'Paid' : 'Unpaid'})
+                ${Number(project.contract_fee).toLocaleString()} ({project.contract_payment_status === 'paid' ? 'Paid' : project.contract_payment_status === 'partial' ? 'Deposit paid' : 'Unpaid'})
               </span>
             )}
           </div>
@@ -167,7 +191,7 @@ function ProjectCard({ project, onUpdated }) {
 
         {pct === 100 && project.contract_fee > 0 && project.contract_payment_status !== 'paid' && (
           <button
-            onClick={() => setShowPayment(true)}
+            onClick={payBalance}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex-shrink-0"
             style={{ background: 'rgba(34,200,229,0.12)', color: GOLD, border: '1px solid rgba(34,200,229,0.25)' }}
             onMouseEnter={e => e.currentTarget.style.background = 'rgba(34,200,229,0.22)'}

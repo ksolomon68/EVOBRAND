@@ -244,51 +244,22 @@ router.put('/:id', authenticateToken, async (req, res) => {
             );
             if (contractRows.length > 0 && contractRows[0].payment_status !== 'paid') {
               try {
-                const contract = contractRows[0];
-                const cData = typeof contract.contract_data === 'string'
-                  ? JSON.parse(contract.contract_data)
-                  : contract.contract_data;
-                const fee = parseFloat(cData?.project?.fee || '0');
-                if (fee > 0) {
-                  const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
-                  const origin = process.env.APP_URL || 'https://evobrandconcepts.com';
-                  const amountCents = Math.round(fee * 100);
-
-                  const session = await stripe.checkout.sessions.create({
-                    payment_method_types: ['card'],
-                    mode: 'payment',
-                    customer_email: project.client_email,
-                    line_items: [
-                      {
-                        price_data: {
-                          currency: 'usd',
-                          product_data: {
-                            name: contract.title || `Contract #${project.contract_id}`,
-                            description: `EVOBRAND Concepts LLC — Contract final payment`,
-                            images: [`${origin}/logo.png`],
-                          },
-                          unit_amount: amountCents,
-                        },
-                        quantity: 1,
-                      },
-                    ],
-                    metadata: { type: 'contract', id: String(project.contract_id), userId: String(project.client_user_id || '') },
-                    success_url: `${origin}/client-portal?payment=success&type=contract&id=${project.contract_id}&sessionId={CHECKOUT_SESSION_ID}`,
-                    cancel_url: `${origin}/client-portal?payment=cancelled`,
-                  });
-
-                  // Store the session ID in the contract
-                  await pool.query('UPDATE contracts SET stripe_session_id = ? WHERE id = ?', [session.id, project.contract_id]);
-
+                // Bill the balance with a Stripe invoice (a paid deposit is
+                // already taken off), or reuse an invoice that is still open.
+                const billing = require('../utils/contractBilling').contractBilling();
+                await billing.sendInvoice(project.contract_id).catch(err => console.error('[projects] Final invoice failed:', err.message));
+                const summary = await billing.summary({ id: project.contract_id, status: 'signed', ...contractRows[0] });
+                const open = summary.openInvoice;
+                if (open?.hostedUrl) {
                   paymentButtonHtml = `
                     <div style="margin: 24px 0; padding: 20px; background: rgba(34, 200, 229, 0.05); border: 1px solid rgba(34, 200, 229, 0.2); border-radius: 8px; text-align: center;">
-                      <p style="margin: 0 0 12px 0; color: #22c8e5; font-size: 15px; font-weight: bold; uppercase; tracking-wider;">
+                      <p style="margin: 0 0 12px 0; color: #22c8e5; font-size: 15px; font-weight: bold;">
                         Project Completed!
                       </p>
                       <p style="margin: 0 0 16px 0; color: #E8DDD0; font-size: 14px;">
-                        The balance of <strong>$${fee.toFixed(2)}</strong> is now due. Please use the button below to pay securely via Stripe.
+                        The balance of <strong>$${open.amount.toFixed(2)}</strong> is now due. Your invoice${open.number ? ` ${open.number}` : ''} has also been emailed to you.
                       </p>
-                      <a href="${session.url}" style="display: inline-block; background-color: #22c8e5; color: #003258; font-weight: bold; text-decoration: none; padding: 14px 28px; border-radius: 12px; font-size: 14px; letter-spacing: 0.05em; text-transform: uppercase;">Pay Contract Balance</a>
+                      <a href="${open.hostedUrl}" style="display: inline-block; background-color: #22c8e5; color: #003258; font-weight: bold; text-decoration: none; padding: 14px 28px; border-radius: 12px; font-size: 14px; letter-spacing: 0.05em; text-transform: uppercase;">Pay Invoice</a>
                     </div>
                   `;
                 }

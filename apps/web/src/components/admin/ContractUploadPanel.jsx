@@ -142,7 +142,7 @@ export default function ContractUploadPanel({ onImport }) {
           <div>
             <label className={labelClass}>{mode === 'format' ? 'Total Fee (optional, read from the document)' : 'Amount Due (optional)'}</label>
             <input type="number" min="0" step="0.01" className={inputClass} placeholder="5000" value={fee} onChange={e => setFee(e.target.value)} />
-            {mode === 'asis' && <p className="text-[#8892a4] text-xs mt-1">If set, the client is prompted to pay this amount via card after approving the contract. Leave blank for an approval-only contract.</p>}
+            {mode === 'asis' && <p className="text-[#8892a4] text-xs mt-1">If set, Stripe emails the client an invoice for this amount the moment they approve the contract. Leave blank for an approval-only contract.</p>}
           </div>
           <div>
             <label className={labelClass}>Contract File *</label>
