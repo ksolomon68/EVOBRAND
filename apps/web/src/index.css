@@ -1459,10 +1459,10 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  height: 3.1rem;
+  height: 2.75rem; /* same height and corners as the site's other buttons (.evo-btn) */
   margin-top: 2rem;
-  padding: 0 1.45rem;
-  border-radius: 14px;
+  padding: 0 1.4rem;
+  border-radius: 8px;
   background: linear-gradient(180deg, #0f2129 0%, #112a33 20%, #14394a 50%, #17506a 78%, #1a5f7c 100%);
   box-shadow:
     inset 0 1.1px 0 rgba(255, 255, 255, 0.6),
@@ -1536,7 +1536,7 @@ html {
 .sf-col a { display: inline-flex; align-items: center; min-height: 2rem; font-size: var(--step--1); color: #7a878e; transition: color 0.2s ease; }
 .sf-col a:hover { color: var(--cyan-300); }
 .sf-col__note { margin-top: 0.35rem; font-size: var(--step--2); line-height: 1.55; color: #5f6c73; }
-.sf-news__title { font-size: var(--step-0); font-weight: 600; color: #d6e0e4; }
+.sf-news__title { font-size: var(--step--1); font-weight: 600; color: #dbe4e8; } /* matches .sf-col__title so the row of headings lines up */
 .sf-news__sub { margin: 0.3rem 0 0.9rem; font-size: var(--step--1); color: #7a878e; }
 .sf-field {
   position: relative;
@@ -1636,6 +1636,10 @@ html {
   .sf-cols > :last-child { grid-column: 1 / -1; }
   .sf-btn { width: 100%; justify-content: center; }
   .sf-legal { flex-direction: column; align-items: flex-start; }
+}
+/* clear the floating back-to-top button (shown below 768px, bottom-left) */
+@media (max-width: 767px) {
+  .sf-legal { padding-bottom: calc(1.5rem + 64px); }
 }
 
 .route-scene { animation: route-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
