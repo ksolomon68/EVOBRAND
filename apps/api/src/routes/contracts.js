@@ -453,6 +453,33 @@ router.post('/:id/mark-signed', authenticateToken, requireAdmin, contractUpload.
   }
 });
 
+// @route PUT /api/contracts/:id/payment — admin marks a contract paid or unpaid
+// (paid by check, Stripe invoice or anything outside portal checkout).
+router.put('/:id/payment', authenticateToken, requireAdmin, async (req, res) => {
+  const status = req.body?.status;
+  if (!['paid', 'unpaid'].includes(status)) return res.status(400).json({ error: 'status must be "paid" or "unpaid"' });
+  try {
+    await ensureTable();
+    const [rows] = await pool.query('SELECT id, title, client_user_id, client_email, payment_status FROM contracts WHERE id = ?', [req.params.id]);
+    if (rows.length === 0) return res.status(404).json({ error: 'Contract not found' });
+    const contract = rows[0];
+    await pool.query('UPDATE contracts SET payment_status = ? WHERE id = ?', [status, req.params.id]);
+
+    if (status === 'paid' && contract.payment_status !== 'paid' && req.body?.notifyClient !== false) {
+      let clientUserId = contract.client_user_id;
+      if (!clientUserId && contract.client_email) {
+        const [u] = await pool.query('SELECT id FROM users WHERE email = ?', [contract.client_email]);
+        if (u.length) clientUserId = u[0].id;
+      }
+      await createNotification(clientUserId, 'Payment received', `Thank you. Your payment for "${contract.title}" has been received.`, '/client-portal', 'contract');
+    }
+    res.json({ success: true, payment_status: status });
+  } catch (error) {
+    console.error('Update contract payment error:', error);
+    res.status(500).json({ error: 'Server error updating payment status' });
+  }
+});
+
 function parts0(name) {
   const first = String(name || '').trim().split(' ')[0];
   return first ? ` ${first}` : '';

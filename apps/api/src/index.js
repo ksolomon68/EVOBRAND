@@ -26,6 +26,16 @@ const BOOTED_AT = new Date().toISOString();
 
 // Middleware
 app.use(cors());
+// Stripe signs the raw request body, so the webhook must be read before
+// express.json() parses it.
+app.post(['/api/payments/webhook', '/payments/webhook'], express.raw({ type: 'application/json' }), (req, res) => {
+  try {
+    require('./routes/payments').webhookHandler(req, res);
+  } catch (err) {
+    console.error('Stripe webhook load error:', err);
+    res.status(500).send('Webhook unavailable');
+  }
+});
 app.use(express.json());
 app.use('/api/crm/readiness', require('./routes/readiness'));
 app.use('/crm/readiness', require('./routes/readiness'));

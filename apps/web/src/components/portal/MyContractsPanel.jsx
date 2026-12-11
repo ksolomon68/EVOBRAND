@@ -511,7 +511,38 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
     }
   };
 
-  useEffect(() => { fetchContracts(); }, []);
+  useEffect(() => {
+    fetchContracts();
+    // Admins: pick up any Stripe checkout payment that never got recorded.
+    if (isAdmin) {
+      fetch(`${API_BASE}/payments/sync`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` },
+      })
+        .then(r => (r.ok ? r.json() : null))
+        .then(out => { if (out?.updated?.length) fetchContracts(); })
+        .catch(() => {});
+    }
+  }, []);
+
+  const [payingId, setPayingId] = useState(null);
+  const setPayment = async (contract, status) => {
+    if (status === 'unpaid' && !window.confirm(`Mark "${contract.title}" as unpaid? The client will see Pay Now again.`)) return;
+    setPayingId(contract.id);
+    try {
+      const res = await fetch(`${API_BASE}/contracts/${contract.id}/payment`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Could not update payment');
+      setContracts(prev => prev.map(c => (c.id === contract.id ? { ...c, payment_status: status } : c)));
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setPayingId(null);
+    }
+  };
 
   const openContract = async (id) => {
     try {
@@ -613,7 +644,7 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
               <motion.div
                 key={c.id}
                 initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-5 p-6 rounded-2xl border transition-all"
+                className="flex flex-wrap items-center gap-x-5 gap-y-4 p-6 rounded-2xl border transition-all"
                 style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.07)' }}
                 onMouseEnter={e => e.currentTarget.style.borderColor = `${GOLD}30`}
                 onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'}
@@ -625,11 +656,11 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
                 >
                   <FileText size={22} style={{ color: GOLD }} />
                 </div>
-                <div className="flex-1 min-w-0 cursor-pointer" onClick={() => openContract(c.id)}>
-                  <p className="text-white font-bold truncate">{c.title}</p>
-                  <p className="text-evo-fog text-xs mt-0.5">{formatDate(c.created_at)}</p>
+                <div className="flex-1 basis-56 min-w-0 cursor-pointer" onClick={() => openContract(c.id)}>
+                  <p className="text-white font-bold line-clamp-2" title={c.title}>{c.title}</p>
+                  <p className="text-evo-fog text-xs mt-0.5 whitespace-nowrap">{formatDate(c.created_at)}</p>
                 </div>
-                <div className="flex items-center gap-3 flex-shrink-0">
+                <div className="flex flex-wrap items-center justify-end gap-3 ml-auto">
                   {isAdmin && (
                     <>
                       <button
@@ -681,7 +712,21 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
                       </button>
                     </>
                   )}
-                  {isSignedUnpaid && (
+                  {isAdmin && c.status === 'signed' && (
+                    <button
+                      title={c.payment_status === 'paid' ? 'Paid. Click to mark unpaid' : 'Record a payment made outside portal checkout'}
+                      onClick={(e) => { e.stopPropagation(); setPayment(c, c.payment_status === 'paid' ? 'unpaid' : 'paid'); }}
+                      disabled={payingId === c.id}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all disabled:opacity-50"
+                      style={c.payment_status === 'paid'
+                        ? { background: 'rgba(52,211,153,0.12)', color: '#34d399', border: '1px solid rgba(52,211,153,0.3)' }
+                        : { background: 'rgba(250,204,21,0.1)', color: '#facc15', border: '1px solid rgba(250,204,21,0.3)' }}
+                    >
+                      {payingId === c.id ? <Loader2 size={11} className="animate-spin" /> : c.payment_status === 'paid' ? <CheckCircle2 size={11} /> : <CreditCard size={11} />}
+                      {c.payment_status === 'paid' ? (c.deposit_received ? 'Deposit received' : 'Paid') : 'Mark paid'}
+                    </button>
+                  )}
+                  {!isAdmin && isSignedUnpaid && (
                     <button
                       onClick={async () => {
                         const full = await fetch(`${API_BASE}/contracts/${c.id}`, {
@@ -707,7 +752,7 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
                       <CreditCard size={13} /> Pay Now
                     </button>
                   )}
-                  {c.status === 'signed' && c.payment_status === 'paid' && (
+                  {!isAdmin && c.status === 'signed' && c.payment_status === 'paid' && (
                     <span className="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider" style={{ background: 'rgba(52,211,153,0.12)', color: '#34d399' }}>{c.deposit_received ? 'Deposit received' : 'Paid'}</span>
                   )}
                   <StatusIcon size={14} style={{ color: cfg.color }} />
