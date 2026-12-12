@@ -2,7 +2,6 @@ import {
   BadgeCheck,
   BookOpen,
   GraduationCap,
-  CalendarCheck,
   Compass,
   Gauge,
   LayoutDashboard,
@@ -15,7 +14,6 @@ import {
   UserRound,
   Wrench,
   Accessibility,
-  MonitorSmartphone,
 } from 'lucide-react';
 import { SERVICES } from '@/data/services.js';
 
@@ -59,7 +57,6 @@ export const NAV_GROUPS = [
       ...SERVICES.map((s) => ({ to: `/services/${s.slug}`, icon: s.icon, title: s.title, body: s.menuBlurb })),
       { to: '/google-ad-grants', icon: Gauge, title: 'Google Ad Grants for Nonprofits', body: 'Readiness, launch and growth for mission impact' },
       { to: '/maintenance-plans', icon: Wrench, title: 'Maintenance plans', body: 'Updates, security and support every month' },
-      { to: '/free-demo-portal', icon: MonitorSmartphone, title: 'Free demo portal', body: 'See your own portal before you commit' },
     ],
   },
   {
@@ -79,7 +76,6 @@ export const NAV_GROUPS = [
       { to: '/#live-demos', icon: LayoutDashboard, title: 'Interactive portals', body: 'Live portals you can click through' },
       { to: '/our-work#flagship', icon: Rocket, title: 'Flagship models', body: 'EVOGOVCON, EVOCORE, EVOBRAND AI and more' },
       { to: '/our-work/videos', icon: PlayCircle, title: 'Video library', body: 'Walkthroughs, tutorials and client stories' },
-      { to: '/free-demo-portal', icon: MonitorSmartphone, title: 'Request a demo portal', body: 'A working preview built for you, free' },
     ],
   },
   {
@@ -99,7 +95,6 @@ export const NAV_GROUPS = [
       { to: '/google-ad-grants#assessment', icon: BadgeCheck, title: 'Ad Grant readiness', body: 'A preliminary nonprofit eligibility and readiness screen' },
       { to: '/accessibility-checker', icon: Accessibility, title: 'Accessibility checker', body: 'Find WCAG barriers on any page' },
       { to: '/free-demo-portal', icon: ScanSearch, title: 'Free demo portal', body: 'Your logo, your workflow, a live preview' },
-      { to: '/book-consultation', icon: CalendarCheck, title: 'Strategy call', body: 'Thirty minutes, no obligation' },
     ],
   },
   {
