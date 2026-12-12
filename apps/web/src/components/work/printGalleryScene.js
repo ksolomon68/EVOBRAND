@@ -415,6 +415,8 @@ export function createPrintGallery({ canvas, items, reduce, onCurrent, onMode, o
     },
     setInView(v) { st.inView = v; },
     setPaused(v) { st.paused = v; },
+    /** Where the frame being looked at sits on screen (stage px), or null when walking. */
+    focusRect() { return st.mode === 'focus' && st.focusSlot >= 0 ? projectSlot(st.focusSlot) : null; },
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf); clearTimeout(failsafe); clearInterval(readyTimer);
