@@ -200,6 +200,28 @@ export const DASHBOARD_DEMOS = [
     description: 'Admin portal for a regional 9-1-1 district that tracks emergency communication center alerts, publishes news and public education, runs its telecommunicator academy, and drafts and audits content with an AI assistant.',
     link: 'https://evobrand.net/nct911/'
   },
+  {
+    id: 320,
+    title: 'STL Engineers Operations Console',
+    subtitle: 'Geotechnical & Materials Testing',
+    category: 'Dashboard Demo',
+    industry: 'Engineering',
+    image: '/projects/optimized/stl-1280.webp',
+    highlights: ['Boring Logs & SPT Charts', 'Foundation Recommendations', 'Field Dispatch', 'Lab & QA Tracking'],
+    description: 'Operations console for an engineering and testing lab that plots boring logs with soil layers and blow counts, suggests foundations, and runs field dispatch, laboratory work, inspections and client reports in one place.',
+    link: 'https://evobrandconcepts.com/stl/'
+  },
+  {
+    id: 321,
+    title: 'JBJ Command',
+    subtitle: 'Executive Business Workspace',
+    category: 'Dashboard Demo',
+    industry: 'Management Consulting',
+    image: '/projects/optimized/jbj-1280.webp',
+    highlights: ['Role-Based Views', 'Executive Invoice Sign-Off', 'Billing Cashflow Pipeline', 'Guided Demo Tour'],
+    description: 'Command workspace for a management firm that switches views by role and runs projects, tasks, documents, pipeline, contractors and stage-gated billing that waits on executive approval before an invoice reaches the client.',
+    link: 'https://evobrandconcepts.com/jbj/'
+  },
 ];
 
 export const RECENT_LAUNCHES = [
