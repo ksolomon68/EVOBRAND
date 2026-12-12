@@ -197,6 +197,15 @@ export function createPrintGallery({ canvas, items, reduce, onCurrent, onMode, o
 
   /* ---------- camera ---------- */
   let width = 1, height = 1;
+  // Looking-closer framing: the camera's view is zoomed (z) around a centre (cx, cy) in screen px,
+  // so the frame and the info card beside it fill the stage together. Identity is the plain view.
+  const vo = { cx: 0, cy: 0, z: 1, on: false }, voT = { cx: 0, cy: 0, z: 1 };
+  function applyView() {
+    if (!vo.on) { if (camera.view?.enabled) { camera.clearViewOffset(); } return; }
+    const w = width / vo.z, h = height / vo.z;
+    camera.setViewOffset(width, height, vo.cx - w / 2, vo.cy - h / 2, w, h);
+  }
+  function resetView() { voT.cx = width / 2; voT.cy = height / 2; voT.z = 1; }
   const portrait = () => width < height;
   const WALK = { r: 15.6, yaw: -0.3, y: 1.92, pitch: -0.12 };
   const WALK_P = { r: 15.4, yaw: -0.42, y: 1.9, pitch: -0.1 };
@@ -243,6 +252,7 @@ export function createPrintGallery({ canvas, items, reduce, onCurrent, onMode, o
     if (st.mode !== 'focus') return;
     st.th = st.pose.th + D(); st.base = st.th - st.scroll;
     onPill?.(false);
+    resetView();
     startGlide(poseFor('walk', st.th), () => { setMode('walk'); st.focusSlot = -1; });
   }
   function step(d) {
@@ -368,6 +378,13 @@ export function createPrintGallery({ canvas, items, reduce, onCurrent, onMode, o
       st.pose = glidePose(g.from, g.to, t);
       if (t >= 1) { st.glide = null; g.then?.(); }
     }
+    {
+      const k = reduce ? 1 : 1 - Math.exp(-dt / 0.16);
+      vo.cx += (voT.cx - vo.cx) * k; vo.cy += (voT.cy - vo.cy) * k; vo.z += (voT.z - vo.z) * k;
+      const idle = Math.abs(vo.z - 1) < 1e-3 && Math.abs(vo.cx - width / 2) < 0.5 && Math.abs(vo.cy - height / 2) < 0.5;
+      vo.on = !(idle && voT.z === 1);
+      applyView();
+    }
     applyPose(st.pose);
     const { x, y } = st.pointer;
     if (st.mode === 'focus') {
@@ -392,6 +409,7 @@ export function createPrintGallery({ canvas, items, reduce, onCurrent, onMode, o
     camera.aspect = width / height;
     camera.fov = width / height < 1 ? 70 : 56;
     camera.updateProjectionMatrix();
+    if (!vo.on) { vo.cx = width / 2; vo.cy = height / 2; resetView(); }
   }
 
   return {
@@ -417,6 +435,27 @@ export function createPrintGallery({ canvas, items, reduce, onCurrent, onMode, o
     setPaused(v) { st.paused = v; },
     /** Where the frame being looked at sits on screen (stage px), or null when walking. */
     focusRect() { return st.mode === 'focus' && st.focusSlot >= 0 ? projectSlot(st.focusSlot) : null; },
+    /**
+     * Frame the project being looked at together with a card beside it: zoom and slide the view so
+     * frame + gap + card sit centred between `pad` margins. Returns where the frame and card end up
+     * (stage px), or null when there is no room for a side card (the caller docks it below instead).
+     */
+    frameWithCard({ card, gap, pad, minCard = 260 }) {
+      if (st.mode !== 'focus' || st.focusSlot < 0) return null;
+      const was = camera.view?.enabled; camera.clearViewOffset(); camera.updateProjectionMatrix();
+      const r = projectSlot(st.focusSlot);
+      if (was) applyView();
+      const avail = width - pad * 2;
+      const cw = Math.min(card, avail - gap - r.w);
+      if (cw < minCard) { resetView(); return null; }
+      const z = Math.max(1, Math.min(1.9, (avail - gap - cw) / r.w, (height * 0.74) / r.h));
+      const fw = r.w * z, fh = r.h * z;
+      const left = pad + (avail - (fw + gap + cw)) / 2;
+      const tx = left + fw / 2, ty = height / 2;
+      const fx = r.x + r.w / 2, fy = r.y + r.h / 2;
+      voT.z = z; voT.cx = fx + (width / 2 - tx) / z; voT.cy = fy + (height / 2 - ty) / z;
+      return { frame: { x: left, y: ty - fh / 2, w: fw, h: fh }, card: { left: left + fw + gap, top: ty, width: cw } };
+    },
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf); clearTimeout(failsafe); clearInterval(readyTimer);
