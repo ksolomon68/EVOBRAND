@@ -189,6 +189,17 @@ export const DASHBOARD_DEMOS = [
     description: 'Integrated senior living operations dashboard managing resident census capacity, shift rosters, overdue care task queues, and facility incident logs.',
     link: 'https://evobrandconcepts.com/sunnyside/sunny-side-dashboard.html'
   },
+  {
+    id: 316,
+    title: 'NCT9-1-1 Admin Portal',
+    subtitle: 'Emergency Communications Content Hub',
+    category: 'Dashboard Demo',
+    industry: 'Public Safety & 9-1-1',
+    image: '/projects/optimized/nct911-1280.webp',
+    highlights: ['ECC Status Alerts', 'Training Academy', 'AI Content Assistant', 'WCAG 2.1 AA Audits'],
+    description: 'Admin portal for a regional 9-1-1 district that tracks emergency communication center alerts, publishes news and public education, runs its telecommunicator academy, and drafts and audits content with an AI assistant.',
+    link: 'https://evobrand.net/nct911/'
+  },
 ];
 
 export const RECENT_LAUNCHES = [
