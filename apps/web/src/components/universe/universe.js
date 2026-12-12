@@ -9,6 +9,8 @@
 // createUniverse(root, options) wires everything inside `root` and returns a
 // destroy() function. It owns no React state; UniverseHome.jsx owns the markup.
 
+import FLIGHTS from './flights.json';
+
 export const SCENES = [
   { id: 'universe', name: 'Arrival', focus: [0.62, 0.5] },
   { id: 'approach', name: 'Approach', focus: [0.55, 0.5] },
@@ -19,9 +21,15 @@ export const SCENES = [
 
 /* Camera clips that fly from one scene to the next. Index i plays between scene
    i and scene i + 1 and is scrubbed by scroll. A scene pair with no clip uses
-   the depth crossfade. Mobile loads the smaller "-m" files. Each clip's first
-   and last frames match the stills of the scenes it joins. */
+   the depth crossfade. Each clip's first and last frames match the stills of
+   the scenes it joins.
+   A clip is a stack of WebP frames in /universe/flights/<name>/NNN.webp
+   (<name>-m on phones), not a video: scrubbing a <video> by scroll means
+   constant seeking, which stutters and flashes. tools/universe-flights.sh
+   makes the frames from an MP4 and writes the counts to flights.json. */
 const CLIPS = ['arrival-approach', 'approach-atrium', 'atrium-lounge', 'lounge-hall'];
+const FETCHES = 6; // frame downloads in flight at once
+const KEEP = 24; // decoded frames kept per clip; the rest stay compressed
 
 const N = SCENES.length;
 const PMAX = N - 1; // scroll range: scenes 0 to 4
@@ -291,35 +299,119 @@ export function createUniverse(root, opts) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const small = isMobile();
     CLIPS.forEach((name, i) => {
-      if (!name) return;
-      const v = document.createElement('video');
-      v.muted = true;
-      v.defaultMuted = true;
-      v.playsInline = true;
-      v.setAttribute('playsinline', '');
-      v.setAttribute('muted', '');
-      v.preload = 'auto';
-      v.disablePictureInPicture = true;
-      v.setAttribute('aria-hidden', 'true');
-      v.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0';
-      v.src = asset(name + (small ? '-m' : '') + '.mp4');
-      stage.appendChild(v);
-      const rec = { v, ok: false, lastT: -1, failed: false };
-      v.addEventListener('loadeddata', () => { rec.ok = true; });
-      v.addEventListener('error', () => { rec.failed = true; rec.ok = false; });
-      clipVids[i] = rec;
-      v.load();
+      const n = name ? FLIGHTS[name] || 0 : 0;
+      if (!n) return;
+      clipVids[i] = {
+        dir: 'flights/' + name + (small ? '-m' : '') + '/',
+        n,
+        blobs: new Array(n), // compressed frames, all kept (about 60 KB each)
+        got: 0,
+        next: 0, // next frame index to download
+        retry: [],
+        errors: 0,
+        ok: false, // every frame downloaded
+        failed: false,
+        bmp: new Map(), // decoded frames near the scroll position
+        pending: new Set(),
+        shown: -1, // frame in the GL texture
+        want: 0,
+        lastWant: 0,
+      };
     });
-    // Some mobile browsers only decode a video after it has been played once.
-    const unlock = () => {
-      clipVids.forEach((rec) => {
-        if (!rec || rec.failed) return;
-        const pr = rec.v.play();
-        if (pr && pr.then) pr.then(() => rec.v.pause()).catch(() => {});
-      });
-    };
-    on(window, 'pointerdown', unlock, { once: true, passive: true });
-    on(window, 'touchstart', unlock, { once: true, passive: true });
+    pump();
+  }
+
+  // Downloads frames, FETCHES at a time, nearest clip to the visitor first.
+  let inflight = 0;
+  let curScene = 0;
+  function nextJob() {
+    const order = [curScene, curScene - 1, curScene + 1, curScene + 2, curScene - 2, curScene + 3, curScene - 3];
+    for (const ci of order) {
+      const rec = clipVids[ci];
+      if (!rec || rec.failed) continue;
+      if (rec.retry.length) return { rec, k: rec.retry.shift() };
+      if (rec.next < rec.n) return { rec, k: rec.next++ };
+    }
+    return null;
+  }
+  function pump() {
+    while (alive && !reduce && inflight < FETCHES) {
+      const job = nextJob();
+      if (!job) return;
+      const { rec, k } = job;
+      inflight += 1;
+      fetch(asset(rec.dir + String(k).padStart(3, '0') + '.webp'))
+        .then((r) => {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.blob();
+        })
+        .then((b) => {
+          if (!alive || rec.blobs[k]) return;
+          rec.blobs[k] = b;
+          rec.got += 1;
+          if (rec.got === rec.n) rec.ok = true;
+        })
+        .catch(() => {
+          rec.errors += 1;
+          // A few retries, then the pair falls back to the depth crossfade.
+          if (rec.errors > 6) rec.failed = true;
+          else rec.retry.push(k);
+        })
+        .finally(() => {
+          inflight -= 1;
+          pump();
+        });
+    }
+  }
+
+  // Decodes frame k off the main thread so drawing never waits on it.
+  function decodeFrame(rec, k) {
+    if (k < 0 || k >= rec.n || rec.bmp.has(k) || rec.pending.has(k) || !rec.blobs[k]) return;
+    rec.pending.add(k);
+    let job;
+    if (window.createImageBitmap) {
+      job = window.createImageBitmap(rec.blobs[k]);
+    } else {
+      const url = URL.createObjectURL(rec.blobs[k]);
+      const im = new Image();
+      im.src = url;
+      job = im.decode().then(() => { URL.revokeObjectURL(url); return im; });
+    }
+    job
+      .then((bm) => {
+        rec.pending.delete(k);
+        if (!alive) { if (bm.close) bm.close(); return; }
+        rec.bmp.set(k, bm);
+        trimFrames(rec);
+      })
+      .catch(() => { rec.pending.delete(k); });
+  }
+  // Keeps the KEEP decoded frames nearest the scroll position.
+  function trimFrames(rec) {
+    if (rec.bmp.size <= KEEP) return;
+    const far = [...rec.bmp.keys()]
+      .filter((k) => k !== rec.shown)
+      .sort((a, b) => Math.abs(b - rec.want) - Math.abs(a - rec.want));
+    while (rec.bmp.size > KEEP && far.length) {
+      const k = far.shift();
+      const bm = rec.bmp.get(k);
+      rec.bmp.delete(k);
+      if (bm && bm.close) bm.close();
+    }
+  }
+  // Frees a clip's decoded frames once the visitor has moved away from it.
+  function releaseFrames(ci) {
+    const rec = clipVids[ci];
+    if (!rec || !rec.bmp.size) return;
+    rec.bmp.forEach((bm) => { if (bm.close) bm.close(); });
+    rec.bmp.clear();
+    rec.shown = -1;
+    if (texOwner === ci) texOwner = -1;
+  }
+  // Decode ahead in the direction of travel, plus a few frames behind.
+  function warmFrames(rec, k, dir) {
+    for (let d = 0; d <= 8; d += 1) decodeFrame(rec, k + dir * d);
+    for (let d = 1; d <= 3; d += 1) decodeFrame(rec, k - dir * d);
   }
 
   function onAssetsReady() {
@@ -495,6 +587,8 @@ export function createUniverse(root, opts) {
       motionBtn.textContent = off ? 'Enable motion' : 'Pause motion';
       motionBtn.setAttribute('aria-pressed', String(off));
     }
+    // Flights only play with motion on, so their frames load from then on.
+    if (!off) pump();
   }
   applyMotion(reduce);
   if (motionBtn) on(motionBtn, 'click', () => applyMotion(!reduce));
@@ -594,25 +688,35 @@ export function createUniverse(root, opts) {
   function drawClip(i, f, zoom, time) {
     const rec = clipVids[i];
     if (!rec || !rec.ok || rec.failed || !vidTex) return 0;
-    const v = rec.v;
-    if (v.readyState < 2 || !(v.duration > 0)) return 0;
-    const want = clamp(f, 0, 1) * (v.duration - 0.05);
-    if (!v.seeking && Math.abs(v.currentTime - want) > 0.012) v.currentTime = want;
-    // The video texture is shared by every clip, so re-upload whenever another clip last filled it.
-    if (!v.seeking && v.readyState >= 2 && (v.currentTime !== rec.lastT || texOwner !== i)) {
+    const k = Math.round(clamp(f, 0, 1) * (rec.n - 1));
+    const dir = k >= rec.lastWant ? 1 : -1;
+    rec.lastWant = k;
+    rec.want = k;
+    warmFrames(rec, k, dir);
+    // Show frame k, or while it decodes the nearest decoded frame (a frame or
+    // two off at most), or else keep the frame already on screen.
+    let pick = rec.bmp.has(k) ? k : -1;
+    if (pick < 0) {
+      let best = 4;
+      rec.bmp.forEach((_, kk) => {
+        const dd = Math.abs(kk - k);
+        if (dd < best) { best = dd; pick = kk; }
+      });
+    }
+    // The frame texture is shared by every clip, so re-upload whenever another clip last filled it.
+    if (pick >= 0 && (pick !== rec.shown || texOwner !== i)) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, vidTex);
       try {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
-        rec.lastT = v.currentTime;
-        rec.drawn = true;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, rec.bmp.get(pick));
+        rec.shown = pick;
         texOwner = i;
       } catch (e) {
         rec.failed = true;
         return 0;
       }
     }
-    if (!rec.drawn || rec.lastT < 0 || texOwner !== i) return 0;
+    if (rec.shown < 0 || texOwner !== i) return 0;
     // fade in over the first 7% of the flight, out over the last 7%
     const a = smooth(0, 0.07, f) * (1 - smooth(0.93, 1, f));
     if (a <= 0.001) return 0;
@@ -680,6 +784,22 @@ export function createUniverse(root, opts) {
     const mixF = reduce ? (f > 0.5 ? 1 : 0) : smooth(0.52, 0.94, f);
     const extra = Math.max(0, p - (N - 1));
     const shift = (f - 0.5) * 0.02;
+
+    if (curScene !== i) {
+      curScene = i;
+      pump();
+    }
+    // Ready the frames either side of where the visitor stands, so a flight
+    // starts on a decoded frame; free the flights they have left.
+    for (let ci = 0; ci < clipVids.length; ci += 1) {
+      const r = clipVids[ci];
+      if (!r) continue;
+      if (ci !== i && ci !== i - 1) releaseFrames(ci);
+      else if (r.ok && !reduce && f < 0.07) {
+        if (ci === i) warmFrames(r, 0, 1);
+        else warmFrames(r, r.n - 1, -1);
+      }
+    }
 
     if (hasGL) {
       const zOut = ZOOM + (reduce ? 0 : 0.5 * f * f * f) + extra * 0.08;
@@ -799,12 +919,10 @@ export function createUniverse(root, opts) {
       });
       if (vidTex) gl.deleteTexture(vidTex);
       if (flatDepth) gl.deleteTexture(flatDepth);
-      clipVids.forEach((rec) => {
+      clipVids.forEach((rec, ci) => {
         if (!rec) return;
-        rec.v.pause();
-        rec.v.removeAttribute('src');
-        rec.v.load();
-        rec.v.remove();
+        releaseFrames(ci);
+        rec.blobs = [];
       });
       const ext = gl.getExtension('WEBGL_lose_context');
       if (ext) ext.loseContext();
