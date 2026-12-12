@@ -107,6 +107,7 @@ export default function DemoExplorer({ demos }) {
               <motion.img
                 key={demo.id}
                 src={demo.image}
+                className={demo.fit === 'contain' ? 'is-contain' : undefined}
                 alt={`${demo.title} dashboard`}
                 loading="lazy"
                 decoding="async"

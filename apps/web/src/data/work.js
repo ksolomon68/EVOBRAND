@@ -72,6 +72,7 @@ export const FLAGSHIP = [
     category: 'Web Development',
     industry: 'Education',
     image: '/projects/optimized/vibehyr-1280.webp',
+    fit: 'contain',
     highlights: ['4 Core Courses', 'Daily Journaling', 'Community'],
     description: 'Build your reality. Where neuroscience meets Neville Goddard. Master your internal state through structured courses, daily journaling, and community.',
     link: 'https://vibehyr.com/'
@@ -196,6 +197,7 @@ export const DASHBOARD_DEMOS = [
     category: 'Dashboard Demo',
     industry: 'Public Safety & 9-1-1',
     image: '/projects/optimized/nct911-1280.webp',
+    fit: 'contain',
     highlights: ['ECC Status Alerts', 'Training Academy', 'AI Content Assistant', 'WCAG 2.1 AA Audits'],
     description: 'Admin portal for a regional 9-1-1 district that tracks emergency communication center alerts, publishes news and public education, runs its telecommunicator academy, and drafts and audits content with an AI assistant.',
     link: 'https://evobrand.net/nct911/'
@@ -207,6 +209,7 @@ export const DASHBOARD_DEMOS = [
     category: 'Dashboard Demo',
     industry: 'Engineering',
     image: '/projects/optimized/stl-1280.webp',
+    fit: 'contain',
     highlights: ['Boring Logs & SPT Charts', 'Foundation Recommendations', 'Field Dispatch', 'Lab & QA Tracking'],
     description: 'Operations console for an engineering and testing lab that plots boring logs with soil layers and blow counts, suggests foundations, and runs field dispatch, laboratory work, inspections and client reports in one place.',
     link: 'https://evobrandconcepts.com/stl/'
@@ -218,6 +221,7 @@ export const DASHBOARD_DEMOS = [
     category: 'Dashboard Demo',
     industry: 'Management Consulting',
     image: '/projects/optimized/jbj-1280.webp',
+    fit: 'contain',
     highlights: ['Role-Based Views', 'Executive Invoice Sign-Off', 'Billing Cashflow Pipeline', 'Guided Demo Tour'],
     description: 'Command workspace for a management firm that switches views by role and runs projects, tasks, documents, pipeline, contractors and stage-gated billing that waits on executive approval before an invoice reaches the client.',
     link: 'https://evobrandconcepts.com/jbj/'
@@ -232,6 +236,7 @@ export const RECENT_LAUNCHES = [
     category: 'Web Development',
     industry: 'Education',
     image: '/projects/optimized/vibehyr-1280.webp',
+    fit: 'contain',
     highlights: ['Structured Courses', 'Nightly Revision Journaling', 'Member Community'],
     description: 'Learning platform where neuroscience meets Neville Goddard, with structured courses, nightly revision journaling and a member community, set against an interactive 3D brain.',
     link: 'https://vibehyr.com/'
@@ -243,6 +248,7 @@ export const RECENT_LAUNCHES = [
     category: 'Web Development',
     industry: 'Transportation',
     image: '/projects/optimized/codered-1280.webp',
+    fit: 'contain',
     highlights: ['Enterprise Asset Management', 'SDVOSB & M/DBE Certified', 'Delivery Workspace'],
     description: 'Website for a certified SDVOSB and M/DBE transit consulting and engineering firm with more than 50 years of combined experience in bus and rail operations, State of Good Repair and Enterprise Asset Management across 13 states.',
     link: 'https://evobrand.net/codered/index1.html'
@@ -254,6 +260,7 @@ export const RECENT_LAUNCHES = [
     category: 'Web Development',
     industry: 'Construction',
     image: '/projects/optimized/crowther-1280.webp',
+    fit: 'contain',
     highlights: ['CMAR & Design-Build', 'Recent Projects', 'Operations Dashboard'],
     description: 'Website and operations portal for a North Texas commercial general contractor delivering CMAR, design-build, healthcare, education, corporate office and multi-site retail programs.',
     link: 'https://evobrand.net/crowther/'
@@ -265,6 +272,7 @@ export const RECENT_LAUNCHES = [
     category: 'Web Development',
     industry: 'Cybersecurity',
     image: '/projects/optimized/ifortriss-1280.webp',
+    fit: 'contain',
     highlights: ['Readiness Check', 'Client Console', 'Consultation Requests'],
     description: 'Scroll-driven website for a certified CMMC assessor, with a readiness check and a client console that show organizations where they stand before assessment.',
     link: 'https://evobrandconcepts.com/ifortriss1/'
@@ -276,6 +284,7 @@ export const RECENT_LAUNCHES = [
     category: 'Web Development',
     industry: 'Retail',
     image: '/projects/optimized/truereleaf-1280.webp',
+    fit: 'contain',
     highlights: ['Products & Specials', 'Members-Only Lounge', 'Store Directions'],
     description: 'Website for a Monroe, Louisiana CBD and hemp store with a members-only lounge, weekly specials and directions to the shop.',
     link: 'https://evobrand.net/truereleaf/'
@@ -378,6 +387,7 @@ export const RECENT_LAUNCHES = [
     category: 'Web Development',
     industry: 'Healthcare',
     image: '/projects/optimized/nela-1280.webp',
+    fit: 'contain',
     highlights: ['Health Advocacy', 'Community Outreach', 'Online Donations'],
     description: 'Northeast Louisiana Sickle Cell Anemia Foundation - Making a Difference Today.',
     link: 'https://nelascaf.org/'
