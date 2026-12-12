@@ -81,7 +81,9 @@ export function drawCard(o, im, cv = document.createElement('canvas')) {
   c.fillStyle = o.color; c.fillRect(0, 0, CW, CH);
   const L = twoLines(o.title), m = 30, shot = '#0c1420';
   c.textAlign = 'left';
-  if (o.layout === 'band') {
+  if (o.clean) {
+    c.save(); rr(c, 18, 18, CW - 36, CH - 36, 22); c.clip(); cover(c, im, 18, 18, CW - 36, CH - 36, 0, shot, o.fit !== 'cover'); c.restore();
+  } else if (o.layout === 'band') {
     c.save(); rr(c, m, 168, CW - m * 2, CH - 168 - m, 18); c.clip(); cover(c, im, m, 168, CW - m * 2, CH - 168 - m, 0, shot, o.fit !== 'cover'); c.restore();
     const s = fit(c, L, (z) => `500 ${z}px ${SERIF}`, 66, 640);
     c.fillStyle = o.ink; c.textBaseline = 'alphabetic'; c.letterSpacing = `${-s * 0.015}px`;
