@@ -104,16 +104,14 @@ export default function PrintGallery({ items, onInspect }) {
 
   /* ---------- info card beside the frame being looked at ---------- */
   const placeCard = useCallback(() => {
-    const r = engineRef.current?.focusRect(), stage = stageRef.current;
+    const eng = engineRef.current, stage = stageRef.current;
+    const r = eng?.focusRect();
     if (!r || !stage) { setPlace(null); return; }
-    const W = stage.clientWidth, H = stage.clientHeight, g = 20;
-    const room = W - (r.x + r.w) - g * 2;
-    if (room >= 260) {
-      const w = Math.min(CARD_W, room);
-      setPlace({ side: true, left: r.x + r.w + g + Math.max(0, (room - w) / 2) * 0.25, top: Math.max(g, Math.min(r.y + r.h / 2, H - g)), width: w });
-    } else {
-      setPlace({ side: false, top: Math.min(r.y + r.h + 12, H - 120) });
-    }
+    const W = stage.clientWidth, H = stage.clientHeight;
+    // Keep clear of the arrows on the left and Bolt on the right.
+    const fit = eng.frameWithCard({ card: CARD_W, gap: 28, pad: W >= 1100 ? 120 : 84 });
+    if (fit) setPlace({ side: true, left: fit.card.left, top: fit.card.top, width: fit.card.width });
+    else setPlace({ side: false, top: Math.min(r.y + r.h + 12, H - 120) });
   }, []);
   useEffect(() => {
     if (mode !== 'focus') { setPlace(null); return undefined; }
