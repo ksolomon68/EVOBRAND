@@ -71,7 +71,7 @@ export const FLAGSHIP = [
     title: 'VibeHyr',
     category: 'Web Development',
     industry: 'Education',
-    image: '/projects/vibehyr.png',
+    image: '/projects/optimized/vibehyr-1280.webp',
     highlights: ['4 Core Courses', 'Daily Journaling', 'Community'],
     description: 'Build your reality. Where neuroscience meets Neville Goddard. Master your internal state through structured courses, daily journaling, and community.',
     link: 'https://vibehyr.com/'
@@ -225,6 +225,17 @@ export const DASHBOARD_DEMOS = [
 ];
 
 export const RECENT_LAUNCHES = [
+  {
+    id: 322,
+    title: 'VibeHyr',
+    subtitle: 'Mindset & Manifestation Courses',
+    category: 'Web Development',
+    industry: 'Education',
+    image: '/projects/optimized/vibehyr-1280.webp',
+    highlights: ['Structured Courses', 'Nightly Revision Journaling', 'Member Community'],
+    description: 'Learning platform where neuroscience meets Neville Goddard, with structured courses, nightly revision journaling and a member community, set against an interactive 3D brain.',
+    link: 'https://vibehyr.com/'
+  },
   {
     id: 315,
     title: 'CodeRed Business Solutions',
