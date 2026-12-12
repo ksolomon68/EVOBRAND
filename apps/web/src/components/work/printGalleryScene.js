@@ -107,15 +107,15 @@ export function createPrintGallery({ canvas, items, reduce, onCurrent, onMode, o
   const haloTex = keep(radial('rgba(34,200,229,0.14)', 'rgba(34,200,229,0)', 0));
   const shadowTex = keep(radial('rgba(0,0,0,0.55)', 'rgba(0,0,0,0)', 0.3));
 
-  // Screenshots: one texture per project. Default crops to cover (top-anchored);
-  // items with fit === 'contain' show the full uncropped screenshot letterboxed cleanly.
+  // Screenshots: one texture per project. Default fits the whole screenshot;
+  // every item shows the full uncropped screenshot, letterboxed cleanly, unless it sets fit: 'cover'.
   const loader = new THREE.TextureLoader();
   let loaded = 0;
   const textures = items.map((item) => {
     const t = loader.load(item.image, (tex) => {
       const img = tex.image;
       const ia = img.width / img.height;
-      if (item.fit === 'contain') {
+      if (item.fit !== 'cover') {
         const cw = 1024;
         const ch = Math.round(cw / ASPECT);
         const c = document.createElement('canvas');

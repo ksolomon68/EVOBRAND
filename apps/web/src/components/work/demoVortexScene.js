@@ -24,11 +24,23 @@ function rr(c, x, y, w, h, r) {
   c.beginPath();
   if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
 }
-function cover(c, im, x, y, w, h, fy, bg) {
-  c.fillStyle = bg; c.fillRect(x, y, w, h);
+/** Edge colour of a screenshot (top-left and bottom-left pixels averaged), so a letterbox blends in. */
+function edge(im) {
+  try {
+    const t = document.createElement('canvas'); t.width = 1; t.height = 2;
+    const tc = t.getContext('2d');
+    tc.drawImage(im, 4, 4, 1, 1, 0, 0, 1, 1);
+    tc.drawImage(im, 4, im.naturalHeight - 5, 1, 1, 0, 1, 1, 1);
+    const d = tc.getImageData(0, 0, 1, 2).data;
+    return `rgb(${(d[0] + d[4]) >> 1},${(d[1] + d[5]) >> 1},${(d[2] + d[6]) >> 1})`;
+  } catch { return null; }
+}
+/** Fill a window with a screenshot: cropped to cover, or whole (letterboxed) when contain is set. */
+function cover(c, im, x, y, w, h, fy, bg, contain) {
+  c.fillStyle = (contain && im && im.naturalWidth && edge(im)) || bg; c.fillRect(x, y, w, h);
   if (!im || !im.naturalWidth) return;
-  const s = Math.max(w / im.naturalWidth, h / im.naturalHeight), iw = im.naturalWidth * s, ih = im.naturalHeight * s;
-  c.drawImage(im, x + (w - iw) / 2, y + (h - ih) * fy, iw, ih);
+  const s = (contain ? Math.min : Math.max)(w / im.naturalWidth, h / im.naturalHeight), iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+  c.drawImage(im, x + (w - iw) / 2, y + (h - ih) * (contain ? 0.5 : fy), iw, ih);
 }
 function fit(c, lines, font, start, max) {
   let s = start;
@@ -70,7 +82,7 @@ export function drawCard(o, im, cv = document.createElement('canvas')) {
   const L = twoLines(o.title), m = 30, shot = '#0c1420';
   c.textAlign = 'left';
   if (o.layout === 'band') {
-    c.save(); rr(c, m, 168, CW - m * 2, CH - 168 - m, 18); c.clip(); cover(c, im, m, 168, CW - m * 2, CH - 168 - m, 0, shot); c.restore();
+    c.save(); rr(c, m, 168, CW - m * 2, CH - 168 - m, 18); c.clip(); cover(c, im, m, 168, CW - m * 2, CH - 168 - m, 0, shot, o.fit !== 'cover'); c.restore();
     const s = fit(c, L, (z) => `500 ${z}px ${SERIF}`, 66, 640);
     c.fillStyle = o.ink; c.textBaseline = 'alphabetic'; c.letterSpacing = `${-s * 0.015}px`;
     const lh = s * 0.98, y0 = 168 / 2 - (lh * L.length) / 2 + s * 0.78;
@@ -78,7 +90,7 @@ export function drawCard(o, im, cv = document.createElement('canvas')) {
     c.letterSpacing = '0px';
     pill(c, 'LIVE DEMO', CW - m - 10, 64, 26, o.ink, o.color);
   } else if (o.layout === 'side') {
-    c.save(); rr(c, 250, m, CW - 250 - m, CH - m * 2, 18); c.clip(); cover(c, im, 250, m, CW - 250 - m, CH - m * 2, 0, shot); c.restore();
+    c.save(); rr(c, 250, m, CW - 250 - m, CH - m * 2, 18); c.clip(); cover(c, im, 250, m, CW - 250 - m, CH - m * 2, 0, shot, o.fit !== 'cover'); c.restore();
     c.save(); c.translate(m + 8, CH - m - 4); c.rotate(-Math.PI / 2);
     const U = L.map((l) => l.toUpperCase());
     const s = fit(c, U, (z) => `700 ${z}px ${LABEL}`, 92, CH - m * 2 - 40);
@@ -86,7 +98,7 @@ export function drawCard(o, im, cv = document.createElement('canvas')) {
     U.forEach((l, i) => c.fillText(l, 0, i * s * 0.98));
     c.restore(); c.letterSpacing = '0px';
   } else {
-    c.save(); rr(c, 18, 18, CW - 36, CH - 36, 22); c.clip(); cover(c, im, 18, 18, CW - 36, CH - 36, 0, shot);
+    c.save(); rr(c, 18, 18, CW - 36, CH - 36, 22); c.clip(); cover(c, im, 18, 18, CW - 36, CH - 36, 0, shot, o.fit !== 'cover');
     const g = c.createLinearGradient(0, CH * 0.32, 0, CH);
     g.addColorStop(0, 'rgba(4,8,15,0)'); g.addColorStop(1, 'rgba(4,8,15,0.86)');
     c.fillStyle = g; c.fillRect(0, 0, CW, CH); c.restore();

@@ -4360,6 +4360,7 @@ body:has(.cta-band) .site-footer__statement { display: none; }
 .pg-page__media img.is-contain,
 .pg-card i img.is-contain,
 .launch__media img.is-contain,
+.demo-x__screen img.is-contain,
 .launches-index__thumb img.is-contain {
   object-fit: contain;
   object-position: center;
