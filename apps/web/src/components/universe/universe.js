@@ -130,9 +130,9 @@ export function createUniverse(root, opts) {
 
   const reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = window.matchMedia('(pointer: coarse)').matches;
-  // Phones and tablets start with motion paused: still scenes, no clips or zoom.
-  // Visitors can still turn it on with the motion button.
-  let reduce = reduceMq.matches || coarse || window.innerWidth <= 760;
+  // Motion starts on everywhere, phones included, unless the visitor asked their
+  // system for reduced motion. Anyone can pause it with the motion button.
+  let reduce = reduceMq.matches;
   // Touch screens get no depth parallax: with no mouse it only drifts on its own, and
   // combined with momentum scrolling it reads as the background shaking.
   const isStill = () => reduce || coarse;

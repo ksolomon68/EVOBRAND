@@ -189,7 +189,7 @@ export default function UniverseHome() {
                 See it working.<br />
                 <em>Open a live portal.</em>
               </h2>
-              <p className="uni-lead">Ten working portals built for real industries. Keep scrolling and they fly in.</p>
+              <p className="uni-lead">Thirteen working portals built for real industries. Keep scrolling and they fly in.</p>
             </div>
             <a className="uni-next" href="#live-demos">Explore the live demos <span aria-hidden="true">&darr;</span></a>
           </section>
