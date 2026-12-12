@@ -65,7 +65,7 @@ export default function LaunchGallery({ items }) {
                     <span className="launch__media">
                       <img
                         src={item.image}
-                        className={item.fit === 'contain' ? 'is-contain' : undefined}
+                        className={item.fit !== 'cover' ? 'is-contain' : undefined}
                         alt={`${item.title} website`}
                         loading="lazy"
                         decoding="async"

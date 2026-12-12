@@ -270,7 +270,7 @@ export default function PrintGallery({ items, onInspect }) {
                       <img
                         ref={pimgRef}
                         src={open.image}
-                        className={open.fit === 'contain' ? 'is-contain' : undefined}
+                        className={open.fit !== 'cover' ? 'is-contain' : undefined}
                         alt={`${open.title} website`}
                         decoding="async"
                       />
@@ -309,7 +309,7 @@ export default function PrintGallery({ items, onInspect }) {
                       const j = (openIdx + k) % items.length, it = items[j];
                       return (
                         <button key={it.id} type="button" className="pg-card" onClick={() => switchProject(j)}>
-                          <i><img src={it.image} className={it.fit === 'contain' ? 'is-contain' : undefined} alt="" loading="lazy" decoding="async" /></i>
+                          <i><img src={it.image} className={it.fit !== 'cover' ? 'is-contain' : undefined} alt="" loading="lazy" decoding="async" /></i>
                           <b>{shortTitle(it.title)}</b>
                           <small>{it.industry}</small>
                         </button>
