@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, ExternalLink, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import LaunchGallery from '@/components/work/LaunchGallery.jsx';
+import { PALETTE } from '@/components/work/cardPalette.js';
 
 function webglAvailable() {
   try {
@@ -15,6 +16,7 @@ function webglAvailable() {
 
 const pad = (n) => String(n).padStart(2, '0');
 const shortTitle = (t) => t.split(/\s[—–-]\s/)[0];
+const host = (u) => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
 /**
  * Recent launches as a walk-through gallery (MotionSites "Print Gallery" template):
@@ -30,7 +32,6 @@ export default function PrintGallery({ items, onInspect }) {
   const [current, setCurrent] = useState(0);
   const [openIdx, setOpenIdx] = useState(null);
   const [ready, setReady] = useState(false);
-  const [detailsOn, setDetailsOn] = useState(false);
 
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
@@ -105,13 +106,13 @@ export default function PrintGallery({ items, onInspect }) {
 
   /* ---------- project page ---------- */
   const flyFrom = useCallback((rect, i) => {
-    const stage = stageRef.current, img = pimgRef.current;
-    if (!stage || !img || !rect || reduce) return;
+    // The framed card flies out of the wall into place, like a demo portal does.
+    const stage = stageRef.current, img = pimgRef.current?.parentElement;
+    if (!stage || !img || !rect || reduce || !items[i]) return;
     const s = stage.getBoundingClientRect(), to = img.getBoundingClientRect();
     if (!to.width) return;
-    const fl = document.createElement('img');
-    fl.src = items[i].image; fl.alt = '';
-    fl.className = 'pg-flyer';
+    const fl = img.cloneNode(true);
+    fl.classList.add('pg-flyer');
     Object.assign(fl.style, { width: `${to.width}px`, height: `${to.height}px` });
     document.body.appendChild(fl);
     img.style.visibility = 'hidden';
@@ -124,13 +125,10 @@ export default function PrintGallery({ items, onInspect }) {
 
   function openProject(i, rect) {
     setOpenIdx(i);
-    setDetailsOn(false);
     engineRef.current?.setPaused(true);
     requestAnimationFrame(() => {
-      if (pageRef.current) pageRef.current.scrollTop = 0;
       flyFrom(rect, i);
       backRef.current?.focus({ preventScroll: true });
-      setTimeout(() => setDetailsOn(true), reduce ? 0 : 450);
     });
   }
 
@@ -144,12 +142,8 @@ export default function PrintGallery({ items, onInspect }) {
 
   const switchProject = (i) => {
     setOpenIdx(i);
-    setDetailsOn(false);
-    requestAnimationFrame(() => {
-      pageRef.current?.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
-      setTimeout(() => setDetailsOn(true), reduce ? 0 : 250);
-    });
   };
+  const stepProject = (dir) => switchProject((openIdx + dir + items.length) % items.length);
 
   /* ---------- input ---------- */
   const local = (e) => {
@@ -253,7 +247,9 @@ export default function PrintGallery({ items, onInspect }) {
 
           <section
             ref={pageRef}
-            className={`pg-page${open ? ' is-on' : ''}`}
+            className={`pg-page pg-case${open ? ' is-on' : ''}`}
+            onClick={(e) => { if (e.target === e.currentTarget) closeProject(); }}
+            onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); stepProject(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); stepProject(-1); } }}
             aria-label={open ? open.title : undefined}
             aria-hidden={!open}
             onPointerDown={(e) => e.stopPropagation()}
@@ -261,63 +257,49 @@ export default function PrintGallery({ items, onInspect }) {
           >
             {open && (
               <>
-                <div className="pg-page__grid">
-                  <div className="pg-page__left">
-                    <button ref={backRef} type="button" className="pg-back" onClick={closeProject}>
-                      <ArrowLeft size={16} aria-hidden="true" /> Back to the gallery
-                    </button>
-                    <div className="pg-page__media">
-                      <img
-                        ref={pimgRef}
-                        src={open.image}
-                        className={open.fit !== 'cover' ? 'is-contain' : undefined}
-                        alt={`${open.title} website`}
-                        decoding="async"
-                      />
-                    </div>
-                    <p className={`pg-page__meta${detailsOn ? ' is-on' : ''}`}>
-                      <span>{pad(openIdx + 1)} / {pad(items.length)}</span>
-                      <span>{open.category}</span>
-                    </p>
+                <div className="vx-slot pg-case__slot" aria-hidden="true">
+                  <div className="pg-case__card" style={{ '--card': PALETTE[openIdx % PALETTE.length].color }}>
+                    <img
+                      ref={pimgRef}
+                      key={openIdx}
+                      src={open.image}
+                      className={open.fit !== 'cover' ? 'is-contain' : undefined}
+                      alt=""
+                      decoding="async"
+                    />
                   </div>
-                  <div className={`pg-page__right${detailsOn ? ' is-on' : ''}`}>
-                    <p className="pg-page__industry">{open.industry}</p>
-                    <h3 className="pg-page__title">{open.title}</h3>
-                    <p className="pg-page__desc">{open.description}</p>
-                    {open.highlights?.length > 0 && (
-                      <div className="pg-page__grp">
-                        <p className="pg-page__label">Highlights</p>
-                        <ul className="pg-chips">
-                          {open.highlights.map((h) => <li key={h}>{h}</li>)}
-                        </ul>
-                      </div>
+                </div>
+                <div key={openIdx} className="vx-panel" style={{ '--c': PALETTE[openIdx % PALETTE.length].dot }}>
+                  <p className="vx-k" style={{ '--i': 0 }}><i /> Launch {pad(openIdx + 1)} / {pad(items.length)} · {open.industry}</p>
+                  <h3 className="vx-h" style={{ '--i': 1 }}>{open.title}</h3>
+                  {(open.subtitle || open.category) && <p className="vx-t" style={{ '--i': 2 }}>{open.subtitle || open.category}</p>}
+                  <p className="vx-p" style={{ '--i': 3 }}>{open.description}</p>
+                  {open.highlights?.length > 0 && (
+                    <ul className="vx-chips" style={{ '--i': 4 }} aria-label="Highlights">
+                      {open.highlights.map((h) => <li key={h}>{h}</li>)}
+                    </ul>
+                  )}
+                  <dl className="vx-dl" style={{ '--i': 5 }}>
+                    <div><dt>Industry</dt><dd>{open.industry}</dd></div>
+                    {open.link && <div><dt>Address</dt><dd>{host(open.link)}</dd></div>}
+                  </dl>
+                  <div className="vx-acts" style={{ '--i': 6 }}>
+                    {open.link && (
+                      <a className="vx-cta" href={open.link} target="_blank" rel="noopener noreferrer">
+                        Visit the live site <ArrowUpRight size={16} aria-hidden="true" />
+                        <span className="sr-only"> (opens in new tab)</span>
+                      </a>
                     )}
-                    <div className="pg-page__buy">
-                      {open.link && (
-                        <a className="pg-visit" href={open.link} target="_blank" rel="noopener noreferrer">
-                          VISIT THE LIVE SITE <ExternalLink size={16} aria-hidden="true" /><span className="sr-only"> (opens in new tab)</span>
-                        </a>
-                      )}
-                      <Link className="pg-start" to="/book-consultation" data-cta="work-gallery-start">START A PROJECT LIKE THIS</Link>
+                    <div className="vx-pager">
+                      <button type="button" className="vx-round" aria-label="Previous project" onClick={() => stepProject(-1)}><ChevronLeft size={18} aria-hidden="true" /></button>
+                      <button type="button" className="vx-round" aria-label="Next project" onClick={() => stepProject(1)}><ChevronRight size={18} aria-hidden="true" /></button>
                     </div>
                   </div>
+                  <p className="vx-more" style={{ '--i': 7 }}>
+                    Want one like it? <Link to="/book-consultation" data-cta="work-gallery-start">Start a project like this</Link>
+                  </p>
                 </div>
-                <div className={`pg-coll${detailsOn ? ' is-on' : ''}`}>
-                  <h4>MORE LAUNCHES</h4>
-                  <div className="pg-cards">
-                    {[1, 2, 3, 4].map((k) => {
-                      const j = (openIdx + k) % items.length, it = items[j];
-                      return (
-                        <button key={it.id} type="button" className="pg-card" onClick={() => switchProject(j)}>
-                          <i><img src={it.image} className={it.fit !== 'cover' ? 'is-contain' : undefined} alt="" loading="lazy" decoding="async" /></i>
-                          <b>{shortTitle(it.title)}</b>
-                          <small>{it.industry}</small>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                <button type="button" className="pg-close" onClick={closeProject} aria-label="Close project"><X aria-hidden="true" /></button>
+                <button ref={backRef} type="button" className="vx-round vx-close" onClick={closeProject} aria-label="Back to the gallery"><X size={18} aria-hidden="true" /></button>
               </>
             )}
           </section>

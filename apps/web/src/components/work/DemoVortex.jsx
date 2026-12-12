@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import DemoExplorer from '@/components/work/DemoExplorer.jsx';
+import { PALETTE } from '@/components/work/cardPalette.js';
 
 /*
  * Live demos as a scroll-driven spiral (MotionSites "Racing Portfolio" layout,
@@ -11,13 +12,6 @@ import DemoExplorer from '@/components/work/DemoExplorer.jsx';
 
 const HEADER = 80; // sticky site header height; the stage pins just below it
 const FADE = 0.14; // share of the viewport the fadeIn variant spends fading in (matches .vx--home)
-const PALETTE = [
-  { color: '#22c8e5', ink: '#04203a', dot: '#22c8e5' },
-  { color: '#003258', ink: '#f5f8fb', dot: '#4aa8e8' },
-  { color: '#f5f8fb', ink: '#003258', dot: '#f5f8fb' },
-  { color: '#1a2332', ink: '#5cd6ea', dot: '#5cd6ea' },
-  { color: '#0b4a7a', ink: '#f5f8fb', dot: '#7cc4f0' },
-];
 const LAYOUTS = ['band', 'full', 'side'];
 const pad = (v) => String(v).padStart(2, '0');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -61,6 +55,7 @@ export default function DemoVortex({ demos, backdrop, backdropSmall, backdropZoo
   const barRef = useRef(null);
   const followRef = useRef(null);
   const sceneRef = useRef(null);
+  const artRef = useRef({ canvases: [], images: [], draw: null });
   const curRef = useRef(0);
   const hovRef = useRef(-1);
   const openRef = useRef(null);
@@ -98,6 +93,7 @@ export default function DemoVortex({ demos, backdrop, backdropSmall, backdropZoo
     import('@/components/work/demoVortexScene.js').then(({ DemoVortex: Vortex, drawCard }) => {
       if (cancelled || !stageRef.current) return;
       const canvases = cards.map((c) => drawCard(c, null));
+      artRef.current = { canvases, images: [], draw: drawCard };
       try {
         scene = new Vortex(stageRef.current, {
           canvases,
@@ -133,7 +129,8 @@ export default function DemoVortex({ demos, backdrop, backdropSmall, backdropZoo
         im.src = c.image;
         Promise.all([im.decode().catch(() => {}), fonts]).then(() => {
           if (cancelled) return;
-          drawCard(c, im, canvases[i]);
+          artRef.current.images[i] = im;
+          drawCard({ ...c, clean: openRef.current === i }, im, canvases[i]);
           scene.refresh(i);
         });
       });
@@ -206,7 +203,17 @@ export default function DemoVortex({ demos, backdrop, backdropSmall, backdropZoo
     sceneRef.current?.setHover(i);
     setHovered(i);
   };
+  // An open card shows only its framed screenshot; the big title comes back once it has flown home.
+  const paint = useCallback((i, clean) => {
+    const a = artRef.current, im = a.images[i];
+    if (i == null || !a.draw || !im) return;
+    a.draw({ ...cards[i], clean }, im, a.canvases[i]);
+    sceneRef.current?.refresh(i);
+  }, [cards]);
   const openCase = (i) => {
+    const prev = openRef.current;
+    if (prev !== null && prev !== i) paint(prev, false);
+    paint(i, true);
     setIndexOpen(false);
     setHover(-1);
     sceneRef.current?.open(i);
@@ -214,10 +221,12 @@ export default function DemoVortex({ demos, backdrop, backdropSmall, backdropZoo
     setOpenIdx(i);
   };
   const closeCase = useCallback(() => {
+    const i = openRef.current;
+    if (i !== null) setTimeout(() => { if (openRef.current !== i) paint(i, false); }, reduced ? 0 : 900);
     sceneRef.current?.open(null);
     setOpenIdx(null);
     stageRef.current?.focus({ preventScroll: true });
-  }, []);
+  }, [paint, reduced]);
   const step = (dir) => {
     if (openRef.current !== null) openCase((openRef.current + dir + N) % N);
     else scrollToIdx(clamp(curRef.current + dir, 0, N - 1));
