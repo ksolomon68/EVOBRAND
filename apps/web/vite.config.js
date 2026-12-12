@@ -11,11 +11,16 @@ import { defineConfig } from 'vite';
 function universeVersion() {
 	const dir = path.resolve(__dirname, 'public/universe');
 	const hash = crypto.createHash('sha1');
-	try {
-		for (const name of fs.readdirSync(dir).sort()) {
-			hash.update(name);
-			hash.update(fs.readFileSync(path.join(dir, name)));
+	const walk = (d) => {
+		for (const ent of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+			const full = path.join(d, ent.name);
+			hash.update(path.relative(dir, full));
+			if (ent.isDirectory()) walk(full);
+			else hash.update(fs.readFileSync(full));
 		}
+	};
+	try {
+		walk(dir);
 	} catch {
 		return '';
 	}
