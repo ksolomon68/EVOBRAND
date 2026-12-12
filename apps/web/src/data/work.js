@@ -215,6 +215,39 @@ export const RECENT_LAUNCHES = [
     link: 'https://evobrand.net/codered/index1.html'
   },
   {
+    id: 317,
+    title: 'The Crowther Group',
+    subtitle: 'Commercial General Contractors',
+    category: 'Web Development',
+    industry: 'Construction',
+    image: '/projects/optimized/crowther-1280.webp',
+    highlights: ['CMAR & Design-Build', 'Recent Projects', 'Operations Dashboard'],
+    description: 'Website and operations portal for a North Texas commercial general contractor delivering CMAR, design-build, healthcare, education, corporate office and multi-site retail programs.',
+    link: 'https://evobrand.net/crowther/'
+  },
+  {
+    id: 318,
+    title: 'iFORTRISS',
+    subtitle: 'CMMC Assessment Readiness',
+    category: 'Web Development',
+    industry: 'Cybersecurity',
+    image: '/projects/optimized/ifortriss-1280.webp',
+    highlights: ['Readiness Check', 'Client Console', 'Consultation Requests'],
+    description: 'Scroll-driven website for a certified CMMC assessor, with a readiness check and a client console that show organizations where they stand before assessment.',
+    link: 'https://evobrandconcepts.com/ifortriss1/'
+  },
+  {
+    id: 319,
+    title: 'True Releaf Monroe',
+    subtitle: 'CBD & Hemp Store',
+    category: 'Web Development',
+    industry: 'Retail',
+    image: '/projects/optimized/truereleaf-1280.webp',
+    highlights: ['Products & Specials', 'Members-Only Lounge', 'Store Directions'],
+    description: 'Website for a Monroe, Louisiana CBD and hemp store with a members-only lounge, weekly specials and directions to the shop.',
+    link: 'https://evobrand.net/truereleaf/'
+  },
+  {
     id: 20,
     title: 'RBCA CDC',
     category: 'Web Development',
