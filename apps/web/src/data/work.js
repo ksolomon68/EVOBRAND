@@ -193,6 +193,17 @@ export const DASHBOARD_DEMOS = [
 
 export const RECENT_LAUNCHES = [
   {
+    id: 315,
+    title: 'CodeRed Business Solutions',
+    subtitle: 'Transit & Rail Engineering',
+    category: 'Web Development',
+    industry: 'Transportation',
+    image: '/projects/optimized/codered-1280.webp',
+    highlights: ['Enterprise Asset Management', 'SDVOSB & M/DBE Certified', 'Delivery Workspace'],
+    description: 'Website for a certified SDVOSB and M/DBE transit consulting and engineering firm with more than 50 years of combined experience in bus and rail operations, State of Good Repair and Enterprise Asset Management across 13 states.',
+    link: 'https://evobrand.net/codered/index1.html'
+  },
+  {
     id: 20,
     title: 'RBCA CDC',
     category: 'Web Development',
@@ -289,7 +300,7 @@ export const RECENT_LAUNCHES = [
     title: 'NELA Sickle Cell Foundation',
     category: 'Web Development',
     industry: 'Healthcare',
-    image: '/projects/nela-sickle-cell.jpg',
+    image: '/projects/optimized/nela-1280.webp',
     highlights: ['Health Advocacy', 'Community Outreach', 'Online Donations'],
     description: 'Northeast Louisiana Sickle Cell Anemia Foundation - Making a Difference Today.',
     link: 'https://nelascaf.org/'
