@@ -202,7 +202,7 @@ export default function UniverseHome() {
               height="1140"
               decoding="async"
             />
-            <p className="uni-says">Welcome to EVOBRAND! Come on in and let me show you around.</p>
+            <p className="uni-says">So glad you&rsquo;re here! Come see what we&rsquo;re building.</p>
             <figcaption>
               <strong>KEISHA</strong>
               <span>Founder / CEO</span>
