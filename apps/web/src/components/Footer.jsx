@@ -161,6 +161,7 @@ export default function Footer() {
             <ul>
               <li><a href="mailto:info@evobrand.net">info@evobrand.net<span className="sr-only"> (opens your email application)</span></a></li>
               <li><a href="tel:+12145314427">+1 214-531-4427</a></li>
+              <li><a href="/card/?s=website">Keisha’s digital card</a></li>
               <li className="sf-col__note">Dallas–Fort Worth, Texas<br />Serving clients nationwide</li>
             </ul>
           </div>

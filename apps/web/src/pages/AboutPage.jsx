@@ -306,6 +306,11 @@ export default function AboutPage() {
             which connects skilled trade workers and small businesses with government prime contractors; and ChamberCore,
             which runs chambers of commerce.
           </p>
+          <p>
+            <a className="evo-btn evo-btn--primary" href="/card/?s=website" data-cta="about-founder-card">
+              Meet me in 3D
+            </a>
+          </p>
         </div>
       </FrameScrub>
 
