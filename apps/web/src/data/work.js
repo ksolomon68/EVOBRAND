@@ -436,24 +436,17 @@ export const RECENT_LAUNCHES = [
 
 export const TESTIMONIALS = [
   {
-    name: 'Marcus T.',
-    company: 'Civic Initiative',
-    role: 'Project Director',
-    quote: 'Keisha and the EVOBRAND team were exactly what we needed. They took a complex set of requirements for our public portal and built a platform our community actually loves using. The communication was stellar from day one.',
+    name: 'Sam Manzanares',
+    company: 'Texas Credit Union Department',
+    role: 'IT Business Analyst',
+    quote: 'Our new platform looks absolutely amazing! The flow of the website is also great. I had an idea of how I wanted the Forms and Publication section to flow, but it was difficult to express. This organization is perfect.',
     rating: 5
   },
   {
-    name: 'Elena Rodriguez',
-    company: 'Growth Partners',
-    role: 'Founder',
-    quote: "We struggled for months trying to piece together a coherent brand identity. EVOBRAND stepped in, mapped out a clear strategy, and completely overhauled our web presence. Our conversion rate has literally doubled since the relaunch.",
-    rating: 5
-  },
-  {
-    name: 'David S.',
-    company: 'B2B Solutions Group',
-    role: 'Operations Lead',
-    quote: 'Finding an agency that actually understands both complex backend systems and high-end design is rare. EVOBRAND delivered a custom web application that replaced three legacy tools we were using. We couldn\'t be happier with the result.',
+    name: 'Stephanie Bloom',
+    company: 'Google Review',
+    role: 'Website client',
+    quote: 'It was a streamlined process and Keisha was professional and prompt. She delivered a fantastic website, exactly how I wanted it. Her creativity is inspiring and I know my guests will feel the same when they see my site!',
     rating: 5
   }
 ];
