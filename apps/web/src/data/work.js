@@ -436,6 +436,13 @@ export const RECENT_LAUNCHES = [
 
 export const TESTIMONIALS = [
   {
+    name: 'Sam Manzanares',
+    company: 'Texas Credit Union Department',
+    role: 'IT Business Analyst',
+    quote: 'Our new platform looks absolutely amazing! The flow of the website is also great. I had an idea of how I wanted the Forms and Publication section to flow, but it was difficult to express. This organization is perfect.',
+    rating: 5
+  },
+  {
     name: 'Marcus T.',
     company: 'Civic Initiative',
     role: 'Project Director',
