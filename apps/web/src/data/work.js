@@ -230,6 +230,18 @@ export const DASHBOARD_DEMOS = [
 
 export const RECENT_LAUNCHES = [
   {
+    id: 323,
+    title: 'Liberation Counseling & Consulting',
+    subtitle: 'Trauma-Informed Therapy Practice',
+    category: 'Web Development',
+    industry: 'Mental Health',
+    image: '/projects/optimized/liberation-1280.webp',
+    fit: 'contain',
+    highlights: ['Individual & Group Therapy', 'Signature Programs', 'Telehealth & 15-Min Consults'],
+    description: 'Website for a trauma-informed, systems-aware therapy practice serving adults navigating burnout, chronic stress and major life transitions, with individual therapy, groups, signature programs and organizational consulting.',
+    link: 'https://liberationcounseling.net/'
+  },
+  {
     id: 322,
     title: 'VibeHyr',
     subtitle: 'Mindset & Manifestation Courses',
