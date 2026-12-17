@@ -9,7 +9,7 @@ import {
   Users, Eye, MousePointerClick, RefreshCw, AlertCircle, Zap,
   Globe, Monitor, Smartphone, Tablet, TrendingUp, Activity,
   ArrowUpRight, MapPin, Chrome, Wifi, Clock, BarChart2,
-  Send, CheckCircle2, XCircle, HeartPulse,
+  Send, CheckCircle2, XCircle, HeartPulse, Contact, UserPlus, Volume2,
 } from 'lucide-react';
 import { sendTestHit } from '@/lib/analytics.js';
 
@@ -50,6 +50,7 @@ const TABS = [
   { key: 'geo',        label: 'Geographic', icon: Globe },
   { key: 'devices',    label: 'Devices',    icon: Monitor },
   { key: 'engagement', label: 'Engagement', icon: Activity },
+  { key: 'card',       label: 'Digital Card', icon: Contact },
 ];
 
 const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
@@ -778,6 +779,124 @@ function EngagementTab({ engagement, realtime, loading }) {
   );
 }
 
+// ─── Digital Card Tab ─────────────────────────────────────────────────────────
+// Stats for evobrand.net/card/, read by the API from the card's own log file.
+const CARD_RANGES = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'All time']];
+
+function CardBars({ items, labelKey, valueKey }) {
+  const max = Math.max(0, ...items.map(i => i[valueKey]));
+  if (!max) {
+    return <p className="px-6 py-8 text-sm text-center" style={{ color: 'rgba(255,255,255,0.35)' }}>Nothing yet in this period.</p>;
+  }
+  return (
+    <ul className="p-6 space-y-3">
+      {items.map(i => (
+        <li key={i[labelKey]}>
+          <div className="flex justify-between gap-3 text-sm mb-1">
+            <span className="text-white break-words min-w-0">{i[labelKey]}</span>
+            <span className="font-semibold text-white tabular-nums">{i[valueKey]}</span>
+          </div>
+          <div className="h-1.5 rounded-full" style={{ background: 'rgba(255,255,255,0.06)' }}>
+            <div className="h-full rounded-full" style={{ width: i[valueKey] ? `${barWidth(i[valueKey], max)}%` : 0, background: CYAN }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CardTab() {
+  const [days, setDays] = useState(30);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const token = localStorage.getItem('evobrand_token');
+      const r = await fetch(`${API_BASE}/card?days=${days}`, { headers: { Authorization: `Bearer ${token}` } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Card stats failed (${r.status})`);
+      setData(j);
+    } catch (e) {
+      setError(e.message);
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [days]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const busiest = data ? Math.max(0, ...data.daily.map(d => d.visits)) : 0;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex gap-1 flex-wrap">
+          {CARD_RANGES.map(([d, l]) => (
+            <button key={d} onClick={() => setDays(d)}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium"
+              style={days === d
+                ? { background: `${CYAN}1a`, color: CYAN, border: `1px solid ${CYAN}40` }
+                : { color: 'rgba(255,255,255,0.5)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <a href="/card/stats.php" target="_blank" rel="noopener noreferrer"
+           className="flex items-center gap-1.5 text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>
+          Open card stats page <ArrowUpRight size={12} />
+        </a>
+      </div>
+
+      {error && (
+        <div className="rounded-xl px-4 py-3 text-sm flex items-center gap-2" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5' }}>
+          <AlertCircle size={14} /> {error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={Eye} label="Card visits" value={loading ? '…' : data?.visits} />
+        <StatCard icon={UserPlus} label="New visitors" value={loading ? '…' : data?.newVisitors} accent={VIOLET} />
+        <StatCard icon={Contact} label="Save contact taps" value={loading ? '…' : data?.saves} accent={EMERALD} />
+        <StatCard icon={Volume2} label="Greeting plays" value={loading ? '…' : data?.greetings} accent={AMBER} />
+      </div>
+
+      <SectionCard title={`Visits per day${data ? ` · busiest day ${busiest}` : ''}`}>
+        <div className="p-6">
+          {loading ? <Skeleton className="h-48" /> : !data ? null : (
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={data.daily} margin={{ top: 4, right: 4, bottom: 0, left: -10 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                <XAxis dataKey="date" tickFormatter={fmtDate} tick={{ fill: 'rgba(255,255,255,0.35)', fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={28} />
+                <YAxis tick={{ fill: 'rgba(255,255,255,0.35)', fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+                <Bar dataKey="visits" name="Visits" fill={CYAN} radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </SectionCard>
+
+      {data && (
+        <div className="grid lg:grid-cols-3 gap-6">
+          <SectionCard title="What people tapped"><CardBars items={data.taps} labelKey="label" valueKey="count" /></SectionCard>
+          <SectionCard title="Links opened"><CardBars items={data.links} labelKey="label" valueKey="count" /></SectionCard>
+          <SectionCard title="Where visits came from"><CardBars items={data.sources} labelKey="source" valueKey="visits" /></SectionCard>
+        </div>
+      )}
+
+      <p className="text-xs" style={{ color: 'rgba(255,255,255,0.35)' }}>
+        Days are Central time. A save tap means the button was pressed, not that the contact was kept.
+        {data?.days === 0 && ' The chart shows the last 90 days; the totals cover all time.'}
+      </p>
+    </div>
+  );
+}
+
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 export default function AdminAnalyticsPanel() {
   const [tab, setTab] = useState('overview');
@@ -929,6 +1048,7 @@ export default function AdminAnalyticsPanel() {
       {tab === 'geo'        && <GeoTab        geo={geo} loading={loading} />}
       {tab === 'devices'    && <DevicesTab    devices={devices} loading={loading} />}
       {tab === 'engagement' && <EngagementTab engagement={engagement} realtime={realtime} loading={loading} />}
+      {tab === 'card'       && <CardTab />}
     </div>
   );
 }

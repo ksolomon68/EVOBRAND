@@ -557,4 +557,96 @@ router.get('/engagement', async (req, res) => {
   }
 });
 
+// GET /api/analytics/card?days=30 ─────────────────────────────────────────────
+// Stats for Keisha's digital card (evobrand.net/card/). The card is a separate
+// PHP app that appends one JSON line per event — [unixTime, action, source,
+// isNewVisitor] — to card/stats-data.php (its first line is a PHP guard). The
+// API runs on the same cPanel account, so it reads that file directly instead
+// of logging in to card/stats.php. Set CARD_STATS_FILE if the card moves.
+const CARD_TZ = 'America/Chicago';
+const CARD_LABELS = {
+  greet: 'Tap to hear me', save: 'Save contact', ar: 'Put me anywhere',
+  q0: 'What do you do?', q1: 'Are you certified?', q2: 'What have you built?', q3: 'How do we start?',
+  p1: 'Connect', p2: 'Compete', p3: 'Execute', p4: 'Evolve',
+  v1: 'Visit EVOALLIANCE', v2: 'Visit EVOGovCon', v3: 'Visit EVOCore', v4: 'Visit EVOBRAND AI',
+  evo: 'EVOBRAND icon', blinq: 'Blinq', linkedin: 'LinkedIn', instagram: 'Instagram',
+  facebook: 'Facebook', youtube: 'YouTube', call: 'Call', email: 'Email', site: 'Website link',
+};
+const CARD_TAPS = ['greet', 'save', 'ar', 'q0', 'p1', 'p2', 'p3', 'p4', 'q2', 'q1', 'q3', 'v1', 'v2', 'v3', 'v4'];
+const CARD_LINKS = ['evo', 'blinq', 'linkedin', 'instagram', 'facebook', 'youtube', 'call', 'email', 'site'];
+
+function cardStatsCandidates() {
+  const fs = require('fs');
+  const path = require('path');
+  const os = require('os');
+  const list = [];
+  if (process.env.CARD_STATS_FILE) list.push(process.env.CARD_STATS_FILE);
+  list.push(path.join(os.homedir(), 'public_html', 'card', 'stats-data.php'));
+  // apps/api/src/routes → $HOME, for when homedir() isn't the cPanel home
+  list.push(path.resolve(__dirname, '..', '..', '..', '..', '..', 'public_html', 'card', 'stats-data.php'));
+  return { fs, list: [...new Set(list)] };
+}
+
+const cardDayKey = (() => {
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: CARD_TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+  return (ms) => fmt.format(new Date(ms));
+})();
+
+router.get('/card', async (req, res) => {
+  const allowed = [7, 30, 90, 0];
+  const days = allowed.includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  const { fs, list } = cardStatsCandidates();
+  const file = list.find((f) => { try { return fs.statSync(f).isFile(); } catch { return false; } });
+  if (!file) {
+    return res.status(404).json({ error: 'Card stats file not found. Set CARD_STATS_FILE in the API environment to the full path of card/stats-data.php.', tried: list });
+  }
+  try {
+    const lines = (await fs.promises.readFile(file, 'utf8')).split('\n').slice(1);
+    const rows = [];
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      try { const r = JSON.parse(line); if (Array.isArray(r) && r.length === 4) rows.push(r); } catch { /* skip bad line */ }
+    }
+
+    // Day keys (Chicago time) for the chart window, oldest → today.
+    const span = days || 90;
+    const chartKeys = [];
+    const now = Date.now();
+    for (let i = span - 1; i >= 0; i--) chartKeys.push(cardDayKey(now - i * 86400000));
+    const sinceKey = days ? chartKeys[0] : '';
+
+    const count = {}; const sources = {}; const daily = {}; let newVisitors = 0;
+    for (const [t, e, s, n] of rows) {
+      const key = cardDayKey(Number(t) * 1000);
+      if (key < sinceKey) continue;
+      count[e] = (count[e] || 0) + 1;
+      if (e === 'view') {
+        const src = String(s || 'direct');
+        sources[src] = (sources[src] || 0) + 1;
+        daily[key] = (daily[key] || 0) + 1;
+        newVisitors += Number(n) ? 1 : 0;
+      }
+    }
+    const pick = (keys) => keys.map((k) => ({ key: k, label: CARD_LABELS[k] || k, count: count[k] || 0 }))
+      .sort((a, b) => b.count - a.count);
+
+    res.json({
+      days,
+      visits: count.view || 0,
+      newVisitors,
+      saves: count.save || 0,
+      greetings: count.greet || 0,
+      daily: chartKeys.map((date) => ({ date, visits: daily[date] || 0 })),
+      taps: pick(CARD_TAPS),
+      links: pick(CARD_LINKS),
+      sources: Object.entries(sources).map(([source, visits]) => ({ source, visits })).sort((a, b) => b.visits - a.visits),
+      totalEvents: rows.length,
+      firstEvent: rows.length ? new Date(Number(rows[0][0]) * 1000).toISOString() : null,
+    });
+  } catch (err) {
+    console.error('Card stats error:', err.message);
+    res.status(500).json({ error: 'Failed to read card stats' });
+  }
+});
+
 module.exports = router;
