@@ -2,10 +2,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Users, Mail, Plus, Trash2, Send, CheckCircle2, AlertCircle, Loader2, Eye, MousePointerClick, Pencil, X, Check, FileText, Copy } from 'lucide-react';
 import CampaignBlockEditor, { createBlock, blocksToHtml } from './CampaignBlockEditor.jsx';
 import CampaignLivePreview from './CampaignLivePreview.jsx';
+import { portalFetch } from '@/lib/portalFetch';
 
 const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
   ? 'http://localhost:5000' 
   : window.location.origin;
+
+// Every CRM request needs the admin's login.
+const crmFetch = (url, options = {}) => portalFetch(url, {
+  ...options,
+  headers: { ...options.headers, Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` },
+});
 
 const BEIGE = '#b49969';
 
@@ -73,7 +80,7 @@ export default function AdminCRMPanel({ user }) {
 
   const fetchLists = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/crm/lists`);
+      const res = await crmFetch(`${API_BASE}/api/crm/lists`);
       const data = await getJSONOrError(res);
       if (!res.ok) throw new Error(data.error || 'Failed to fetch lists');
       setLists(Array.isArray(data) ? data : []);
@@ -86,7 +93,7 @@ export default function AdminCRMPanel({ user }) {
     setLoadingAudience(true);
     try {
       const url = listId ? `${API_BASE}/api/crm/contacts?list_id=${listId}` : `${API_BASE}/api/crm/contacts`;
-      const res = await fetch(url);
+      const res = await crmFetch(url);
       const data = await getJSONOrError(res);
       if (!res.ok) throw new Error(data.error || 'Failed to fetch contacts');
       setContacts(Array.isArray(data) ? data : []);
@@ -100,7 +107,7 @@ export default function AdminCRMPanel({ user }) {
   const fetchCampaigns = async () => {
     setLoadingCampaigns(true);
     try {
-      const res = await fetch(`${API_BASE}/api/crm/campaigns`);
+      const res = await crmFetch(`${API_BASE}/api/crm/campaigns`);
       const data = await getJSONOrError(res);
       if (!res.ok) throw new Error(data.error || 'Failed to fetch campaigns');
       setCampaigns(Array.isArray(data) ? data : []);
@@ -122,7 +129,7 @@ export default function AdminCRMPanel({ user }) {
     }
 
     try {
-      const res = await fetch(`${API_BASE}/api/crm/contacts`, {
+      const res = await crmFetch(`${API_BASE}/api/crm/contacts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -147,7 +154,7 @@ export default function AdminCRMPanel({ user }) {
   const handleDeleteContact = async (id) => {
     if (!window.confirm('Are you sure you want to delete this contact?')) return;
     try {
-      const res = await fetch(`${API_BASE}/api/crm/contacts/${id}`, { method: 'DELETE' });
+      const res = await crmFetch(`${API_BASE}/api/crm/contacts/${id}`, { method: 'DELETE' });
       if (!res.ok) {
         const data = await getJSONOrError(res);
         throw new Error(data.error || 'Failed to delete contact');
@@ -167,7 +174,7 @@ export default function AdminCRMPanel({ user }) {
     setIsSavingContact(true);
     setError('');
     try {
-      const res = await fetch(`${API_BASE}/api/crm/contacts/${editingContact.id}`, {
+      const res = await crmFetch(`${API_BASE}/api/crm/contacts/${editingContact.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -243,7 +250,7 @@ export default function AdminCRMPanel({ user }) {
       const url = editingCampaignId
         ? `${API_BASE}/api/crm/campaigns/${editingCampaignId}`
         : `${API_BASE}/api/crm/campaigns`;
-      const res = await fetch(url, {
+      const res = await crmFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -274,7 +281,7 @@ export default function AdminCRMPanel({ user }) {
     setError('');
     setMessage('');
     try {
-      const res = await fetch(`${API_BASE}/api/crm/campaigns/${id}/send`, { method: 'POST' });
+      const res = await crmFetch(`${API_BASE}/api/crm/campaigns/${id}/send`, { method: 'POST' });
       const data = await getJSONOrError(res);
       if (!res.ok) throw new Error(data.error || 'Failed to send campaign');
       setMessage(data.message);
@@ -294,7 +301,7 @@ export default function AdminCRMPanel({ user }) {
     setMessage('');
 
     try {
-      const res = await fetch(`${API_BASE}/api/crm/campaigns/${id}/preview`, { method: 'POST' });
+      const res = await crmFetch(`${API_BASE}/api/crm/campaigns/${id}/preview`, { method: 'POST' });
       const data = await getJSONOrError(res);
       
       if (!res.ok) throw new Error(data.error || 'Failed to send preview');
@@ -315,7 +322,7 @@ export default function AdminCRMPanel({ user }) {
     setError('');
     setMessage('');
     try {
-      const res = await fetch(`${API_BASE}/api/crm/campaigns/${id}`, { method: 'DELETE' });
+      const res = await crmFetch(`${API_BASE}/api/crm/campaigns/${id}`, { method: 'DELETE' });
       const data = await getJSONOrError(res);
       if (!res.ok) throw new Error(data.error || 'Failed to delete campaign');
       setMessage('Campaign deleted.');
@@ -337,7 +344,7 @@ export default function AdminCRMPanel({ user }) {
       const targetIds = campaign.target_list_ids
         ? JSON.parse(campaign.target_list_ids)
         : [campaign.list_id];
-      const res = await fetch(`${API_BASE}/api/crm/campaigns`, {
+      const res = await crmFetch(`${API_BASE}/api/crm/campaigns`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -395,7 +402,7 @@ export default function AdminCRMPanel({ user }) {
             <button
               onClick={async () => {
                 try {
-                  const res = await fetch(`${API_BASE}/api/crm/admin/cleanup-lists`, { method: 'POST' });
+                  const res = await crmFetch(`${API_BASE}/api/crm/admin/cleanup-lists`, { method: 'POST' });
                   const data = await res.json();
                   setMessage(data.message || 'Cleanup complete.');
                   fetchLists();

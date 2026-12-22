@@ -62,7 +62,7 @@ export default function CampaignLivePreview({ apiBase, subject, blocks, accentCo
       try {
         const res = await fetch(`${apiBase}/api/crm/preview-html`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` },
           body: JSON.stringify({ subject, html_content: contentHtml, accent_color: accentColor, heading_font: headingFont }),
           signal: controller.signal,
         });
