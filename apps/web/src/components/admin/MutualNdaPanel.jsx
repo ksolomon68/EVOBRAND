@@ -1,3 +1,4 @@
+import ContractRecipients, { deliveryWarning } from './ContractRecipients';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle2, Download, Loader2, Send, ShieldCheck } from 'lucide-react';
@@ -12,6 +13,8 @@ const labelClass = 'block text-[0.72rem] font-bold text-[#8892a4] mb-2 uppercase
 export default function MutualNdaPanel() {
   const [partnerInfo, setPartnerInfo] = useState({ companyName: '', repName: '', title: '', email: '', address: '' });
   const [nda, setNda] = useState({ effectiveDate: todayISO(), purpose: '', termYears: '3', confidentialityYears: '5', state: 'Texas', county: 'Ellis County' });
+  const [recipients, setRecipients] = useState({});
+  const preview = React.useRef(null);
   const [saving, setSaving] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
@@ -33,12 +36,15 @@ export default function MutualNdaPanel() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           title: `Mutual NDA: ${partnerLabel}`,
-          clientEmail: partnerInfo.email,
+          clientEmail: partnerInfo.email.trim(),
+          ...recipients,
+          reviewText: recipients.reviewEmails ? preview.current?.innerText : undefined,
           contractData: { agreementType: 'mutual-nda', partnerInfo, nda },
         }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Unable to send the NDA.');
+      if (deliveryWarning(result)) return setError(deliveryWarning(result));
       setSent(true);
       setTimeout(() => setSent(false), 4000);
     } catch (err) { setError(err.message); } finally { setSaving(false); }
@@ -61,7 +67,7 @@ export default function MutualNdaPanel() {
               <Field label="Company / legal name"><input className={inputClass} value={partnerInfo.companyName} onChange={(e) => setPartner('companyName', e.target.value)} placeholder="Partner company or individual" /></Field>
               <Field label="Representative *"><input className={inputClass} value={partnerInfo.repName} onChange={(e) => setPartner('repName', e.target.value)} placeholder="Full legal name" /></Field>
               <Field label="Title / role"><input className={inputClass} value={partnerInfo.title} onChange={(e) => setPartner('title', e.target.value)} placeholder="Developer, Founder, etc." /></Field>
-              <Field label="Email *"><input type="email" className={inputClass} value={partnerInfo.email} onChange={(e) => setPartner('email', e.target.value)} placeholder="partner@example.com" /></Field>
+              <Field label="Primary signer email *"><input type="email" className={inputClass} value={partnerInfo.email} onChange={(e) => setPartner('email', e.target.value)} placeholder="partner@example.com" /></Field>
               <div className="sm:col-span-2"><Field label="Address"><input className={inputClass} value={partnerInfo.address} onChange={(e) => setPartner('address', e.target.value)} placeholder="Business or mailing address" /></Field></div>
             </div>
           </Fieldset>
@@ -75,13 +81,14 @@ export default function MutualNdaPanel() {
               <div className="sm:col-span-2"><Field label="Venue county"><input className={inputClass} value={nda.county} onChange={(e) => setTerm('county', e.target.value)} /></Field></div>
             </div>
           </Fieldset>
+          <ContractRecipients billing={false} value={recipients} onChange={setRecipients} inputClass={inputClass} labelClass={labelClass} />
           <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-4 text-xs leading-5 text-amber-100/75 mb-5">Legal template: have qualified counsel review it for your business, jurisdiction, and specific relationship before relying on it.</div>
           {error && <p className="text-red-400 text-sm mb-3" role="alert">{error}</p>}
           <button onClick={sendNda} disabled={saving || sent} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-sm disabled:opacity-60" style={{ background: sent ? '#34d399' : '#22c8e5', color: '#003258' }}>
             {saving ? <Loader2 className="animate-spin" size={17} /> : sent ? <CheckCircle2 size={17} /> : <Send size={17} />}{saving ? 'Sending…' : sent ? 'NDA sent' : 'Save & send for signature'}
           </button>
         </motion.section>
-        <motion.div initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }}><MutualNdaDocument data={{ agreementType: 'mutual-nda', partnerInfo, nda }} /></motion.div>
+        <motion.div ref={preview} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }}><MutualNdaDocument data={{ agreementType: 'mutual-nda', partnerInfo, nda }} /></motion.div>
       </div>
     </>
   );

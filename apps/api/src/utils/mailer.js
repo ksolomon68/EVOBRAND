@@ -74,7 +74,7 @@ const resend = new Resend(process.env.RESEND_API_KEY || 're_placeholder');
  * @param {string}          options.html    HTML body
  * @returns {Promise<Object>}
  */
-async function sendEmail({ from, to, subject, html, text }) {
+async function sendEmail({ from, to, subject, html, text, attachments }) {
   const recipients  = Array.isArray(to) ? to : [to];
   const fromAddress = from || process.env.RESEND_FROM_EMAIL || 'info@evobrand.net';
 
@@ -88,6 +88,7 @@ async function sendEmail({ from, to, subject, html, text }) {
         to:      recipients.join(', '),
         subject,
         html,
+        ...(attachments ? { attachments } : {}),
         ...(text ? { text } : {}),
       });
       console.log(`[mailer] ✅ SMTP email sent — id=${info.messageId} to=${recipients.join(', ')}`);
@@ -102,6 +103,7 @@ async function sendEmail({ from, to, subject, html, text }) {
   const res = await resend.emails.send({
     from:    fromAddress,
     to:      recipients,
+    ...(attachments ? { attachments } : {}),
     subject,
     html,
     ...(text ? { text } : {}),

@@ -1,3 +1,4 @@
+import ContractRecipients, { deliveryWarning } from './ContractRecipients';
 import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { UploadCloud, FileText, Send, Loader2, CheckCircle2, X, PenLine, Wand2 } from 'lucide-react';
@@ -18,12 +19,14 @@ export default function ContractUploadPanel({ onImport }) {
   const [clientEmail, setClientEmail] = useState('');
   const [fee, setFee] = useState('');
   const [file, setFile] = useState(null);
+  const [recipients, setRecipients] = useState({});
   const [saving, setSaving] = useState(false);
   const [savedStatus, setSavedStatus] = useState(''); // '', 'draft', 'sent'
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
 
   const reset = () => {
+    setRecipients({});
     setTitle('');
     setClientEmail('');
     setFee('');
@@ -75,6 +78,8 @@ export default function ContractUploadPanel({ onImport }) {
       const formData = new FormData();
       formData.append('title', title.trim());
       formData.append('clientEmail', clientEmail.trim());
+      formData.append('reviewEmails', recipients.reviewEmails || '');
+      formData.append('billingEmail', recipients.billingEmail || '');
       formData.append('fee', fee);
       formData.append('status', status);
       formData.append('file', file);
@@ -87,6 +92,7 @@ export default function ContractUploadPanel({ onImport }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Upload failed');
 
+      if (deliveryWarning(data)) return setError(deliveryWarning(data));
       setSavedStatus(status);
       setTimeout(() => { setSavedStatus(''); reset(); }, 2500);
     } catch (err) {
@@ -136,14 +142,15 @@ export default function ContractUploadPanel({ onImport }) {
             <input className={inputClass} placeholder="e.g. Acme Corp Master Services Agreement" value={title} onChange={e => setTitle(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Client Email {mode === 'format' ? '(optional, read from the document)' : '*'}</label>
+            <label className={labelClass}>Primary signer email {mode === 'format' ? '(optional, read from the document)' : '*'}</label>
             <input type="email" className={inputClass} placeholder="jane@acme.com" value={clientEmail} onChange={e => setClientEmail(e.target.value)} />
           </div>
           <div>
             <label className={labelClass}>{mode === 'format' ? 'Total Fee (optional, read from the document)' : 'Amount Due (optional)'}</label>
             <input type="number" min="0" step="0.01" className={inputClass} placeholder="5000" value={fee} onChange={e => setFee(e.target.value)} />
-            {mode === 'asis' && <p className="text-[#8892a4] text-xs mt-1">If set, Stripe emails the client an invoice for this amount the moment they approve the contract. Leave blank for an approval-only contract.</p>}
+            {mode === 'asis' && <p className="text-[#8892a4] text-xs mt-1">If set, Stripe emails the billing contact or signer an invoice for this amount the moment they approve the contract. Leave blank for an approval-only contract.</p>}
           </div>
+          {mode === 'asis' && <ContractRecipients value={recipients} onChange={setRecipients} inputClass={inputClass} labelClass={labelClass} />}
           <div>
             <label className={labelClass}>Contract File *</label>
             <label

@@ -25,6 +25,15 @@ const paymentStatusConfig = {
 const money = (n) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const invoiceWord = (inv) => (inv?.kind === 'deposit' ? 'deposit invoice' : 'invoice');
 
+function CheckPayment({ number }) {
+  return (
+    <div className="text-sm text-white/80 leading-6">
+      Make checks payable to <strong>EVOBRAND Concepts LLC</strong> and mail to
+      {' '}144 Howe Circle, Italy, TX 76651. Include {number ? 'invoice ' + number : 'the invoice number'} on the memo line.
+    </div>
+  );
+}
+
 // Shown once right after a client signs, when Stripe has emailed the invoice.
 function InvoiceNotice({ notice, onClose }) {
   return (
@@ -35,8 +44,9 @@ function InvoiceNotice({ notice, onClose }) {
         <p className="text-sm text-white/70 mb-6">
           Thank you for signing <strong className="text-white">{notice.title}</strong>. We've emailed your {invoiceWord(notice)}
           {notice.number ? <> ({notice.number})</> : null} for <strong className="text-white">{money(notice.amount)}</strong>.
-          You can pay it now or from the email link.
+          Pay online or mail a check.
         </p>
+        <div className="mb-5"><CheckPayment number={notice.number} /></div>
         <div className="flex flex-wrap justify-end gap-3">
           <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-xl text-sm font-bold text-white/70 hover:bg-white/10">Later</button>
           {notice.hostedUrl && (
@@ -218,7 +228,7 @@ function MarkSignedModal({ contract, onClose, onDone }) {
           {canInvoice && !depositReceived && (
             <label className="flex items-start gap-3 text-sm text-white/80 cursor-pointer">
               <input type="checkbox" checked={sendInvoice} onChange={e => setSendInvoice(e.target.checked)} className="accent-[#22c8e5] mt-1" />
-              <span>Email the client the invoice due at signing<span className="block text-xs text-white/45">Stripe sends it with a pay link, using the contract's deposit setting.</span></span>
+              <span>Email the invoice due at signing to {contract.billing_email || contract.client_email}<span className="block text-xs text-white/45">Stripe sends it with a pay link, using the contract's deposit setting.</span></span>
             </label>
           )}
 
@@ -540,7 +550,7 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
     const next = contract.next_invoice;
     if (!next) return;
     const what = next.kind === 'deposit' ? 'deposit invoice' : next.full ? 'invoice' : 'final invoice';
-    if (!window.confirm(`Email ${contract.client_email} the ${what} for ${money(next.amount)}? Stripe sends it with a pay link and reminders.`)) return;
+    if (!window.confirm(`Email ${contract.billing_email || contract.client_email} the ${what} for ${money(next.amount)}? Stripe sends it with a pay link and reminders.`)) return;
     setInvoicingId(contract.id);
     try {
       const res = await fetch(`${API_BASE}/contracts/${contract.id}/invoices`, {
@@ -888,6 +898,12 @@ export default function MyContractsPanel({ user, onEditContract, onDuplicateCont
                   <StatusIcon size={14} style={{ color: cfg.color }} />
                   <span className="text-xs font-bold" style={{ color: cfg.color }}>{cfg.label}</span>
                 </div>
+                {!isAdmin && c.open_invoice && (
+                  <details className="basis-full border-t border-white/10 pt-3">
+                    <summary className="cursor-pointer font-semibold text-sm mb-2" style={{ color: GOLD }}>Pay by mailed check</summary>
+                    <CheckPayment number={c.open_invoice.number} />
+                  </details>
+                )}
               </motion.div>
             );
           })}

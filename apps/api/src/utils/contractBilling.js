@@ -1,3 +1,4 @@
+const { checkInstructions } = require('./contractDelivery');
 // Contract billing: Stripe invoices sent from contracts.
 //
 // When a client signs (in the portal, or when an admin marks a contract
@@ -157,7 +158,8 @@ function createContractBilling({ pool, stripe, sendEmail, getEmailTemplate, noti
       ? `Deposit (${plan.pct}%): ${contract.title}`
       : plan.full ? contract.title : `Final balance: ${contract.title}`;
 
-    const customer = await findOrCreateCustomer(contract.client_email, client.companyName || client.repName || '');
+    const billingEmail = data.delivery?.billingEmail || contract.client_email;
+    const customer = await findOrCreateCustomer(billingEmail, client.companyName || client.repName || '');
     const metadata = { type: 'contract', id: String(contractId), kind: plan.kind };
     // Same contract, kind and amount within Stripe's 24h idempotency window
     // returns the same invoice instead of a second one.
@@ -169,7 +171,7 @@ function createContractBilling({ pool, stripe, sendEmail, getEmailTemplate, noti
       days_until_due: daysUntilDue(),
       pending_invoice_items_behavior: 'exclude',
       auto_advance: false,
-      description: `EVOBRAND Concepts LLC: ${contract.title}`,
+      description: `EVOBRAND Concepts LLC: ${contract.title}\n\n${checkInstructions}`,
       metadata,
     }, { idempotencyKey: `${idem}-inv` });
     await stripe.invoiceItems.create({
@@ -193,14 +195,14 @@ function createContractBilling({ pool, stripe, sendEmail, getEmailTemplate, noti
     const amount = money(plan.amountCents / 100);
     const what = plan.kind === 'deposit' ? 'deposit invoice' : plan.full ? 'invoice' : 'final invoice';
     if (createNotification && contract.client_user_id) {
-      await createNotification(contract.client_user_id, 'Invoice sent', `Your ${what} for "${contract.title}" (${amount}) is ready. Pay it from your contracts page or the emailed link.`, '/client-portal', 'contract').catch(() => {});
+      await createNotification(contract.client_user_id, 'Invoice sent', `Your ${what} for "${contract.title}" (${amount}) is ready. Pay online from your contracts page or by mailed check.`, '/client-portal', 'contract').catch(() => {});
     }
     if (sendEmail && getEmailTemplate) {
       sendEmail({
         from: from(),
         to: adminEmail(),
         subject: `Invoice Sent: ${contract.title}`,
-        html: getEmailTemplate('Invoice Sent', `<p>Stripe emailed the ${what} for <strong>${contract.title}</strong> to <strong>${contract.client_email}</strong>.</p>
+        html: getEmailTemplate('Invoice Sent', `<p>Stripe emailed the ${what} for <strong>${contract.title}</strong> to <strong>${billingEmail}</strong>.</p>
           <p><strong>Amount:</strong> ${amount}${sent.number ? `<br><strong>Invoice:</strong> ${sent.number}` : ''}</p>
           ${sent.hosted_invoice_url ? `<p><a href="${sent.hosted_invoice_url}" style="color:#22c8e5;font-weight:bold;text-decoration:none;">View the invoice</a></p>` : ''}`),
       }).catch((err) => log.error('Invoice-sent admin email failed:', err));

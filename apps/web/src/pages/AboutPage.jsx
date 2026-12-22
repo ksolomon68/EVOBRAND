@@ -29,6 +29,7 @@ const AFFILIATIONS_AND_CERTIFICATIONS = [
   { name: 'North Central Texas Regional Certification Agency (NCTRCA)', src: '/brand/certifications/nctrca.webp' },
   { name: 'HubSpot Partner', src: '/brand/certifications/hubspot.webp' },
   { name: 'Common Ground Ministries', src: '/brand/affiliations/common-ground-ministries.webp' },
+  { name: 'Dallas Area Rapid Transit (DART)', src: '/brand/affiliations/dart.svg' },
   { name: 'Dallas Black Chamber of Commerce', src: '/brand/affiliations/dallas-black-chamber-of-commerce.png' },
   { name: 'Regional Black Contractors Association', src: '/brand/affiliations/rbca.png' },
   { name: 'SCORE', src: '/brand/affiliations/score.png' },

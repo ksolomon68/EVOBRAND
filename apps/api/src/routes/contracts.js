@@ -1,3 +1,4 @@
+const { validateDelivery, sendReviewCopies } = require('../utils/contractDelivery');
 const express = require('express');
 const router = express.Router();
 const pool = require('../db/connection');
@@ -91,7 +92,7 @@ const ensureTable = async () => {
 };
 
 // @route POST /api/contracts — admin saves a contract and associates it with a client
-router.post('/', authenticateToken, requireAdmin, async (req, res) => {
+router.post('/', authenticateToken, requireAdmin, validateDelivery, async (req, res) => {
   const { title, clientEmail, contractData, status } = req.body;
   if (!title || !contractData) {
     return res.status(400).json({ error: 'Title and contract data are required' });
@@ -115,6 +116,7 @@ router.post('/', authenticateToken, requireAdmin, async (req, res) => {
     if (contractStatus === 'signed') await syncSalesContract(result.insertId);
 
     // Send email notification to client and copy to admin
+    const failedRecipients = [];
     if (contractStatus !== 'draft' && clientEmail && clientEmail.includes('@')) {
       try {
         const clientInfo = contractData.clientInfo || contractData.partnerInfo || {};
@@ -143,11 +145,13 @@ router.post('/', authenticateToken, requireAdmin, async (req, res) => {
           html: getEmailTemplate(`New Agreement Prepared`, emailBody)
         });
       } catch (emailErr) {
+        failedRecipients.push(clientEmail);
         console.error('Failed to send contract notification email:', emailErr);
       }
     }
 
-    res.status(201).json({ message: 'Contract saved', id: result.insertId });
+    failedRecipients.push(...await sendReviewCopies(req, sendEmail));
+    res.status(201).json({ failedRecipients, message: 'Contract saved', id: result.insertId });
   } catch (error) {
     console.error('Save contract error:', error);
     res.status(500).json({ error: 'Server error saving contract' });
@@ -155,7 +159,7 @@ router.post('/', authenticateToken, requireAdmin, async (req, res) => {
 });
 
 // @route PUT /api/contracts/:id — admin updates a contract and resends notification
-router.put('/:id', authenticateToken, requireAdmin, async (req, res) => {
+router.put('/:id', authenticateToken, requireAdmin, validateDelivery, async (req, res) => {
   const { title, clientEmail, contractData, status } = req.body;
   if (!title || !contractData) {
     return res.status(400).json({ error: 'Title and contract data are required' });
@@ -186,6 +190,7 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res) => {
     if (contractStatus === 'signed') await syncSalesContract(req.params.id);
 
     // Send email notification to the updated client email and copy to admin
+    const failedRecipients = [];
     if (contractStatus !== 'draft' && clientEmail && clientEmail.includes('@')) {
       try {
         const clientInfo = contractData.clientInfo || {};
@@ -214,11 +219,13 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res) => {
           html: getEmailTemplate(`Agreement Updated`, emailBody)
         });
       } catch (emailErr) {
+        failedRecipients.push(clientEmail);
         console.error('Failed to send updated contract notification email:', emailErr);
       }
     }
 
-    res.json({ message: 'Contract updated and resent successfully' });
+    failedRecipients.push(...await sendReviewCopies(req, sendEmail));
+    res.json({ failedRecipients, message: 'Contract updated and resent successfully' });
   } catch (error) {
     console.error('Update contract error:', error);
     res.status(500).json({ error: 'Server error updating contract' });
@@ -227,7 +234,7 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res) => {
 
 // @route POST /api/contracts/upload — admin uploads a contract file (PDF/DOC/DOCX)
 // and sends it to a client to review, approve, and pay
-router.post('/upload', authenticateToken, requireAdmin, contractUpload.single('file'), async (req, res) => {
+router.post('/upload', authenticateToken, requireAdmin, contractUpload.single('file'), validateDelivery, async (req, res) => {
   const { title, clientEmail, fee, status } = req.body;
   if (!title || !clientEmail) {
     return res.status(400).json({ error: 'Title and client email are required' });
@@ -246,6 +253,7 @@ router.post('/upload', authenticateToken, requireAdmin, contractUpload.single('f
     const feeAmount = fee ? Number(fee) : 0;
     const contractData = {
       agreementType: 'uploaded',
+      delivery: req.delivery,
       fileUrl: `/uploads/${req.file.filename}`,
       fileName: req.file.originalname,
       project: { fee: isNaN(feeAmount) ? 0 : feeAmount },
@@ -258,6 +266,7 @@ router.post('/upload', authenticateToken, requireAdmin, contractUpload.single('f
     );
     if (contractStatus === 'signed') await syncSalesContract(result.insertId);
 
+    const failedRecipients = [];
     if (contractStatus !== 'draft' && clientEmail.includes('@')) {
       try {
         const emailBody = `
@@ -276,11 +285,13 @@ router.post('/upload', authenticateToken, requireAdmin, contractUpload.single('f
           html: getEmailTemplate(`New Contract Uploaded`, emailBody)
         });
       } catch (emailErr) {
+        failedRecipients.push(clientEmail);
         console.error('Failed to send uploaded contract notification email:', emailErr);
       }
     }
 
-    res.status(201).json({ message: 'Contract uploaded', id: result.insertId });
+    failedRecipients.push(...await sendReviewCopies(req, sendEmail));
+    res.status(201).json({ failedRecipients, message: 'Contract uploaded', id: result.insertId });
   } catch (error) {
     console.error('Upload contract error:', error);
     res.status(500).json({ error: error.message || 'Server error uploading contract' });
@@ -302,6 +313,7 @@ function listRow(r, invoices = [], isAdmin = false) {
     has_invoices: invoices.some(i => i.status !== 'void'),
     open_invoice: open ? { kind: open.kind, amount: open.amount_cents / 100, number: open.number, hostedUrl: open.hosted_url } : null,
   };
+  if (isAdmin) row.billing_email = d?.delivery?.billingEmail || r.client_email;
   if (isAdmin && r.status === 'signed') {
     const next = contractBilling().planNext(r, invoices);
     row.next_invoice = next.kind ? { kind: next.kind, amount: next.amountCents / 100, full: !!next.full } : null;
@@ -391,6 +403,11 @@ router.get('/:id', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'Access denied' });
     }
 
+    if (!req.user.is_admin) {
+      const data = typeof contract.contract_data === 'string' ? JSON.parse(contract.contract_data) : contract.contract_data;
+      if (data) delete data.delivery;
+      contract.contract_data = data;
+    }
     res.json({ contract });
   } catch (error) {
     console.error('Get contract error:', error);

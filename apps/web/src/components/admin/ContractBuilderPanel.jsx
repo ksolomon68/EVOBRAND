@@ -1,3 +1,4 @@
+import ContractRecipients, { deliveryWarning } from './ContractRecipients';
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Download, FileText, Send, Loader2, CheckCircle2, Trash2 } from 'lucide-react';
@@ -88,6 +89,8 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
     liability: true, indemnification: true, termination: true, force_majeure: true, late_payment: true,
   });
 
+  const [recipients, setRecipients] = useState({});
+  const preview = React.useRef(null);
   const [saving, setSaving] = useState(false);
   const [savedStatus, setSavedStatus] = useState(''); // '', 'draft', 'sent'
   const [saveError, setSaveError] = useState('');
@@ -96,10 +99,14 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
   const sourceContract = editingContract || duplicatingContract;
 
   useEffect(() => {
+    setRecipients({});
     if (sourceContract) {
       const data = typeof sourceContract.contract_data === 'string'
         ? JSON.parse(sourceContract.contract_data)
         : sourceContract.contract_data;
+      if (editingContract && data?.delivery) {
+        setRecipients({ billingEmail: data.delivery.billingEmail, reviewEmails: data.delivery.copies.join(', ') });
+      }
       if (data && sourceContract._importedFrom) {
         // Imported from a document: keep builder defaults for anything not found.
         const keep = (obj) => Object.fromEntries(Object.entries(obj || {}).filter(([, v]) => v !== '' && v != null));
@@ -161,13 +168,16 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({
           title,
-          clientEmail: clientInfo.email,
+          clientEmail: clientInfo.email.trim(),
+          ...recipients,
+          reviewText: status !== 'draft' && recipients.reviewEmails ? preview.current?.innerText : undefined,
           contractData: { clientInfo, project, selectedServices, clauses },
           status,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Save failed');
+      if (deliveryWarning(data)) return setSaveError(deliveryWarning(data));
       setSavedStatus(status);
       if (editingContract && onClear) {
         setTimeout(() => {
@@ -313,11 +323,13 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
               <div><label className={labelClass}>Company Name</label><input className={inputClass} placeholder="Acme Corp" value={clientInfo.companyName} onChange={e => setClientInfo({ ...clientInfo, companyName: e.target.value })} /></div>
               <div><label className={labelClass}>Representative</label><input className={inputClass} placeholder="Jane Doe" value={clientInfo.repName} onChange={e => setClientInfo({ ...clientInfo, repName: e.target.value })} /></div>
               <div><label className={labelClass}>Title / Role</label><input className={inputClass} placeholder="Chief Marketing Officer" value={clientInfo.title} onChange={e => setClientInfo({ ...clientInfo, title: e.target.value })} /></div>
-              <div><label className={labelClass}>Email Address *</label><input type="email" className={inputClass} placeholder="jane@acme.com" value={clientInfo.email} onChange={e => setClientInfo({ ...clientInfo, email: e.target.value })} /></div>
+              <div><label className={labelClass}>Primary signer email *</label><input type="email" className={inputClass} placeholder="jane@acme.com" value={clientInfo.email} onChange={e => setClientInfo({ ...clientInfo, email: e.target.value })} /></div>
               <div className="md:col-span-2"><label className={labelClass}>Address</label><input className={inputClass} placeholder="123 Main St, Austin, TX 78701" value={clientInfo.address} onChange={e => setClientInfo({ ...clientInfo, address: e.target.value })} /></div>
               <div className="md:col-span-2"><label className={labelClass}>Phone (optional)</label><input type="tel" className={inputClass} placeholder="(555) 123-4567" value={clientInfo.phone} onChange={e => setClientInfo({ ...clientInfo, phone: e.target.value })} /></div>
             </div>
           </div>
+
+          <ContractRecipients value={recipients} onChange={setRecipients} inputClass={inputClass} labelClass={labelClass} />
 
           {/* Project Details */}
           <div className="mb-8">
@@ -403,7 +415,7 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
             <div className={sectionHeadClass}>Save Options</div>
             <p className="text-[#8892a4] text-xs mb-4">
               <strong>Save as Draft:</strong> Saves without notifying the client or showing it in their portal.<br />
-              <strong>Save &amp; Send:</strong> Saves and instantly emails the client notification to review and sign.
+              <strong>Save &amp; Send:</strong> Emails the signer and sends separate copies to reviewers.
             </p>
             {saveError && <p className="text-red-400 text-sm mb-3">{saveError}</p>}
             
@@ -452,7 +464,7 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
         </motion.div>
 
         {/* ── Contract Preview ── */}
-        <motion.div
+        <motion.div ref={preview}
           initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
           className="bg-white rounded-[2px] p-10 shadow-2xl h-fit sticky top-6 max-h-[85vh] overflow-y-auto print-contract-preview"
           style={{ fontFamily: 'Times New Roman, serif' }}

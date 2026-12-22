@@ -165,3 +165,31 @@ test('voiding open invoices marks them void and ignores other contracts\' events
   assert.ok(calls.some(c => c[0] === 'void'));
   assert.equal(await billing.applyInvoiceEvent('invoice.paid', { id: 'in_x', metadata: {} }), null);
 });
+
+test('deposit and final invoices use billing contact and carry check instructions in the Stripe memo', async () => {
+  const { billing, calls, contracts } = fakes(signed({
+    project: { fee: 2000, depositPct: 50 },
+    delivery: { billingEmail: 'accounting@example.com', copies: ['review@example.com'] },
+  }));
+  await billing.sendInvoiceOnSigning(7);
+  await billing.applyInvoiceEvent('invoice.paid', {
+    id: 'in_1', metadata: { type: 'contract', id: '7', kind: 'deposit' }, amount_paid: 100000,
+  });
+  await billing.sendInvoice(7);
+  assert.deepEqual(calls.filter(([k]) => k === 'customer').map(([, p]) => p.email),
+    ['accounting@example.com', 'accounting@example.com']);
+  assert.equal(contracts.get(7).client_email, 'client@example.com');
+  const drafts = calls.filter(([k]) => k === 'invoice');
+  assert.equal(drafts.length, 2);
+  for (const [, params] of drafts) {
+    assert.match(params.description, /payable to EVOBRAND Concepts LLC and mail to 144 Howe Circle, Italy, TX 76651/);
+    assert.match(params.description, /invoice number on the memo line/);
+  }
+});
+
+test('legacy full invoices default to signer and include the check option', async () => {
+  const { billing, calls } = fakes(signed({ project: { fee: 1000, depositPct: 100 } }));
+  assert.equal((await billing.sendInvoiceOnSigning(7)).sent, true);
+  assert.equal(calls.find(([k]) => k === 'customer')[1].email, 'client@example.com');
+  assert.match(calls.find(([k]) => k === 'invoice')[1].description, /Pay by check/);
+});
