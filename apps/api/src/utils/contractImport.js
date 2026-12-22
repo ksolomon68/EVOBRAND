@@ -124,6 +124,84 @@ function parseTemplate(raw) {
   return { isTemplate, data: out };
 }
 
+// Numbered agreements often identify the client by a short name in the
+// introduction and provide the representative only on the signature page.
+function parseNumbered(text) {
+  const lines = clean(text).replace(/\r/g, '').split('\n').map(s => s.trim())
+    .filter(s => s && !/^(?:-- \d+ of \d+ --|\d+ \/ \d+)$/.test(s));
+  const sections = [];
+  let current = { name: '', body: [] };
+  const intro = current.body;
+  for (const line of lines) {
+    const heading = line.match(/^\d{1,2}[.)]\s+([a-z][^.!?]{0,75})$/i);
+    if (heading || /^(?:signatures?:?|exhibit [a-z]:.*)$/i.test(line)) {
+      current = { name: heading ? heading[1] : line, body: [] };
+      sections.push(current);
+    } else current.body.push(line);
+  }
+  const section = re => sections.find(s => re.test(s.name))?.body || [];
+  const opening = intro.join(' ');
+  if (!/\bevobrand\b/i.test(opening) || !/\bagreement\b/i.test(opening) || !sections.length) return null;
+
+  const clientInfo = {}, project = {};
+  const title = opening.match(/^(.{1,160}?\bagreement\b)(?::\s*([^\n]+?)(?=\s+[A-Za-z]{3,9} \d{1,2}, \d{4}|\s+This ))?/i);
+  const effective = opening.match(/(?:made on|effective as of|entered into (?:as of|on))\s+(.{1,32}?)\s*\("(?:the )?Effective Date"\)/i);
+  if (effective) project.startDate = toISODate(effective[1]);
+
+  const signatures = section(/^signatures?/i);
+  for (let i = 0; i < signatures.length - 1; i++) {
+    const company = signatures[i];
+    if (/evobrand|:|_{2,}/i.test(company) || !/^signature\s*:/i.test(signatures[i + 1])) continue;
+    const start = opening.toLowerCase().lastIndexOf(company.toLowerCase());
+    if (start < 0) continue;
+    const block = signatures.slice(i + 2, i + 6);
+    const nextSignature = block.findIndex(line => /^signature\s*:/i.test(line));
+    if (nextSignature !== -1) block.splice(nextSignature);
+    const field = key => block.find(s => s.toLowerCase().startsWith(key + ':'))?.split(':').slice(1).join(':').trim().replace(/^_+$/, '') || '';
+    clientInfo.companyName = company;
+    clientInfo.repName = field('name');
+    clientInfo.title = field('title');
+    clientInfo.email = field('email');
+    const rest = opening.slice(start + company.length);
+    const address = rest.match(/^\s*(?:\([^)]+\))?,\s*(?:located at )?(.{1,250}?\b\d{5}(?:-\d{4})?)\b/i);
+    if (address) clientInfo.address = address[1];
+    break;
+  }
+
+  const scope = sections.filter(s => /^(?:project|project description|scope of (?:work|services)|content management system)$/i.test(s.name));
+  project.description = scope.map(s => s.body.join(' ').replace(/\s*•\s*/g, '\n• ')).join('\n\n').trim();
+  const exclusions = section(/^(?:not included|exclusions|out of scope)$/i);
+  if (exclusions.length && project.description) project.description += '\n\nNot included: ' + exclusions.join(' ');
+  const timeline = section(/^timeline/i).join(' ');
+  project.completion = timeline.match(/(?:takes|estimated completion (?:is|of)) (.{1,115}?)\.(?: |$)/i)?.[1];
+  if (project.completion) project.completion = project.completion.replace(/ in Section \d+$/i, '');
+  const terms = section(/^(?:general terms|governing law)/i).join(' ');
+  project.state = terms.match(/(?:governing law\. )?([A-Z][a-z]+(?: [A-Z][a-z]+)*) law governs/)?.[1];
+
+  const fees = section(/^(?:fees|payment|pricing)/i);
+  project.fee = money(fees.join(' ').match(/(?:fee|total|price)\s*(?:is|:)?\s*\$([\d,]+(?:\.\d{2})?)/i)?.[1]);
+  const rows = fees.map(line => line.match(/^(.{1,95}?)\s+\$([\d,]+(?:\.\d{2})?)$/)).filter(Boolean);
+  const cents = rows.map(row => Math.round(money(row[2]) * 100));
+  const total = Math.round(project.fee * 100);
+  const schedule = rows.map(row => row[1] + ' $' + row[2]).join(', ');
+  if (rows.length >= 2 && schedule.length <= 300 && cents.every(n => n > 0)
+      && cents.reduce((a, b) => a + b, 0) === total) {
+    project.payment = schedule;
+    // Never assume the entire fee is due at signing for an unfamiliar milestone.
+    project.depositPct = 0;
+    if (/^(?:kickoff|deposit|upfront|at signing)$/i.test(rows[0][1])) {
+      project.depositPct = cents[0] * 100 / total;
+    }
+    project.invoiceDays = Number(fees.join(' ').match(/due within (\d{1,3}) days of (?:its |the )?invoice/i)?.[1]) || undefined;
+    project.installmentCount = rows.length;
+  }
+  // Ignore service names mentioned only in exclusion lists.
+  const included = sections.filter(s => !/not included|exclusions|out of scope/i.test(s.name))
+    .map(s => s.body.join(' ')).join(' ');
+  const selectedServices = SERVICES.filter(s => s.hints.test(included)).map(s => s.id);
+  return { title: title?.[0], clientInfo, project, selectedServices };
+}
+
 async function aiExtract(raw) {
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY;
   if (!key) return null;
@@ -206,6 +284,15 @@ async function importContract(buffer, originalName) {
   let result = sanitize(tpl);
   let method = isTemplate ? 'template' : 'basic';
   let aiError = null;
+  const numbered = !isTemplate && parseNumbered(text);
+  if (numbered) {
+    result = fillGaps(result, sanitize(numbered));
+    const { depositPct, invoiceDays, installmentCount } = numbered.project;
+    if (installmentCount && result.project.fee === numbered.project.fee) {
+      Object.assign(result.project, { depositPct, invoiceDays, installmentCount, scheduleFee: result.project.fee });
+    }
+    method = 'numbered';
+  }
 
   const gaps = !result.clientInfo.companyName || !result.project.description || !result.project.fee || !result.selectedServices.length;
   if (gaps) {
@@ -219,13 +306,15 @@ async function importContract(buffer, originalName) {
   }
 
   // Last-resort guesses so the builder isn't empty.
-  if (!result.selectedServices.length) result.selectedServices = SERVICES.filter(s => s.hints.test(text)).map(s => s.id);
-  if (!result.clientInfo.email) {
+  if (!numbered && !result.selectedServices.length) result.selectedServices = SERVICES.filter(s => s.hints.test(text)).map(s => s.id);
+  if (!isTemplate || !result.clientInfo.email) {
     const emails = (text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || []).filter(e => !/evobrand/i.test(e));
-    if (emails.length) result.clientInfo.email = emails[0];
+    const unique = [...new Set(emails.map(email => email.toLowerCase()))];
+    const matched = unique.includes(result.clientInfo.email.toLowerCase());
+    if (!matched) result.clientInfo.email = unique.length === 1 ? emails[0] : '';
   }
 
-  if (!result.project.fee) {
+  if (!numbered && !result.project.fee) {
     const amounts = (text.match(/\$\s?[\d,]+(?:\.\d{2})?/g) || []).map(money).filter(Boolean);
     if (amounts.length) result.project.fee = Math.max(...amounts);
   }

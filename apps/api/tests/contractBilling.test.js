@@ -193,3 +193,10 @@ test('legacy full invoices default to signer and include the check option', asyn
   assert.equal(calls.find(([k]) => k === 'customer')[1].email, 'client@example.com');
   assert.match(calls.find(([k]) => k === 'invoice')[1].description, /Pay by check/);
 });
+
+test('imported kickoff and due date reach the Stripe draft', async () => {
+  const { billing, calls } = fakes(signed({ project: { fee: 5000, depositPct: 40, invoiceDays: 14 } }));
+  const result = await billing.sendInvoiceOnSigning(7);
+  assert.equal(result.invoice.amount, 2000);
+  assert.equal(calls.find(([key]) => key === 'invoice')[1].days_until_due, 14);
+});

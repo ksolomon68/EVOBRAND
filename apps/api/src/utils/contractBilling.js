@@ -168,7 +168,8 @@ function createContractBilling({ pool, stripe, sendEmail, getEmailTemplate, noti
     const draft = await stripe.invoices.create({
       customer,
       collection_method: 'send_invoice',
-      days_until_due: daysUntilDue(),
+      days_until_due: Number.isInteger(data.project?.invoiceDays) && data.project.invoiceDays > 0 && data.project.invoiceDays <= 999
+        ? data.project.invoiceDays : daysUntilDue(),
       pending_invoice_items_behavior: 'exclude',
       auto_advance: false,
       description: `EVOBRAND Concepts LLC: ${contract.title}\n\n${checkInstructions}`,

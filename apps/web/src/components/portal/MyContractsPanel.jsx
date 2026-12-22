@@ -444,10 +444,10 @@ function ContractModal({ contract, onClose, onSign, isAdmin, onEditContract }) {
               {selectedServices.length === 0 && <li><em>No services selected.</em></li>}
               {selectedServices.map(id => { const s = serviceLabels[id] || id; return <li key={id}><strong>{s}</strong></li>; })}
             </ul>
-            <p className="mb-4"><strong>Project Description:</strong> {project.description || '[Project description to be provided by the Client.]'}</p>
+            <p className="mb-4 whitespace-pre-line"><strong>Project Description:</strong> {project.description || '[Project description to be provided by the Client.]'}</p>
 
             <h5 className="font-bold mt-6 mb-2 uppercase">3. Fees &amp; Payment Terms</h5>
-            <p className="mb-4">The total fee for the Services is <strong>{fmtCurrency(project.fee)}</strong>, payable on the following basis: <strong>{project.payment}</strong>. All invoices are due upon receipt. Any amount not paid when due shall accrue interest at 1.5% per month, and the Agency reserves the right to suspend Services upon written notice until all past-due amounts are paid in full.</p>
+            <p className="mb-4">The total fee for the Services is <strong>{fmtCurrency(project.fee)}</strong>, payable on the following basis: <strong>{project.payment}</strong>. {project.invoiceDays ? `Each invoice is due within ${project.invoiceDays} days of its date.` : 'All invoices are due upon receipt.'} Any amount not paid when due shall accrue interest at 1.5% per month, and the Agency reserves the right to suspend Services upon written notice until all past-due amounts are paid in full.</p>
 
             <h5 className="font-bold mt-6 mb-2 uppercase">4. Project Timeline &amp; Deliverables</h5>
             <p className="mb-4">The engagement shall commence on <strong>{fmtDate(project.startDate)}</strong>, with an estimated completion of <strong>{project.completion}</strong>. Timeline estimates are contingent upon the Client's timely provision of materials, approvals, and feedback.</p>

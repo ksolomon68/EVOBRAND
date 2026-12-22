@@ -54,6 +54,7 @@ const scheduleDepositPct = (payment) => {
   const text = String(payment || '');
   const m = text.match(/(\d{1,3}(?:\.\d+)?)\s*%\s*(?:up\s*-?\s*front|deposit|(?:due\s+)?(?:at|on|upon)\s+signing)/i);
   if (m) return Math.min(100, Number(m[1]));
+  if (!text.trim()) return 0;
   if (/\bnet\s*\d+/i.test(text)) return 0;
   return 100;
 };
@@ -65,6 +66,9 @@ const depositNote = (project) => {
   if (!fee) return 'Add a fee to invoice at signing.';
   if (!pct) return 'No invoice at signing. Send it from Contracts when it is due.';
   const amount = Math.round(fee * pct) / 100;
+  if (project.installmentCount > 2) {
+    return `At signing, Stripe invoices ${formatCurrency(amount)}. This schedule has ${project.installmentCount} payments. The portal combines the remaining payments into one balance. Arrange separate milestone invoices before sending.`;
+  }
   return `Stripe emails a ${formatCurrency(amount)} invoice the moment the client signs.${pct < 100 ? ' Send the balance from Contracts at delivery.' : ''}`;
 };
 
@@ -108,11 +112,12 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
         setRecipients({ billingEmail: data.delivery.billingEmail, reviewEmails: data.delivery.copies.join(', ') });
       }
       if (data && sourceContract._importedFrom) {
-        // Imported from a document: keep builder defaults for anything not found.
+        const fromFile = sourceContract._importedFrom !== 'sales';
         const keep = (obj) => Object.fromEntries(Object.entries(obj || {}).filter(([, v]) => v !== '' && v != null));
         setClientInfo({ companyName: '', repName: '', title: '', email: '', address: '', phone: '', ...keep(data.clientInfo) });
-        setProject({ description: '', startDate: todayISO(), completion: '8 weeks from start', fee: 5000, payment: '50% upfront, 50% on delivery', revisions: '3', state: 'Texas', dispute: 'Binding Arbitration (AAA)', ...keep(data.project) });
-        setSelectedServices(data.selectedServices?.length ? data.selectedServices : ['ai-app']);
+        setProject({ description: '', startDate: fromFile ? '' : todayISO(), completion: fromFile ? '' : '8 weeks from start',
+          fee: fromFile ? '' : 5000, payment: fromFile ? '' : '50% upfront, 50% on delivery', revisions: '3', state: 'Texas', dispute: 'Binding Arbitration (AAA)', ...keep(data.project) });
+        setSelectedServices(data.selectedServices?.length ? data.selectedServices : fromFile ? [] : ['ai-app']);
         setClauses({ nda: true, ip: false, sla: true, wcag_clause: true, ai_ethics: true, liability: true, indemnification: true, termination: true, force_majeure: true, late_payment: true, ...(data.clauses || {}) });
         setSignature('');
         setClientDate(todayISO());
@@ -152,6 +157,11 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
 
   const handleSave = async (status = 'sent') => {
     if (!clientInfo.email) { setSaveError('Client email is required to save the contract.'); return; }
+    if (project.scheduleFee && Number(project.fee) !== project.scheduleFee) {
+      setSaveError('The fee differs from the imported payment schedule. Restore the original fee or select another payment structure.');
+      return;
+    }
+    if (status !== 'draft' && !project.payment) { setSaveError('Select a payment structure before sending.'); return; }
     setSaving(true);
     setSaveError('');
     setSavedStatus('');
@@ -223,6 +233,18 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
     { key: 'late_payment', title: 'Late Payment & Suspension', desc: 'Permits 1.5%/month late fees and suspension of services for non-payment.' },
   ];
 
+  const imported = duplicatingContract?._importedFrom && duplicatingContract._importedFrom !== 'sales';
+  const missing = imported ? [
+    !clientInfo.email?.trim() && 'client email',
+    !clientInfo.companyName?.trim() && 'client company',
+    !project.description?.trim() && 'project description',
+    !project.startDate && 'start date',
+    !project.completion?.trim() && 'estimated completion',
+    !Number(project.fee) && 'fee',
+    !project.payment && 'payment structure',
+    !selectedServices.length && 'services',
+  ].filter(Boolean) : [];
+
   const clientName = clientInfo.companyName || '[CLIENT COMPANY NAME]';
   const repName = clientInfo.repName || '[REPRESENTATIVE NAME]';
 
@@ -234,8 +256,9 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
             style={{ background: 'rgba(34,200,229,0.1)', border: '1px solid rgba(34,200,229,0.25)', color: '#cfeff6' }}>
             <p className="font-semibold text-[#22c8e5]">Imported from {duplicatingContract._importedFrom}</p>
             <p className="mt-1">Review every field before sending. Saving creates a new contract in the EVOBRAND format that the client signs electronically.</p>
-            {duplicatingContract._missing?.length > 0 && (
-              <p className="mt-1 text-[#facc15]">Not found in the document, so check or fill in: {duplicatingContract._missing.join(', ')}.</p>
+            {imported && <p className="mt-1">Check the revision count, dispute process and standard clauses against the original. Use “Send file as is” to keep the original wording and exhibits.</p>}
+            {missing.length > 0 && (
+              <p className="mt-1 text-[#facc15]">Please fill in {missing.join(', ')}.</p>
             )}
           </div>
         )}
@@ -335,7 +358,7 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
           <div className="mb-8">
             <div className={sectionHeadClass}>Project Details</div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2"><label className={labelClass}>Project Description</label><textarea rows={2} className={inputClass + ' resize-none'} placeholder="Brief description of the engagement and objectives..." value={project.description} onChange={e => setProject({ ...project, description: e.target.value })} /></div>
+              <div className="md:col-span-2"><label className={labelClass}>Project Description</label><textarea rows={imported ? 7 : 2} className={inputClass + ' resize-none'} placeholder="Brief description of the engagement and objectives..." value={project.description} onChange={e => setProject({ ...project, description: e.target.value })} /></div>
               <div><label className={labelClass}>Start Date</label><input type="date" className={inputClass} value={project.startDate} onChange={e => setProject({ ...project, startDate: e.target.value })} /></div>
               <div><label className={labelClass}>Estimated Completion</label><input className={inputClass} placeholder="8 weeks from start" value={project.completion} onChange={e => setProject({ ...project, completion: e.target.value })} /></div>
               <div><label className={labelClass}>Total Project Fee</label><input type="number" className={inputClass} placeholder="5000" value={project.fee} onChange={e => setProject({ ...project, fee: e.target.value })} /></div>
@@ -345,13 +368,15 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
                 </select>
               </div>
               <div><label className={labelClass}>Payment Structure</label>
-                <select className={inputClass} style={{ backgroundColor: '#0a0f14' }} value={project.payment} onChange={e => setProject({ ...project, payment: e.target.value, depositPct: scheduleDepositPct(e.target.value) })}>
+                <select className={inputClass} style={{ backgroundColor: '#0a0f14' }} value={project.payment} onChange={e => setProject({ ...project, payment: e.target.value, depositPct: scheduleDepositPct(e.target.value), installmentCount: undefined, invoiceDays: undefined, scheduleFee: undefined })}>
+                  {!project.payment && <option value="">Select a payment structure</option>}
                   {withCurrent(['50% upfront, 50% on delivery', '33% upfront, 33% at midpoint, 33% on delivery', 'Monthly retainer', 'Net 30 upon delivery'], project.payment).map(v => <option key={v} className="bg-[#0a0f14] text-white">{v}</option>)}
                 </select>
               </div>
               <div><label htmlFor="cb-deposit" className={labelClass}>Invoice at Signing (% of fee)</label>
                 <input id="cb-deposit" type="number" min="0" max="100" step="1" inputMode="numeric" className={inputClass} aria-describedby="cb-deposit-note"
                   value={depositPctOf(project)} onChange={e => setProject({ ...project, depositPct: e.target.value === '' ? '' : Math.min(100, Math.max(0, Number(e.target.value))) })} />
+                {project.installmentCount && <p className="text-xs text-white/80 mt-2">{project.payment}{project.invoiceDays ? `. Due within ${project.invoiceDays} days of each invoice.` : ''}</p>}
                 <p id="cb-deposit-note" className="mt-1.5 text-xs text-[#8892a4]">{depositNote(project)}</p>
               </div>
               <div><label className={labelClass}>Governing State</label>
@@ -488,10 +513,10 @@ export default function ContractBuilderPanel({ editingContract, duplicatingContr
               {selectedServices.length === 0 && <li><em>No services selected.</em></li>}
               {selectedServices.map(id => { const s = availableServices.find(x => x.id === id); return <li key={id}><strong>{s.label}</strong></li>; })}
             </ul>
-            <p className="mb-4"><strong>Project Description:</strong> {project.description || '[Project description to be provided by the Client.]'}</p>
+            <p className="mb-4 whitespace-pre-line"><strong>Project Description:</strong> {project.description || '[Project description to be provided by the Client.]'}</p>
 
             <h5 className="font-bold mt-6 mb-2 uppercase">3. Fees &amp; Payment Terms</h5>
-            <p className="mb-4">The total fee for the Services is <strong>{formatCurrency(project.fee)}</strong>, payable on the following basis: <strong>{project.payment}</strong>. All invoices are due upon receipt. Any amount not paid when due shall accrue interest at 1.5% per month, and the Agency reserves the right to suspend Services upon written notice until all past-due amounts are paid in full.</p>
+            <p className="mb-4">The total fee for the Services is <strong>{formatCurrency(project.fee)}</strong>, payable on the following basis: <strong>{project.payment}</strong>. {project.invoiceDays ? `Each invoice is due within ${project.invoiceDays} days of its date.` : 'All invoices are due upon receipt.'} Any amount not paid when due shall accrue interest at 1.5% per month, and the Agency reserves the right to suspend Services upon written notice until all past-due amounts are paid in full.</p>
 
             <h5 className="font-bold mt-6 mb-2 uppercase">4. Project Timeline &amp; Deliverables</h5>
             <p className="mb-4">The engagement shall commence on <strong>{formatDate(project.startDate)}</strong>, with an estimated completion of <strong>{project.completion}</strong>. Timeline estimates are contingent upon the Client's timely provision of materials, approvals, and feedback.</p>
