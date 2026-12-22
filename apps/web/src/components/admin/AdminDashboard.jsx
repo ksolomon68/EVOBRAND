@@ -1,3 +1,4 @@
+import { portalFetch } from '@/lib/portalFetch';
 import { useState, useEffect } from 'react';
 
 import {
@@ -113,7 +114,7 @@ export default function AdminDashboard({ tickets = [], onViewTicket, setView }) 
     const h = authHeaders();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
-    const read = url => fetch(url, { headers: h, signal: controller.signal }).then(r => {
+    const read = url => portalFetch(url, { headers: h, signal: controller.signal }).then(r => {
       if (!r.ok) throw new Error('Unable to load overview');
       return r.json();
     });

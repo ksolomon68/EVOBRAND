@@ -15,7 +15,9 @@ function fetchWithTimeout(url, options = {}) {
 
 function decodeToken(token) {
   try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
+    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const payload = JSON.parse(new TextDecoder().decode(bytes));
     return payload.exp * 1000 > Date.now() ? payload : null;
   } catch {
     return null;
@@ -26,7 +28,14 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const [sessionExpired, setSessionExpired] = useState(false);
+
   useEffect(() => {
+    const expireSession = () => {
+      setSessionExpired(true);
+      setUser(null);
+    };
+    window.addEventListener('evobrand:session-expired', expireSession);
     const checkSession = async () => {
       const token = localStorage.getItem('evobrand_token');
       if (!token) {
@@ -38,6 +47,7 @@ export const AuthProvider = ({ children }) => {
       const localPayload = decodeToken(token);
       if (!localPayload) {
         localStorage.removeItem('evobrand_token');
+        expireSession();
         setLoading(false);
         return;
       }
@@ -57,11 +67,11 @@ export const AuthProvider = ({ children }) => {
 
         if (response.ok) {
           const data = await response.json();
-          setUser(data.user); // refresh with latest DB values
+          if (localStorage.getItem('evobrand_token') === token) setUser(data.user);
         } else if (response.status === 401 || response.status === 403) {
-          // Token explicitly rejected: log out
+          if (localStorage.getItem('evobrand_token') !== token) return;
           localStorage.removeItem('evobrand_token');
-          setUser(null);
+          expireSession();
         }
         // 5xx or other transient errors: keep the user from the JWT above
       } catch (err) {
@@ -73,6 +83,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     checkSession();
+    return () => window.removeEventListener('evobrand:session-expired', expireSession);
   }, []);
 
   const signUp = async ({ email, password, name }) => {
@@ -91,6 +102,7 @@ export const AuthProvider = ({ children }) => {
     if (!response.ok) throw new Error(data.error || 'Registration failed');
 
     localStorage.setItem('evobrand_token', data.token);
+    setSessionExpired(false);
     setUser(data.user);
     return { data: { user: data.user }, error: null };
   };
@@ -111,6 +123,7 @@ export const AuthProvider = ({ children }) => {
     if (!response.ok) throw new Error(data.error || 'Login failed');
 
     localStorage.setItem('evobrand_token', data.token);
+    setSessionExpired(false);
     setUser(data.user);
     return { data: { user: data.user }, error: null };
   };
@@ -153,6 +166,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const value = {
+    sessionExpired,
     signUp,
     signIn,
     signOut,

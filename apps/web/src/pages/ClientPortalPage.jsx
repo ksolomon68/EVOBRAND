@@ -1,3 +1,4 @@
+import { portalFetch } from '@/lib/portalFetch';
 import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import SEO from '@/components/SEO.jsx';
@@ -252,7 +253,7 @@ const ClientPortalPage = () => {
   const [planUsage, setPlanUsage] = useState(null); // { plan, quota, used, remaining, unlimited }
 
   useEffect(() => {
-    if (!authLoading && !user) navigate('/login');
+    if (!authLoading && !user) navigate('/login', { replace: true });
   }, [user, authLoading, navigate]);
 
   // ── Handle Stripe payment redirect ───────────────────────────────────────────
@@ -319,7 +320,7 @@ const ClientPortalPage = () => {
   useEffect(() => {
     if (!showNewTicketModal) return;
     const token = localStorage.getItem('evobrand_token');
-    fetch(`${API_URL}/plan-usage`, { headers: { Authorization: `Bearer ${token}` } })
+    portalFetch(`${API_URL}/plan-usage`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.ok ? r.json() : null)
       .then(data => setPlanUsage(data))
       .catch(() => setPlanUsage(null));
@@ -334,7 +335,7 @@ const ClientPortalPage = () => {
       const timer = setTimeout(() => controller.abort(), 10000);
       let response;
       try {
-        response = await fetch(`${API_URL}/tickets`, {
+        response = await portalFetch(`${API_URL}/tickets`, {
           headers: { 'Authorization': `Bearer ${token}` },
           signal: controller.signal,
         });
@@ -378,7 +379,7 @@ const ClientPortalPage = () => {
         body.append('file', formData.file);
       }
 
-      const response = await fetch(`${API_URL}/ticket`, {
+      const response = await portalFetch(`${API_URL}/ticket`, {
         method: 'POST',
         headers: {
           // Do NOT set Content-Type. The browser sets it automatically with the correct multipart boundary
@@ -408,7 +409,7 @@ const ClientPortalPage = () => {
       body.append('message', message);
       if (file) body.append('file', file);
 
-      const response = await fetch(`${API_URL}/tickets/${ticketId}/reply`, {
+      const response = await portalFetch(`${API_URL}/tickets/${ticketId}/reply`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
         body,
@@ -420,7 +421,7 @@ const ClientPortalPage = () => {
       await fetchTickets();
       // Refetch the detail view to get the latest thread
       if (selectedTicket && selectedTicket.id === ticketId) {
-         const detailResponse = await fetch(`${API_URL}/tickets/${ticketId}`, {
+         const detailResponse = await portalFetch(`${API_URL}/tickets/${ticketId}`, {
            headers: { 'Authorization': `Bearer ${token}` }
          });
          if (detailResponse.ok) {
@@ -437,7 +438,7 @@ const ClientPortalPage = () => {
   const handleCloseTicket = async (ticketId) => {
     const attemptClose = async () => {
       const token = localStorage.getItem('evobrand_token');
-      const response = await fetch(`${API_URL}/tickets/${ticketId}/close`, {
+      const response = await portalFetch(`${API_URL}/tickets/${ticketId}/close`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -499,7 +500,7 @@ const ClientPortalPage = () => {
     'project-tracker': 'Projects',
   }[view] ?? 'Dashboard';
 
-  if (authLoading || loading) {
+  if (authLoading || loading || !user) {
     return (
       <div
         className="min-h-screen flex flex-col items-center justify-center text-white"
@@ -635,7 +636,7 @@ const ClientPortalPage = () => {
                           setView('detail');
                           try {
                             const token = localStorage.getItem('evobrand_token');
-                            const res = await fetch(`${API_URL}/tickets/${ticket.id}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                            const res = await portalFetch(`${API_URL}/tickets/${ticket.id}`, { headers: { 'Authorization': `Bearer ${token}` } });
                             if (res.ok) {
                               const data = await res.json();
                               setSelectedTicket({ ...data.ticket, history: data.replies });
@@ -656,7 +657,7 @@ const ClientPortalPage = () => {
                           setView('detail');
                           try {
                             const token = localStorage.getItem('evobrand_token');
-                            const res = await fetch(`${API_URL}/tickets/${ticket.id}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                            const res = await portalFetch(`${API_URL}/tickets/${ticket.id}`, { headers: { 'Authorization': `Bearer ${token}` } });
                             if (res.ok) {
                               const data = await res.json();
                               setSelectedTicket({ ...data.ticket, history: data.replies });

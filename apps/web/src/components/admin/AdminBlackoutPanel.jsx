@@ -1,3 +1,4 @@
+import { portalFetch } from '@/lib/portalFetch';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
@@ -186,7 +187,7 @@ function AddBlackoutForm({ onAdded, appointmentDates, blackoutDates }) {
     setError('');
 
     try {
-      const res = await fetch(`${API_BASE}/scheduler/blackout-dates/batch`, {
+      const res = await portalFetch(`${API_BASE}/scheduler/blackout-dates/batch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` },
         body: JSON.stringify({
@@ -489,7 +490,7 @@ export default function AdminBlackoutPanel({ user }) {
   const fetchAppointments = useCallback(() => {
     const token = localStorage.getItem('evobrand_token');
     if (!token) { setApptLoading(false); return; }
-    fetch(`${API_BASE}/scheduler/appointments`, {
+    portalFetch(`${API_BASE}/scheduler/appointments`, {
       headers: { 'Authorization': `Bearer ${token}` },
     })
       .then((res) => res.json())
@@ -508,7 +509,7 @@ export default function AdminBlackoutPanel({ user }) {
     setEventsError('');
     setEventsWarnings([]);
     try {
-      const response = await fetch(`${API_BASE}/scheduler/calendar-events`, { cache: 'no-store', headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` } });
+      const response = await portalFetch(`${API_BASE}/scheduler/calendar-events`, { cache: 'no-store', headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` } });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to load Google events.');
       setGoogleEvents(data.events || []);
@@ -525,7 +526,7 @@ export default function AdminBlackoutPanel({ user }) {
     setSyncing(true);
     setSyncStatus(null);
     try {
-      const res = await fetch(`${API_BASE}/scheduler/sync-calendar`, {
+      const res = await portalFetch(`${API_BASE}/scheduler/sync-calendar`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
       });
@@ -540,7 +541,7 @@ export default function AdminBlackoutPanel({ user }) {
 
   useEffect(() => {
     if (!isAdmin) return;
-    fetch(`${API_BASE}/scheduler/calendar-status`, { headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` } })
+    portalFetch(`${API_BASE}/scheduler/calendar-status`, { headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` } })
       .then(async (res) => { const data = await res.json(); if (!res.ok) throw new Error(data.error); setCalendarStatus(data); })
       .catch(() => setCalendarStatus({ error: 'Unable to verify Google Calendar connection.' }));
   }, [isAdmin, syncStatus]);
@@ -550,7 +551,7 @@ export default function AdminBlackoutPanel({ user }) {
 
   const handleDelete = async (id) => {
     try {
-      const res = await fetch(`${API_BASE}/scheduler/blackout-dates/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` } });
+      const res = await portalFetch(`${API_BASE}/scheduler/blackout-dates/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('evobrand_token')}` } });
       if (res.ok) setBlackouts((prev) => prev.filter((b) => b.id !== id));
     } catch (err) {
       console.error('Failed to delete blackout date', err);

@@ -8,11 +8,11 @@ import { useNavigate } from 'react-router-dom';
 const ClientPortalLoginPage = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const { signIn, signUp, requestPasswordReset, sessionExpired } = useAuth();
+  const [error, setError] = useState(sessionExpired ? 'Your session ended. Sign in again to refresh your dashboard.' : '');
   const [success, setSuccess] = useState(false);
   const [forgotPassword, setForgotPassword] = useState(false);
   const [resetSent, setResetSent] = useState(false);
-  const { signIn, signUp, requestPasswordReset } = useAuth();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
