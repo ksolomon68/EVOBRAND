@@ -1,11 +1,15 @@
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
-const pool = require('../src/db/connection');
 
 async function createAdmin() {
-  const email = 'ks@evobrand.net';
-  const password = 'Password123!';
-  const name = 'Keisha Solomon';
+  const { ADMIN_LOGIN_EMAIL: email, ADMIN_LOGIN_PASSWORD: password, ADMIN_LOGIN_NAME: name = 'Admin' } = process.env;
+  if (!email || !password || password.length < 12) {
+    console.error('Set ADMIN_LOGIN_EMAIL and ADMIN_LOGIN_PASSWORD (12+ characters) to create or reset an admin login.');
+    process.exitCode = 1;
+    return;
+  }
+  // Loaded after the check above because it connects as soon as it loads.
+  const pool = require('../src/db/connection');
 
   try {
     const salt = await bcrypt.genSalt(10);
