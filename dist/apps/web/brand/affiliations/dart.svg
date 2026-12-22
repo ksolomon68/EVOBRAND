@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="179 15 428 399" role="img" aria-label="Dallas Area Rapid Transit">
+  <path fill="#e8ce12" d="M272 20H479L602 216 479 409H272L396 216Z"/>
+  <g fill="#143d68" fill-rule="evenodd">
+    <path d="M184 238H236A39.5 39.5 0 0 1 236 317H184ZM209 262V294H235A16 16 0 0 0 235 262Z"/>
+    <path d="M262 317 313 238 358 307V238H410A30 30 0 0 1 431 291L448 317H416L383 275H409A6.5 6.5 0 0 0 409 262H383V317H298L313 295H322L313 281 289 317Z"/>
+    <path d="M445 238H528V262H499V317H474V262H445Z"/>
+    <circle cx="527" cy="392" r="15" fill="none" stroke="#143d68" stroke-width="3"/>
+    <path d="M520 402V382H528C537 382 537 393 531 394L536 402H531L526 395H524V402ZM524 386V391H528C532 391 532 386 528 386Z"/>
+  </g>
+</svg>
