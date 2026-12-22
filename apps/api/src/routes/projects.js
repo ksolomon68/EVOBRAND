@@ -1,9 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db/connection');
+const path = require('path');
+const fs = require('fs/promises');
 const multer = require('multer');
 const { authenticateToken, requireAdmin } = require('../middleware/auth');
-const { parseScheduleDoc } = require('../utils/scheduleDocxParser');
+const { parseScheduleDoc, milestonesFromContract } = require('../utils/scheduleDocxParser');
 const { sendEmail } = require('../utils/mailer');
 const { getEmailTemplate } = require('../utils/emailTemplate');
 
@@ -65,6 +67,23 @@ router.post('/parse-schedule-docx', authenticateToken, requireAdmin, docxUpload.
   } catch (err) {
     console.error('Parse schedule doc error:', err);
     res.status(400).json({ error: err.message || 'Could not read that document.' });
+  }
+});
+
+// GET /api/projects/contract-milestones/:contractId — admin starts a project from
+// a contract; returns the milestones found in it (nothing is saved).
+const CONTRACT_UPLOADS_DIR = path.join(__dirname, '../../uploads');
+router.get('/contract-milestones/:contractId', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT contract_data FROM contracts WHERE id = ?', [req.params.contractId]);
+    if (rows.length === 0) return res.status(404).json({ error: 'Contract not found' });
+    const raw = rows[0].contract_data;
+    const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    // basename keeps the read inside the uploads folder whatever the stored URL says.
+    res.json(await milestonesFromContract(data, url => fs.readFile(path.join(CONTRACT_UPLOADS_DIR, path.basename(url)))));
+  } catch (err) {
+    console.error('Contract milestones error:', err);
+    res.status(500).json({ error: 'Could not read the contract' });
   }
 });
 
