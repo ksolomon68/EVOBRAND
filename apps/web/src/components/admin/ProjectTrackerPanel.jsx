@@ -520,6 +520,8 @@ export default function ProjectTrackerPanel({ prefillContract, onPrefillHandled 
   const [toast, setToast] = useState(null);
   const [form, setForm] = useState({ name: '', description: '', clientEmail: '', contractId: '', milestones: [] });
   const [importing, setImporting] = useState(false);
+  const [readingContract, setReadingContract] = useState(false);
+  const [contractNote, setContractNote] = useState('');
 
   const showToast = (type, msg) => {
     setToast({ type, msg });
@@ -550,6 +552,37 @@ export default function ProjectTrackerPanel({ prefillContract, onPrefillHandled 
 
   useEffect(() => { load(); }, []);
 
+  // Stages the contract's dated milestones into the form for review. Nothing is
+  // saved until the admin creates the project.
+  const prefillMilestones = async (contractId) => {
+    setReadingContract(true);
+    setContractNote('');
+    try {
+      const res = await fetch(`${API_BASE}/projects/contract-milestones/${contractId}`, {
+        headers: authHeaders(),
+        signal: AbortSignal.timeout(45000),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      if (data.milestones.length === 0) {
+        setContractNote(data.unreadable
+          ? "The contract file couldn't be read (it may be a scan). Import a schedule or add milestones manually."
+          : 'No dated milestones found in this contract. Import a schedule or add milestones manually.');
+        return;
+      }
+      setForm(f => {
+        if (f.contractId !== contractId) return f; // a different contract was picked meanwhile
+        const have = new Set(f.milestones.map(m => `${m.name}|${m.due_date}`));
+        return { ...f, milestones: [...f.milestones, ...data.milestones.filter(m => !have.has(`${m.name}|${m.due_date}`))] };
+      });
+      setContractNote(`Pre-filled from ${data.source}. Check the names and dates before creating the project.`);
+    } catch {
+      setContractNote("The contract couldn't be read right now. Import a schedule or add milestones manually.");
+    } finally {
+      setReadingContract(false);
+    }
+  };
+
   // Arriving from a signed contract: open the new-project form already linked to it.
   useEffect(() => {
     if (!prefillContract) return;
@@ -560,10 +593,12 @@ export default function ProjectTrackerPanel({ prefillContract, onPrefillHandled 
       name: prefillContract.title || f.name,
     }));
     setShowForm(true);
+    prefillMilestones(String(prefillContract.id));
     onPrefillHandled?.();
   }, [prefillContract, onPrefillHandled]);
 
   const handleContractSelect = (contractId) => {
+    setContractNote('');
     const contract = contracts.find(c => String(c.id) === String(contractId));
     setForm(f => ({
       ...f,
@@ -593,6 +628,7 @@ export default function ProjectTrackerPanel({ prefillContract, onPrefillHandled 
       if (!res.ok) throw new Error(data.error || 'Create failed');
       showToast('success', 'Project schedule created!');
       setForm({ name: '', description: '', clientEmail: '', contractId: '', milestones: [] });
+      setContractNote('');
       setShowForm(false);
       await load();
     } catch (err) {
@@ -754,7 +790,11 @@ export default function ProjectTrackerPanel({ prefillContract, onPrefillHandled 
                   </label>
                 </div>
 
-                {form.milestones.length === 0 ? (
+                <p role="status" className={readingContract || contractNote ? 'text-white/70 text-sm mb-3' : 'sr-only'}>
+                  {readingContract ? 'Reading milestones from the contract…' : contractNote}
+                </p>
+
+                {form.milestones.length === 0 ? (!readingContract && !contractNote &&
                   <p className="text-white/25 text-sm">
                     No milestones yet: add them manually below or import a schedule doc (Phase / What / Who / When table format).
                   </p>
@@ -790,7 +830,7 @@ export default function ProjectTrackerPanel({ prefillContract, onPrefillHandled 
 
               <button
                 type="submit"
-                disabled={creating || !form.name}
+                disabled={creating || readingContract || !form.name}
                 className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all disabled:opacity-50"
                 style={{ background: GOLD, color: '#003258' }}
               >

@@ -3,7 +3,23 @@ const pool = require('../db/connection');
 const { processVideo } = require('./process');
 const { processingError } = require('./errors');
 const { ensureVideoSchema } = require('./schema');
-async function tick() {
+// Cron starts a new worker every minute, so one that hangs on the database must
+// not live on. Only the conversion itself may take long; FFmpeg has its own limits.
+const IDLE_LIMIT_MS = Number(process.env.VIDEO_WORKER_IDLE_MS) || 60000;
+function startWatchdog(limit = IDLE_LIMIT_MS) {
+  let timer;
+  const resume = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      console.error(`Video worker: database did not respond within ${limit / 1000}s; stopping. The next run will retry.`);
+      process.exit(1);
+    }, limit);
+  };
+  const pause = () => clearTimeout(timer);
+  resume();
+  return { pause, resume };
+}
+async function tick(watchdog = { pause() {}, resume() {} }) {
   await ensureVideoSchema(pool);
   const connection = await pool.getConnection();
   try {
@@ -15,7 +31,8 @@ async function tick() {
     if (!job) return;
     await connection.query("UPDATE crm_videos SET status='processing', attempts=attempts+1 WHERE id=?", [job.id]);
     try {
-      const result = await processVideo(job.id, job.gif_start, job.gif_duration);
+      watchdog.pause();
+      const result = await processVideo(job.id, job.gif_start, job.gif_duration).finally(watchdog.resume);
       await connection.query("UPDATE crm_videos SET status='ready', duration=?, gif_bytes=?, error=NULL WHERE id=?", [result.duration, result.bytes, job.id]);
     } catch (error) {
       console.error('Video processing failed', job.id, { stage: error.stage, code: error.code, signal: error.signal, message: error.message, stderr: String(error.stderr || '').slice(-8000) });
@@ -32,7 +49,11 @@ async function loop() {
 }
 if (require.main === module) {
   if (process.argv.includes('--once')) {
-    tick().catch(error => { console.error('Video worker:', error.message); process.exitCode = 1; }).finally(() => pool.end());
+    tick(startWatchdog())
+      .catch(error => { console.error('Video worker:', error.message); process.exitCode = 1; })
+      .then(() => pool.end())
+      .catch(error => console.error('Video worker:', error.message))
+      .finally(() => process.exit());
   } else loop();
 }
 module.exports = { tick };

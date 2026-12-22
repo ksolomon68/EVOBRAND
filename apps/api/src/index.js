@@ -15,6 +15,7 @@ process.on('unhandledRejection', (err) => {
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const { authenticateToken, requireAdmin } = require('./middleware/auth');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -59,8 +60,11 @@ app.use('/uploads', express.static(uploadsDir));
 
 // Basic health check endpoint
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ status: 'ok', message: `EVOBRAND API is running ${API_VERSION}`, booted_at: BOOTED_AT, resend_from: process.env.RESEND_FROM_EMAIL || 'info@evobrand.net' });
+  res.status(200).json({ status: 'ok', message: `EVOBRAND API is running ${API_VERSION}`, booted_at: BOOTED_AT });
 });
+
+// Diagnostics expose crash logs, table names and email settings: admins only.
+app.use(['/api/diag', '/api/db-health', '/api/crash', '/api/email-health'], authenticateToken, requireAdmin);
 
 app.get('/api/diag', (req, res) => {
   const routes = [];
@@ -184,34 +188,6 @@ paymentsRoutes = loadRoute('payments', './routes/payments');
 analyticsRoutes = loadRoute('analytics', './routes/analytics');
 schedulesRoutes = loadRoute('schedules', './routes/schedules');
 projectsRoutes = loadRoute('projects', './routes/projects');
-
-app.get('/api/install', (req, res) => {
-  try {
-    const { execSync } = require('child_process');
-    const output = execSync('npm install @google/generative-ai resend --no-audit --no-fund', { encoding: 'utf8', cwd: __dirname + '/..' });
-    res.type('text/plain').send('Installed dependencies:\n' + output);
-  } catch (err) {
-    res.status(500).type('text/plain').send('Install failed:\n' + err.message + '\n' + (err.stdout || ''));
-  }
-});
-
-app.get('/api/install-log', (req, res) => {
-  try {
-    const log = fs.readFileSync(__dirname + '/../install.log', 'utf8');
-    res.type('text/plain').send(log);
-  } catch (err) {
-    res.status(200).send('No install log found: ' + err.message);
-  }
-});
-
-app.get('/install-log', (req, res) => {
-  try {
-    const log = fs.readFileSync(__dirname + '/../install.log', 'utf8');
-    res.type('text/plain').send(log);
-  } catch (err) {
-    res.status(200).send('No install log found: ' + err.message);
-  }
-});
 
 // Mount routes if loaded
 if (supportRoutes) app.use('/api/support', supportRoutes);

@@ -48,6 +48,8 @@ Authentication inspection: new video management and analytics routes use both th
 
 The setup script requires the host to provide FFmpeg/FFprobe and `crontab`. It does not install OS packages or download an unverified executable. If preflight fails, ask hosting support to install FFmpeg with libx264/AAC/GIF/MJPEG support, or configure absolute `FFMPEG_PATH` and `FFPROBE_PATH` values in `apps/api/.env`, then rerun `bash "$HOME/EVOBRAND/apps/api/scripts/setup-video-worker.sh"`. The database migration runs before preflight, so missing binaries do not prevent creation of the tables. The deployed API also initializes the schema before video requests. Database credentials must allow CREATE TABLE, matching the existing CRM initialization model.
 
+Only one worker runs at a time (`tmp/video-worker.lock`). A worker stops after 60 seconds without a database response (`VIDEO_WORKER_IDLE_MS`) and after 70 minutes in total (`VIDEO_WORKER_MAX_SECONDS`), so stuck workers cannot use up the account's process limit.
+
 Check `crontab -l` for `EVOBRAND_VIDEO_WORKER`. Worker errors are logged outside the public web root in `apps/api/video-worker.log`. Each cron invocation processes at most one job; larger queues may take several minutes. Failed jobs remain available for explicit retry. To disable this mode, remove only the cron line ending with `# EVOBRAND_VIDEO_WORKER`. cPanel setup, hosting binaries and database privileges still require verification on the live server; local tests cannot establish their availability.
 
 

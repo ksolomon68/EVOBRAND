@@ -10,7 +10,7 @@ const MONTHS = {
   december: 12, dec: 12,
 };
 
-const DATE_RE = /([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})/;
+const DATE_RE = /([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/;
 const PHASE_RE = /^phase\s*\d+/i;
 
 const xmlParser = new XMLParser({
@@ -367,4 +367,162 @@ async function parseScheduleDoc(buffer, originalName) {
   throw new Error('Unsupported file type. Please upload a .docx, .doc, or .pdf file.');
 }
 
-module.exports = { parseScheduleDoc };
+// ── Contracts ───────────────────────────────────────────────────────────────
+// A contract is mostly not schedule: effective dates, payment tables and
+// signature blocks all look like milestones to the readers above. These only
+// accept a real schedule table, or dated lines under a schedule heading.
+
+const MONEY_HEAD_RE = /\b(amount|fee|price|cost|payment|invoice)s?\b/i;
+const PAYMENT_ROW_RE = /^(?:(?:initial|final|first|second|third|\d+(?:st|nd|rd|th)?)\s+)?(?:deposit|payment|invoice|installment|balance|retainer)\b/i;
+const SIGNATURE_ROW_RE = /^(signature|signed|name|title|date|by|email)\s*:/i;
+const isWorkMilestone = (m) => !PAYMENT_ROW_RE.test(m.name) && !SIGNATURE_ROW_RE.test(m.name) && (m.due_date || m.notes);
+
+// Work schedules first; a table that also lists amounts is the last resort.
+function contractTableMilestones(groups) {
+  const isMoney = (rows) => rows[0].some(c => MONEY_HEAD_RE.test(cellClean(c)));
+  for (const money of [false, true]) {
+    let best = [];
+    for (const rows of groups) {
+      if (!rows.length || !looksLikeHeader(rows[0]) || isMoney(rows) !== money) continue;
+      const found = milestonesFromTables([rows]).filter(isWorkMilestone);
+      if (found.length > best.length) best = found;
+    }
+    if (best.length) return best;
+  }
+  return [];
+}
+
+// Joins PDF tables that carry on over a page break.
+function stitchTables(tables) {
+  const out = [];
+  for (const t of tables) {
+    const rows = (t || []).filter(r => Array.isArray(r) && r.some(c => cellClean(c)));
+    if (!rows.length) continue;
+    const prev = out[out.length - 1];
+    if (prev && !looksLikeHeader(rows[0]) && prev[0].length === rows[0].length) prev.push(...rows);
+    else out.push([...rows]);
+  }
+  return out;
+}
+
+const SCHEDULE_HEADING_RE = /^(?:(?:\d{1,2}[.)]|exhibit\s+\w+\s*[:.\-–—]?|appendix\s+\w+\s*[:.\-–—]?|schedule\s+[a-z]\s*[:\-–—])\s*)?(?:project\s+|work\s+|delivery\s+)?(?:schedule|timeline|milestones?)(?:\s+(?:and|&)\s+[a-z ]{1,40})?\s*:?$/i;
+const OTHER_HEADING_RE = /^(?:\d{1,2}[.)]\s+[a-z][^.!?]{0,75}|exhibit\s+\w+\b.*|appendix\s+\w+\b.*|signatures?:?|in witness whereof.*)$/i;
+
+// PDF and .doc text keeps a tab between table cells even when the table itself
+// isn't detected, so rows can be rebuilt from it. A header row, a new section or
+// a different column count starts a new table.
+function tablesFromTabbedText(text) {
+  const groups = [];
+  let current = null;
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = cellClean(raw);
+    if (!raw.includes('\t')) {
+      if (SCHEDULE_HEADING_RE.test(line) || OTHER_HEADING_RE.test(line)) current = null;
+      continue;
+    }
+    const row = raw.split('\t').map(cellClean);
+    if (!current || looksLikeHeader(row) || row.length !== current[0].length) groups.push(current = []);
+    current.push(row);
+  }
+  return groups;
+}
+
+const MONTH_NAMES = Object.keys(MONTHS).join('|');
+const ANY_DATE_RE = new RegExp(`\\d{4}-\\d{2}-\\d{2}|\\b(?:${MONTH_NAMES})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\b\\d{1,2}/\\d{1,2}/\\d{4}\\b`, 'gi');
+const trimName = (s) => s
+  .replace(/^[\s•*·\-–—:|,.()]*(?:\d{1,2}[.)]\s+)?(?:(?:to|through)\b)?[\s•*·\-–—:|,.()]*/i, '')
+  .replace(/(?:[\s•*·\-–—:|,.(]|\b(?:by|on|due|before|from|to|through)\b)+$/i, '')
+  .trim();
+
+// Dated lines from plain text. With wholeText, every short line counts.
+function contractTextMilestones(text, wholeText = false) {
+  const milestones = [];
+  let inSchedule = wholeText;
+  let phase;
+  let idCounter = Date.now();
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = cellClean(raw);
+    if (!line) continue;
+    if (SCHEDULE_HEADING_RE.test(line)) { inSchedule = true; phase = undefined; continue; }
+    const due = dueFromCell(line);
+    if (!due) {
+      if (PHASE_RE.test(line) && line.length <= 100) phase = line;
+      else if (!wholeText && OTHER_HEADING_RE.test(line)) inSchedule = false;
+      continue;
+    }
+    if (!inSchedule || line.length > 160 || /\$\s?\d/.test(line)) continue;
+    // The name is whatever comes before the date, or after it when the date leads.
+    const [before, ...after] = line.replace(ANY_DATE_RE, '\n').split('\n').map(trimName);
+    const name = before || after.find(Boolean) || '';
+    const m = { id: idCounter++, name, status: 'pending', due_date: due, phase };
+    if (name && isWorkMilestone(m)) milestones.push(m);
+  }
+  return milestones;
+}
+
+function contractScheduleFromText(text) {
+  const tabbed = contractTableMilestones(tablesFromTabbedText(text));
+  return tabbed.length ? tabbed : contractTextMilestones(text);
+}
+
+// Reads the work schedule out of a contract file. Returns [] when it has none.
+async function parseContractSchedule(buffer, originalName) {
+  const ext = (String(originalName).split('.').pop() || '').toLowerCase();
+  const { extractText } = require('./contractImport');
+
+  if (ext === 'docx') {
+    const tables = docxTablesAsRows(buffer);
+    const found = contractTableMilestones(tables);
+    if (found.length) return found;
+    // Phase / What / Who / When layout, only when that is what the table is.
+    if (tables.some(rows => rows.some(r => r.length === 3 && /^what$/i.test(r[0].trim()) && /^when$/i.test(r[2].trim())))) {
+      const legacy = parseDocxTable(buffer).milestones.filter(isWorkMilestone);
+      if (legacy.length) return legacy;
+    }
+  }
+
+  if (ext === 'pdf') {
+    const parser = new PDFParse({ data: Buffer.from(buffer) });
+    try {
+      const text = await parser.getText();
+      const pageTexts = Object.fromEntries((text.pages || []).map(p => [p.num, p.text]));
+      const pages = recoverCutRows(((await parser.getTable()).pages || []).map(p => ({ num: p.num, tables: p.tables || [] })), pageTexts);
+      const found = contractTableMilestones(stitchTables(pages.flatMap(p => p.tables)));
+      if (found.length) return found;
+    } catch (err) {
+      console.error('Contract table detection failed, falling back to text:', err.message);
+    } finally {
+      await parser.destroy();
+    }
+  }
+
+  const text = await extractText(buffer, originalName);
+  if (!text.replace(/-- \d+ of \d+ --/g, '').trim()) throw new Error('No readable text (possibly a scan)');
+  return contractScheduleFromText(text);
+}
+
+/**
+ * Milestones for a contract's contract_data. Tries the signed copy, then the
+ * originally uploaded file, then the project description typed in the builder.
+ * readFile(fileUrl) resolves to a Buffer. Never throws for a bad file.
+ */
+async function milestonesFromContract(data, readFile) {
+  const files = [
+    { source: 'the signed copy', ...data?.offlineSignature },
+    { source: 'the uploaded contract', fileUrl: data?.fileUrl, fileName: data?.fileName },
+  ].filter(f => f.fileUrl);
+  let unreadable = false;
+  for (const f of files) {
+    try {
+      const milestones = await parseContractSchedule(await readFile(f.fileUrl), f.fileName || f.fileUrl);
+      if (milestones.length) return { milestones, source: f.source, unreadable: false };
+    } catch (err) {
+      unreadable = true;
+      console.error(`Could not read ${f.source} for milestones:`, err.message);
+    }
+  }
+  const milestones = contractTextMilestones(data?.project?.description, true);
+  return { milestones, source: milestones.length ? 'the project description' : null, unreadable: unreadable && !milestones.length };
+}
+
+module.exports = { parseScheduleDoc, parseContractSchedule, contractScheduleFromText, milestonesFromContract };

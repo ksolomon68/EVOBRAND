@@ -5,6 +5,7 @@ const router = express.Router();
 const pool = require('../db/connection');
 const { Resend } = require('resend');
 const { sendEmail } = require('../utils/mailer');
+const { authenticateToken, requireAdmin } = require('../middleware/auth');
 const getResend = () => new Resend(process.env.RESEND_API_KEY || process.env.EMAIL_API_KEY || 're_placeholder');
 const { getEmailTemplate } = require('../utils/emailTemplate');
 
@@ -154,6 +155,56 @@ const SITE_URL = process.env.SITE_URL || 'https://evobrandconcepts.com';
   }
 })();
 
+// --- TRACKING ---
+// Public: opened from recipients' inboxes. Everything below is admin only.
+
+// 1x1 transparent GIF bytes
+const PIXEL_GIF = Buffer.from(
+  'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+  'base64'
+);
+
+// Track open: GET /api/crm/track/open?cid=123
+router.get('/track/open', async (req, res) => {
+  const { cid } = req.query;
+  if (cid) {
+    try {
+      await pool.query(
+        'INSERT INTO crm_campaign_events (campaign_id, event_type, ip, user_agent) VALUES (?, "open", ?, ?)',
+        [cid, req.ip || null, (req.headers['user-agent'] || '').substring(0, 500)]
+      );
+    } catch (err) {
+      // Silent fail — never block email rendering
+    }
+  }
+  res.set({
+    'Content-Type': 'image/gif',
+    'Content-Length': PIXEL_GIF.length,
+    'Cache-Control': 'no-store, no-cache, must-revalidate',
+    Pragma: 'no-cache',
+  });
+  res.end(PIXEL_GIF);
+});
+
+// Track click: GET /api/crm/track/click?cid=123&url=https%3A%2F%2F...
+router.get('/track/click', async (req, res) => {
+  const { cid, url } = req.query;
+  if (cid && url) {
+    try {
+      await pool.query(
+        'INSERT INTO crm_campaign_events (campaign_id, event_type, url, ip, user_agent) VALUES (?, "click", ?, ?, ?)',
+        [cid, url.substring(0, 2048), req.ip || null, (req.headers['user-agent'] || '').substring(0, 500)]
+      );
+    } catch (err) {
+      // Silent fail
+    }
+  }
+  const destination = url && url.startsWith('http') ? url : SITE_URL;
+  res.redirect(302, destination);
+});
+
+router.use(authenticateToken, requireAdmin);
+
 // --- ADMIN CLEANUP ---
 router.post('/admin/cleanup-lists', async (req, res) => {
   try {
@@ -288,53 +339,6 @@ router.delete('/contacts/:id', async (req, res) => {
     console.error('Error deleting CRM contact:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
-});
-
-// --- TRACKING ---
-
-// 1x1 transparent GIF bytes
-const PIXEL_GIF = Buffer.from(
-  'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
-  'base64'
-);
-
-// Track open: GET /api/crm/track/open?cid=123
-router.get('/track/open', async (req, res) => {
-  const { cid } = req.query;
-  if (cid) {
-    try {
-      await pool.query(
-        'INSERT INTO crm_campaign_events (campaign_id, event_type, ip, user_agent) VALUES (?, "open", ?, ?)',
-        [cid, req.ip || null, (req.headers['user-agent'] || '').substring(0, 500)]
-      );
-    } catch (err) {
-      // Silent fail — never block email rendering
-    }
-  }
-  res.set({
-    'Content-Type': 'image/gif',
-    'Content-Length': PIXEL_GIF.length,
-    'Cache-Control': 'no-store, no-cache, must-revalidate',
-    Pragma: 'no-cache',
-  });
-  res.end(PIXEL_GIF);
-});
-
-// Track click: GET /api/crm/track/click?cid=123&url=https%3A%2F%2F...
-router.get('/track/click', async (req, res) => {
-  const { cid, url } = req.query;
-  if (cid && url) {
-    try {
-      await pool.query(
-        'INSERT INTO crm_campaign_events (campaign_id, event_type, url, ip, user_agent) VALUES (?, "click", ?, ?, ?)',
-        [cid, url.substring(0, 2048), req.ip || null, (req.headers['user-agent'] || '').substring(0, 500)]
-      );
-    } catch (err) {
-      // Silent fail
-    }
-  }
-  const destination = url && url.startsWith('http') ? url : SITE_URL;
-  res.redirect(302, destination);
 });
 
 // --- CAMPAIGNS ---
