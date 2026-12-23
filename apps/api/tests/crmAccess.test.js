@@ -9,6 +9,7 @@ const id = require.resolve('../src/db/connection');
 require.cache[id] = { id, filename: id, loaded: true, exports: { query: async (sql, args) => {
   if (/SELECT is_admin FROM users/.test(sql)) return [[{ is_admin: args[0] === 1 ? 1 : 0 }]];
   calls.push(sql);
+  if (/SELECT html_content FROM crm_campaigns/.test(sql)) return [[{ html_content: '<a href="https://example.com/a">A</a>' }]];
   return [[]];
 } } };
 const router = require('../src/routes/crm');
@@ -42,6 +43,10 @@ test('every CRM route except email tracking needs an admin', async () => {
     const click = await request('GET', '/track/click?cid=1&url=https%3A%2F%2Fexample.com%2Fa');
     assert.equal(click.status, 302);
     assert.equal(click.headers.get('location'), 'https://example.com/a');
+    for (const query of ['cid=1&url=https%3A%2F%2Fevil.example%2F', 'url=https%3A%2F%2Fexample.com%2Fa', 'url=https%3A%2F%2Fevobrand.net.evil.example%2F']) {
+      const refused = await request('GET', `/track/click?${query}`);
+      assert.equal(refused.headers.get('location'), process.env.SITE_URL || 'https://evobrand.net', query);
+    }
   } finally {
     await new Promise(resolve => server.close(resolve));
   }

@@ -7,9 +7,10 @@ const { Resend } = require('resend');
 const { sendEmail } = require('../utils/mailer');
 const { authenticateToken, requireAdmin } = require('../middleware/auth');
 const getResend = () => new Resend(process.env.RESEND_API_KEY || process.env.EMAIL_API_KEY || 're_placeholder');
-const { getEmailTemplate } = require('../utils/emailTemplate');
+const { getEmailTemplate, isCampaignLink } = require('../utils/emailTemplate');
+const { emailSiteUrl } = require('../utils/siteUrl');
 
-const SITE_URL = process.env.SITE_URL || 'https://evobrandconcepts.com';
+const SITE_URL = emailSiteUrl();
 
 // Run list migrations on startup
 (async () => {
@@ -189,17 +190,25 @@ router.get('/track/open', async (req, res) => {
 // Track click: GET /api/crm/track/click?cid=123&url=https%3A%2F%2F...
 router.get('/track/click', async (req, res) => {
   const { cid, url } = req.query;
-  if (cid && url) {
-    try {
-      await pool.query(
-        'INSERT INTO crm_campaign_events (campaign_id, event_type, url, ip, user_agent) VALUES (?, "click", ?, ?, ?)',
-        [cid, url.substring(0, 2048), req.ip || null, (req.headers['user-agent'] || '').substring(0, 500)]
-      );
-    } catch (err) {
-      // Silent fail
+  // Forward only to this site or to a link found in that campaign.
+  let destination = SITE_URL;
+  if (typeof url === 'string' && /^https?:/i.test(url)) {
+    if (url === SITE_URL || url.startsWith(`${SITE_URL}/`)) destination = url;
+    if (cid) {
+      try {
+        const [rows] = await pool.query('SELECT html_content FROM crm_campaigns WHERE id = ?', [cid]);
+        if (rows.length && isCampaignLink(rows[0].html_content, url)) destination = url;
+        if (destination === url) {
+          await pool.query(
+            'INSERT INTO crm_campaign_events (campaign_id, event_type, url, ip, user_agent) VALUES (?, "click", ?, ?, ?)',
+            [cid, url.substring(0, 2048), req.ip || null, (req.headers['user-agent'] || '').substring(0, 500)]
+          );
+        }
+      } catch (err) {
+        console.error('Click tracking failed:', err.message);
+      }
     }
   }
-  const destination = url && url.startsWith('http') ? url : SITE_URL;
   res.redirect(302, destination);
 });
 

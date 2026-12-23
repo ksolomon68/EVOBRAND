@@ -12,7 +12,7 @@ router.post('/',async(req,res,next)=>{
     if(resources.some(r=>!r||typeof r.url!=='string'||r.url.length>2048||!['link','image'].includes(r.kind)||typeof r.location!=='string'||r.location.length>200))return res.status(400).json({error:'Invalid resource check request.'});
     const from=process.env.RESEND_FROM_EMAIL||'info@evobrand.net';
     const senderValid=/^[^\s<>@]+@(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(from);
-    const site=process.env.SITE_URL||'https://evobrandconcepts.com';
+    const site=require('../utils/siteUrl').emailSiteUrl();
     const message=campaignMessage(subject,html_content,null,site,'readiness@example.invalid');
     const unsub=message.html.match(/href="(https?:[^"<>]+\/api\/newsletter\/unsubscribe\?email=[^"]+)"/i);
     let unsubscribeValid=false;try{unsubscribeValid=!!unsub&&new URL(unsub[1]).protocol==='https:';}catch{}

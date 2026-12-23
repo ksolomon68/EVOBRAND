@@ -1,10 +1,19 @@
+const LINK_PATTERN = /href="(https?:[^"]+)"/gi;
+
+// True when url is a link the campaign's content really holds (as wrapLinks
+// sends it), so the click route cannot be used to forward to any address.
+function isCampaignLink(html, url) {
+  const plain = url.replace(/(\/api\/videos\/watch\/[a-f0-9-]+)\?cid=\d+$/i, '$1');
+  return Array.from(String(html || '').matchAll(LINK_PATTERN), (m) => m[1]).some((link) => link === url || link === plain);
+}
+
 /**
  * wrapLinks — replaces href="URL" with a click-tracking redirect URL.
  * Only applied when a campaignId is provided (real sends, not previews).
  */
 function wrapLinks(html, campaignId, siteUrl) {
   if (!campaignId) return html;
-  return html.replace(/href="(https?:[^"]+)"/gi, (match, url) => {
+  return html.replace(LINK_PATTERN, (match, url) => {
     // Don't double-wrap tracking URLs or mailto/tel links
     if (url.includes('/api/crm/track/')) return match;
     if (/\/api\/videos\/watch\/[a-f0-9-]+$/i.test(url)) url += `?cid=${encodeURIComponent(campaignId)}`;
@@ -38,7 +47,7 @@ const HEADING_FONTS = {
  * @param {string} subject      - The campaign subject / headline shown in the email body
  * @param {string} content      - Raw HTML content written by the admin in the CRM editor
  * @param {number|null} campaignId - When provided, injects open pixel + wraps links for tracking
- * @param {string} siteUrl      - Base URL for tracking endpoints (e.g. https://evobrandconcepts.com)
+ * @param {string} siteUrl      - Base URL for tracking endpoints (e.g. https://evobrand.net)
  * @param {string|null} subscriberEmail - When provided, builds a real unsubscribe link for this recipient
  * @param {string} accentColor  - Campaign accent color (hex), from the design panel
  * @param {string} headingFont  - 'bebas' (default) or 'playfair', from the design panel
@@ -48,7 +57,7 @@ const getEmailTemplate = (
   subject,
   content,
   campaignId = null,
-  siteUrl = 'https://evobrandconcepts.com',
+  siteUrl = 'https://evobrand.net',
   subscriberEmail = null,
   accentColor = '#00bcd4',
   headingFont = 'bebas'
@@ -504,4 +513,4 @@ const getEmailTemplate = (
 </html>`;
 };
 
-module.exports = { getEmailTemplate };
+module.exports = { getEmailTemplate, isCampaignLink };
