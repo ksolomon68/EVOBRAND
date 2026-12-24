@@ -12,6 +12,13 @@ const { emailSiteUrl } = require('../utils/siteUrl');
 
 const SITE_URL = emailSiteUrl();
 
+// newsletter_subscribers.is_active = FALSE is the opt-out record. It overrides
+// crm_contacts.status on every list, so re-adding a contact by hand, contract
+// or support ticket never re-subscribes someone who opted out.
+const NOT_OPTED_OUT = `NOT EXISTS (
+  SELECT 1 FROM newsletter_subscribers o WHERE o.email = c.email AND o.is_active = FALSE
+)`;
+
 // Run list migrations on startup
 (async () => {
   try {
@@ -91,12 +98,14 @@ const SITE_URL = emailSiteUrl();
         FROM newsletter_subscribers ns
         JOIN crm_contacts cc ON ns.email = cc.email
         JOIN crm_lists l ON cc.list_id = l.id AND l.name = 'Customers'
+        WHERE ns.is_active = TRUE
         ON DUPLICATE KEY UPDATE status = 'subscribed'
       `, [nlId]);
       await pool.query(`
         DELETE cc FROM crm_contacts cc
         JOIN newsletter_subscribers ns ON cc.email = ns.email
         JOIN crm_lists l ON cc.list_id = l.id AND l.name = 'Customers'
+        WHERE ns.is_active = TRUE
       `);
     }
 
@@ -228,12 +237,14 @@ router.post('/admin/cleanup-lists', async (req, res) => {
         FROM newsletter_subscribers ns
         JOIN crm_contacts cc ON ns.email = cc.email
         JOIN crm_lists l ON cc.list_id = l.id AND l.name = 'Customers'
+        WHERE ns.is_active = TRUE
         ON DUPLICATE KEY UPDATE status = 'subscribed'
       `, [nlId]);
       const [del] = await pool.query(`
         DELETE cc FROM crm_contacts cc
         JOIN newsletter_subscribers ns ON cc.email = ns.email
         JOIN crm_lists l ON cc.list_id = l.id AND l.name = 'Customers'
+        WHERE ns.is_active = TRUE
       `);
       moved = del.affectedRows;
     }
@@ -261,7 +272,7 @@ router.get('/lists', async (req, res) => {
     const [rows] = await pool.query(`
       SELECT l.*, COUNT(c.id) AS contact_count
       FROM crm_lists l
-      LEFT JOIN crm_contacts c ON c.list_id = l.id AND c.status = 'subscribed'
+      LEFT JOIN crm_contacts c ON c.list_id = l.id AND c.status = 'subscribed' AND ${NOT_OPTED_OUT}
       GROUP BY l.id
       ORDER BY l.id ASC
     `);
@@ -278,7 +289,8 @@ router.get('/contacts', async (req, res) => {
   const { list_id } = req.query;
   try {
     let query = `
-      SELECT c.*, l.name as list_name 
+      SELECT c.*, l.name as list_name,
+        IF(${NOT_OPTED_OUT}, c.status, 'unsubscribed') AS status
       FROM crm_contacts c 
       JOIN crm_lists l ON c.list_id = l.id
     `;
@@ -449,7 +461,8 @@ router.post('/campaigns/:id/send', async (req, res) => {
       : [campaign.list_id];
     const placeholders = listIds.map(() => '?').join(',');
     const [contacts] = await pool.query(
-      `SELECT DISTINCT email FROM crm_contacts WHERE list_id IN (${placeholders}) AND status = 'subscribed'`,
+      `SELECT DISTINCT c.email FROM crm_contacts c
+       WHERE c.list_id IN (${placeholders}) AND c.status = 'subscribed' AND ${NOT_OPTED_OUT}`,
       listIds
     );
     if (contacts.length === 0) {
