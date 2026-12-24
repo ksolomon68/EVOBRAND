@@ -117,6 +117,8 @@ router.post('/submit', uploadLogo.single('logo'), async (req, res) => {
           'INSERT INTO crm_contacts (email, first_name, last_name, list_id, status) VALUES (?, ?, ?, ?, "subscribed") ON DUPLICATE KEY UPDATE status = "subscribed"',
           [email, first_name, last_name, 1]
         );
+        // Opting in again clears any earlier unsubscribe
+        await pool.query('UPDATE newsletter_subscribers SET is_active = TRUE WHERE email = ?', [email]);
       } catch (crmErr) {
         console.error('Failed to add to CRM:', crmErr);
       }

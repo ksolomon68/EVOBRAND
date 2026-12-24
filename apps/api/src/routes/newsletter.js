@@ -5,6 +5,8 @@ const pool = require('../db/connection');
 const { sendEmail } = require('../utils/mailer');
 const { getEmailTemplate } = require('../utils/emailTemplate');
 
+const escapeHtml = (value) => value.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
 // @route POST /api/newsletter/subscribe
 // @desc  Subscribe to newsletter
 router.post('/subscribe', async (req, res) => {
@@ -77,17 +79,21 @@ router.post('/subscribe', async (req, res) => {
 });
 
 // @route GET /api/newsletter/unsubscribe
-// @desc  One-click unsubscribe from newsletter (linked from every email footer)
+// @desc  One-click unsubscribe from all campaign lists (linked from every email footer)
 router.get('/unsubscribe', async (req, res) => {
-  const { email } = req.query;
+  const email = typeof req.query.email === 'string' ? req.query.email.trim() : '';
 
   if (!email) {
     return res.status(400).send(`<!DOCTYPE html><html><head><title>Unsubscribe</title></head><body style="font-family:sans-serif;text-align:center;padding:60px;background:#0f1419;color:#fff"><p style="color:#f87171">Invalid unsubscribe link.</p></body></html>`);
   }
 
   try {
-    // Mark inactive in newsletter_subscribers
-    await pool.query('UPDATE newsletter_subscribers SET is_active = FALSE WHERE email = ?', [email]);
+    // Record the opt-out, even for contacts who never used the newsletter form.
+    // Campaign sends check this record for every list.
+    await pool.query(
+      'INSERT INTO newsletter_subscribers (email, is_active) VALUES (?, FALSE) ON DUPLICATE KEY UPDATE is_active = FALSE',
+      [email]
+    );
 
     // Remove from CRM newsletter list entirely (case-insensitive match)
     await pool.query(`
@@ -115,7 +121,7 @@ router.get('/unsubscribe', async (req, res) => {
   <div class="card">
     <div class="icon">✓</div>
     <h1>You've been unsubscribed</h1>
-    <p>We've removed <strong style="color:#22c8e5">${email}</strong> from our mailing list. You won't receive any more emails from us.</p>
+    <p>We've removed <strong style="color:#22c8e5">${escapeHtml(email)}</strong> from our mailing lists. You won't receive any more marketing emails from us. We may still email you about projects, contracts or support requests.</p>
     <a href="https://evobrand.net">Return to EVOBRAND</a>
   </div>
 </body>
