@@ -11,7 +11,7 @@ import './bolt.css';
 // POST {message} and returns {reply}. Without it, Bolt answers from the guide.
 
 const GREETING =
-  "Hi! I'm Bolt, your EVOBRAND AI Concierge. Ready to unbox your digital future? Let me show you around.";
+  "Hi! I'm Bolt, your EVOBRAND AI Concierge. Curious what we can build for you? Let me show you around.";
 const ENDPOINT = import.meta.env.VITE_BOLT_ENDPOINT || '';
 const WHATSAPP_NUMBER = '12145314427';
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
@@ -259,7 +259,7 @@ export default function ChatWidget() {
         role="status"
         onClick={() => !open && openPanel()}
       >
-        <b>Hi! I&rsquo;m Bolt.</b> Your EVOBRAND AI Concierge. Ready to unbox your digital future? Let me show you around.
+        <b>Hi! I&rsquo;m Bolt.</b> Your EVOBRAND AI Concierge. Curious what we can build for you? Let me show you around.
       </div>
 
       {open && (
