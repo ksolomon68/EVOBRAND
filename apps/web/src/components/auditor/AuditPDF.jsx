@@ -251,7 +251,7 @@ function buildPrintHTML(rawReport, businessName, date) {
     /* ── Page Layout ── */
     .page { padding: 52px 56px; page-break-before: always; }
     .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px; padding-bottom: 16px; border-bottom: 2px solid #f1f5f9; }
-    .page-logo { height: 28px; opacity: 0.5; }
+    .page-logo { height: 40px; padding: 7px 12px; border-radius: 6px; background: ${BRAND_BLACK}; }
     .page-title { font-family: 'Rajdhani', sans-serif; font-size: 24px; font-weight: 700; color: ${BRAND_BLUE}; }
     .section-label { font-size: 9px; font-weight: 700; color: ${BRAND_CYAN}; letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 6px; }
     .section-heading { font-family: 'Rajdhani', sans-serif; font-size: 20px; font-weight: 700; color: ${BRAND_BLUE}; margin-bottom: 20px; }
@@ -287,7 +287,7 @@ function buildPrintHTML(rawReport, businessName, date) {
     <div class="cover-accent2"></div>
     <div class="cover-inner">
       <div>
-        <img class="cover-logo-img" src="${window.location.origin}/logo.png" alt="EVOBRAND" onerror="this.style.display='none'" />
+        <img class="cover-logo-img" src="${window.location.origin}/logo.png?v=2027" alt="EVOBRAND" onerror="this.style.display='none'" />
         <div class="cover-eyebrow">Brand Audit Report · Confidential</div>
         <div class="cover-business">${businessName}</div>
         <div class="cover-date">Generated ${date}</div>
@@ -311,7 +311,7 @@ function buildPrintHTML(rawReport, businessName, date) {
   <div class="page">
     <div class="page-header">
       <div class="page-title">Brand Performance Breakdown</div>
-      <img class="page-logo" src="${window.location.origin}/logo.png" alt="EVOBRAND" onerror="this.style.display='none'" />
+      <img class="page-logo" src="${window.location.origin}/logo.png?v=2027" alt="EVOBRAND" onerror="this.style.display='none'" />
     </div>
     <div class="section-label">Score by Category</div>
     <div style="margin-top:8px;">${categoryBars}</div>
@@ -321,7 +321,7 @@ function buildPrintHTML(rawReport, businessName, date) {
   <div class="page">
     <div class="page-header">
       <div class="page-title">Brand Analysis</div>
-      <img class="page-logo" src="${window.location.origin}/logo.png" alt="EVOBRAND" onerror="this.style.display='none'" />
+      <img class="page-logo" src="${window.location.origin}/logo.png?v=2027" alt="EVOBRAND" onerror="this.style.display='none'" />
     </div>
     <div class="two-col">
       <div>
@@ -342,7 +342,7 @@ function buildPrintHTML(rawReport, businessName, date) {
   <div class="page">
     <div class="page-header">
       <div class="page-title">Competitive Position</div>
-      <img class="page-logo" src="${window.location.origin}/logo.png" alt="EVOBRAND" onerror="this.style.display='none'" />
+      <img class="page-logo" src="${window.location.origin}/logo.png?v=2027" alt="EVOBRAND" onerror="this.style.display='none'" />
     </div>
     <div class="section-label">Head-to-Head</div>
     <div class="section-heading">You vs. ${comparison.competitor_name || 'Your Competitor'}</div>
@@ -363,7 +363,7 @@ function buildPrintHTML(rawReport, businessName, date) {
   <div class="page">
     <div class="page-header">
       <div class="page-title">Your Action Plan</div>
-      <img class="page-logo" src="${window.location.origin}/logo.png" alt="EVOBRAND" onerror="this.style.display='none'" />
+      <img class="page-logo" src="${window.location.origin}/logo.png?v=2027" alt="EVOBRAND" onerror="this.style.display='none'" />
     </div>
     <div class="section-label">Prioritized Recommendations</div>
     <p style="font-size:12px;color:#4b5563;line-height:1.7;">Start with the first priority. Adapt suggested timing and ownership to your team.</p>
@@ -376,7 +376,7 @@ function buildPrintHTML(rawReport, businessName, date) {
   <div class="page">
     <div class="page-header">
       <div class="page-title">90-Day Roadmap</div>
-      <img class="page-logo" src="${window.location.origin}/logo.png" alt="EVOBRAND" onerror="this.style.display='none'" />
+      <img class="page-logo" src="${window.location.origin}/logo.png?v=2027" alt="EVOBRAND" onerror="this.style.display='none'" />
     </div>
     <div class="section-label">Your Path Forward</div>
     <div style="margin-top:16px;">${roadmapCards}</div>

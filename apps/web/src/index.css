@@ -882,23 +882,7 @@ html {
   gap: 0.85rem;
   min-height: var(--tap);
 }
-.site-brand img { width: auto; height: 64px; object-fit: contain; }
-.site-brand__sparkle {
-  position: absolute;
-  top: -2px;
-  left: 38px;
-  color: #eef3f7;
-  opacity: 0.85;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .site-brand__sparkle { animation: evo-sparkle 4.8s ease-in-out infinite; }
-}
-@keyframes evo-sparkle {
-  0%, 100% { opacity: 0; transform: scale(0.6) rotate(0deg); }
-  10% { opacity: 0.9; transform: scale(1) rotate(8deg); }
-  22% { opacity: 0; transform: scale(0.6) rotate(0deg); }
-}
+.site-brand img { width: auto; height: 48px; object-fit: contain; }
 .site-brand span {
   padding-left: 0.85rem;
   border-left: 1px solid var(--evo-line);
@@ -1408,8 +1392,6 @@ html {
 .site-footer__status { min-height: 1.5rem; margin-top: var(--space-xs); font-size: var(--step--2); color: var(--evo-subtle); }
 .site-footer__status.is-error { color: #ff9d9d; }
 .site-footer__status.is-success { color: var(--evo-accent); }
-.site-footer__copyright { display: inline-flex; align-items: center; gap: 0.4rem; }
-.site-footer__sprig { flex: none; opacity: 0.85; }
 
 /* CTA band */
 .sf-cta { padding-block: clamp(4.5rem, 3rem + 5vw, 8rem) clamp(2.5rem, 1.5rem + 3vw, 4.5rem); }
@@ -1525,7 +1507,7 @@ html {
   padding-block: clamp(2.5rem, 2rem + 2vw, 3.5rem) 0;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
-.sf-brand__logo img { width: auto; height: 64px; }
+.sf-brand__logo img { width: auto; height: 56px; }
 .sf-brand > p { max-width: 28ch; margin-top: 0.9rem; font-size: var(--step--1); line-height: 1.55; color: #7f8d95; }
 .sf-socials { display: flex; gap: 0.35rem; margin-top: 1.1rem; margin-left: -0.6rem; }
 .sf-socials a { display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 12px; color: #4fc7de; transition: color 0.2s ease, background-color 0.2s ease, transform 0.25s var(--sf-ease); }
@@ -1657,7 +1639,7 @@ html {
 }
 
 @media (max-width: 767px) {
-  .site-brand img { height: 54px; }
+  .site-brand img { height: 42px; }
   .site-menu__body { padding-bottom: var(--space-l); }
   .studio-capabilities__heading,
   .studio-process__grid,

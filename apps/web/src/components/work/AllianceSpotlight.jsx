@@ -18,7 +18,7 @@ export default function AllianceSpotlight() {
       <div className="evo-container academy__layout">
         <div className="academy__copy">
           <p className="academy__eyebrow">
-            <img src="/favicon.png" alt="" width="24" height="24" />
+            <img src="/favicon.png?v=2027" alt="" width="24" height="24" />
             01 · Featured Ecosystem
           </p>
           <h2 id="alliance-heading" className="academy__title">

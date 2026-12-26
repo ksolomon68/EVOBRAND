@@ -2,20 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
 
-/** A small Christmas tree, for the copyright line during the holidays. */
-function HollySprig() {
-  return (
-    <svg className="site-footer__sprig" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 2.5 15 8.5 12.8 8.5 16.2 13.5 13.6 13.5 17.5 19.5 6.5 19.5 10.4 13.5 7.8 13.5 11.2 8.5 9 8.5Z"
-        fill="currentColor"
-      />
-      <rect x="10.9" y="19.5" width="2.2" height="2" fill="currentColor" />
-      <circle cx="12" cy="2.5" r="1.1" fill="#f2b33d" />
-    </svg>
-  );
-}
-
 const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
   ? 'http://localhost:5000'
   : window.location.origin;
@@ -126,7 +112,7 @@ export default function Footer() {
 
       <div className="evo-container sf-main">
         <div className="sf-brand sf-in sf-in--5">
-          <Link to="/" className="sf-brand__logo"><img src="/logo-holiday.png" alt="EVOBRAND home" /></Link>
+          <Link to="/" className="sf-brand__logo"><img src="/logo.png?v=2027" alt="EVOBRAND home" /></Link>
           <p>Every surface of your business, designed to work together.</p>
           <div className="sf-socials">
             {SOCIALS.map(([label, href, Icon]) => (
@@ -186,7 +172,7 @@ export default function Footer() {
       </div>
 
       <div className="evo-container sf-legal">
-        <span className="site-footer__copyright"><HollySprig /> © {new Date().getFullYear()} EVOBRAND Concepts</span>
+        <span>© {new Date().getFullYear()} EVOBRAND Concepts</span>
         <span>SBE · WBE · MBE certified</span>
         <Link to="/accessibility-statement">Accessibility</Link>
       </div>

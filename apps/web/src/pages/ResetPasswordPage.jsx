@@ -52,7 +52,7 @@ export default function ResetPasswordPage() {
           className="w-full max-w-md"
         >
           <div className="text-center mb-10">
-            <img src="/logo.png" alt="EVOBRAND" className="h-20 mx-auto object-contain" />
+            <img src="/logo.png?v=2027" alt="EVOBRAND" className="h-20 mx-auto object-contain" />
             <div className="h-px w-12 bg-[#22c8e5]/20 mx-auto mt-6 mb-4" />
             <p className="text-evo-cyan font-bold tracking-[0.3em] uppercase text-xs">
               Reset Password
