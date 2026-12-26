@@ -81,7 +81,7 @@ const ClientPortalLoginPage = () => {
           {/* Logo */}
           <div className="text-center mb-10">
             <motion.img
-              src="/logo.png"
+              src="/logo.png?v=2027"
               alt="EVOBRAND"
               className="h-20 mx-auto object-contain"
               whileHover={{ scale: 1.02 }}

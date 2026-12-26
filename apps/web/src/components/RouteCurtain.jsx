@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { prefersReducedMotion } from '@/lib/motion.js';
 
-const SPHERE = '/favicon.png';
+const SPHERE = '/favicon.png?v=2027';
 
 /**
  * Page change: the EVOBRAND sphere turns into view on an ink panel, then the

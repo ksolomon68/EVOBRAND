@@ -151,7 +151,7 @@ function Sidebar({ user, view, setView, setSelectedTicket, openTicketCount, hand
     <div className="flex flex-col h-full min-h-0">
         <div className="p-5 flex-1 overflow-y-auto min-h-0">
           <div className="flex flex-col items-start gap-4 mb-8">
-            <img src="/logo.png" alt="EVOBRAND" className="h-10 object-contain" />
+            <img src="/logo.png?v=2027" alt="EVOBRAND" className="h-10 object-contain" />
             <div className="h-px w-8" style={{ background: `${GOLD}30` }} aria-hidden="true" />
             <span className="font-bold tracking-[0.3em] text-xs uppercase" style={{ color: `${GOLD}60` }}>{isAdmin ? 'Studio workspace' : 'Client workspace'}</span>
           </div>

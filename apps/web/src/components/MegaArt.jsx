@@ -28,7 +28,7 @@ function About() {
       </svg>
       <img
         className="mega-art__sphere"
-        src="/favicon.png"
+        src="/favicon.png?v=2027"
         width="256"
         height="256"
         alt=""

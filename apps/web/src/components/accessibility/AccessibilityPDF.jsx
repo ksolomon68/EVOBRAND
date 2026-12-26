@@ -153,7 +153,7 @@ function buildPrintHTML(rawReport, businessName, date) {
     .cover-footer { font-size: 10px; color: rgba(255,255,255,0.2); border-top: 1px solid rgba(255,255,255,0.07); padding-top: 16px; }
     .page { padding: 52px 56px; page-break-before: always; }
     .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px; padding-bottom: 16px; border-bottom: 2px solid #f1f5f9; }
-    .page-logo { height: 28px; opacity: 0.5; }
+    .page-logo { height: 40px; padding: 7px 12px; border-radius: 6px; background: ${BRAND_BLACK}; }
     .page-title { font-family: 'Rajdhani', sans-serif; font-size: 24px; font-weight: 700; color: ${BRAND_BLUE}; }
     .section-label { font-size: 9px; font-weight: 700; color: ${BRAND_CYAN}; letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 6px; }
     .section-heading { font-family: 'Rajdhani', sans-serif; font-size: 20px; font-weight: 700; color: ${BRAND_BLUE}; margin-bottom: 20px; }
@@ -174,7 +174,7 @@ function buildPrintHTML(rawReport, businessName, date) {
     <div class="cover-accent"></div>
     <div class="cover-inner">
       <div>
-        <img class="cover-logo-img" src="${window.location.origin}/logo.png" alt="EVOBRAND" onerror="this.style.display='none'" />
+        <img class="cover-logo-img" src="${window.location.origin}/logo.png?v=2027" alt="EVOBRAND" onerror="this.style.display='none'" />
         <div class="cover-eyebrow">Accessibility Report · Confidential</div>
         <div class="cover-business">${esc(businessName)}</div>
         <div class="cover-date">Generated ${esc(date)}</div>
@@ -202,7 +202,7 @@ function buildPrintHTML(rawReport, businessName, date) {
   <div class="page">
     <div class="page-header">
       <div class="page-title">Automated Checks by Principle</div>
-      <img class="page-logo" src="${window.location.origin}/logo.png" alt="EVOBRAND" onerror="this.style.display='none'" />
+      <img class="page-logo" src="${window.location.origin}/logo.png?v=2027" alt="EVOBRAND" onerror="this.style.display='none'" />
     </div>
     <div class="section-label">Score by POUR Principle</div>
     <div class="disclaimer">${esc(report.disclaimer)}${report.scan_meta?.checks_not_completed?.length ? `<p>Checks that could not complete: ${esc(report.scan_meta.checks_not_completed.join('; '))}. These require review.</p>` : ''}</div>
@@ -213,7 +213,7 @@ function buildPrintHTML(rawReport, businessName, date) {
   <div class="page">
     <div class="page-header">
       <div class="page-title">Issues Found</div>
-      <img class="page-logo" src="${window.location.origin}/logo.png" alt="EVOBRAND" onerror="this.style.display='none'" />
+      <img class="page-logo" src="${window.location.origin}/logo.png?v=2027" alt="EVOBRAND" onerror="this.style.display='none'" />
     </div>
     <div class="section-label">Evidence-Based Findings</div>
     <div style="margin-top:16px;">${issueCards}</div>
@@ -222,7 +222,7 @@ function buildPrintHTML(rawReport, businessName, date) {
   <div class="page">
     <div class="page-header">
       <div class="page-title">Quick Wins &amp; Roadmap</div>
-      <img class="page-logo" src="${window.location.origin}/logo.png" alt="EVOBRAND" onerror="this.style.display='none'" />
+      <img class="page-logo" src="${window.location.origin}/logo.png?v=2027" alt="EVOBRAND" onerror="this.style.display='none'" />
     </div>
     ${quickWinsList ? `<div class="section-label">Quick Wins</div><div style="margin-bottom:28px;">${quickWinsList}</div>` : ''}
     ${roadmapCards ? `<div class="section-label">Suggested Remediation Plan</div><div style="margin-top:12px;">${roadmapCards}</div>` : ''}

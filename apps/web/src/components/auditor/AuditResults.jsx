@@ -143,7 +143,7 @@ const LoadingState = ({ hasWebsite }) => {
       <div className="relative z-10 flex flex-col items-center max-w-sm w-full px-6">
         {/* Logo */}
         <motion.img
-          src="/logo.png"
+          src="/logo.png?v=2027"
           alt="EVOBRAND"
           className="h-16 mb-10"
           animate={{ opacity: [0.7, 1, 0.7] }}

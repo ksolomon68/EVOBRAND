@@ -247,7 +247,7 @@ export default function UniverseHome() {
           <div className="uni-loader" role="status" aria-live="polite">
             <span className="route-curtain__mark">
               <span className="route-curtain__ring" />
-              <img src="/favicon.png" width="256" height="256" alt="EVOBRAND" />
+              <img src="/favicon.png?v=2027" width="256" height="256" alt="EVOBRAND" />
             </span>
             <div className="uni-loader-bar"><i className="uni-loader-fill" /></div>
             <div className="uni-loader-pct">0%</div>
