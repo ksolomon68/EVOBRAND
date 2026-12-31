@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Calendar, FileText, Layers, MessageSquare } from 'lucide-react';
+import { ArrowRight, Calendar, ExternalLink, Grid2X2, FileText, Layers, MessageSquare } from 'lucide-react';
+
+const platforms = [
+  { title: 'EVOALLIANCE', link: 'https://alliance.evobrand.net/', summary: 'Find business partners and track referrals.' },
+  { title: 'EVOGOVCON', link: 'https://evogovcon.com/', summary: 'Find government contracts that match your capabilities and certifications.' },
+  { title: 'EVOBRAND AI', link: 'https://evobrandai.com/', summary: 'Learn to apply AI to your business through workshops and coaching.' },
+  { title: 'EVOCORE', link: 'https://evobrand.net/evocore/', summary: 'Coordinate dispatch, crew hours, approvals, and job costs.' },
+];
 
 const API = ['localhost', '127.0.0.1'].includes(window.location.hostname)
   ? 'http://localhost:5000/api' : window.location.origin + '/api';
@@ -113,5 +120,26 @@ export default function ClientOverview({ user, tickets, setView }) {
         <button onClick={() => setView('my-tickets')}><MessageSquare size={20} /><span><strong>Support</strong><span className="portal-muted">{activeTickets.length ? `${activeTickets.length} active conversation${activeTickets.length === 1 ? '' : 's'} with our team` : 'Questions, changes, and updates'}</span></span><ArrowRight size={16} /></button>
       </div>
     </>}
+
+    <section className="portal-card" aria-labelledby="one-heading">
+      <div className="portal-card-heading">
+        <h2 id="one-heading"><Grid2X2 size={18} aria-hidden="true" /> Explore EVOBRAND ONE</h2>
+      </div>
+      <ul className="grid gap-3 p-4 sm:grid-cols-2">
+        {platforms.map(({ title, link, summary }) => (
+          <li key={link}>
+            <a href={link} target="_blank" rel="noopener noreferrer"
+              className="block h-full rounded-lg border border-white/10 p-4 transition-colors hover:border-evo-cyan hover:bg-white/5 focus-visible:outline-evo-cyan">
+              <span className="flex items-center justify-between gap-3 font-semibold">
+                {title}
+                <ExternalLink className="text-evo-cyan" size={16} aria-hidden="true" />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </span>
+              <span className="portal-muted mt-1 block">{summary}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   </div>;
 }

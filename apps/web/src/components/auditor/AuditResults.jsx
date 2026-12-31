@@ -142,13 +142,15 @@ const LoadingState = ({ hasWebsite }) => {
       <FilmGrain />
       <div className="relative z-10 flex flex-col items-center max-w-sm w-full px-6">
         {/* Logo */}
-        <motion.img
-          src="/logo.png?v=2027"
-          alt="EVOBRAND"
-          className="h-16 mb-10"
-          animate={{ opacity: [0.7, 1, 0.7] }}
-          transition={{ duration: 2.5, repeat: Infinity }}
-        />
+        <Link to="/" aria-label="EVOBRAND home" className="block w-fit">
+          <motion.img
+            src="/logo.png?v=2027"
+            alt="EVOBRAND"
+            className="h-16 mb-10"
+            animate={{ opacity: [0.7, 1, 0.7] }}
+            transition={{ duration: 2.5, repeat: Infinity }}
+          />
+        </Link>
 
         {/* Spinner ring */}
         <div className="relative w-20 h-20 mb-8">

@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Lock, User, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 import SEO from '@/components/SEO.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const ClientPortalLoginPage = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -80,13 +80,15 @@ const ClientPortalLoginPage = () => {
         >
           {/* Logo */}
           <div className="text-center mb-10">
-            <motion.img
-              src="/logo.png?v=2027"
-              alt="EVOBRAND"
-              className="h-20 mx-auto object-contain"
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: 0.3 }}
-            />
+            <Link to="/" aria-label="EVOBRAND home" className="block w-fit mx-auto">
+              <motion.img
+                src="/logo.png?v=2027"
+                alt="EVOBRAND"
+                className="h-20 mx-auto object-contain"
+                whileHover={{ scale: 1.02 }}
+                transition={{ duration: 0.3 }}
+              />
+            </Link>
             <div className="h-px w-12 bg-[#22c8e5]/20 mx-auto mt-6 mb-4" />
             <p className="text-evo-cyan font-bold tracking-[0.3em] uppercase text-xs">
               Client Portal

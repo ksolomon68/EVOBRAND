@@ -278,7 +278,7 @@ export default function Header() {
           aria-label="Site navigation"
         >
           <div className="site-menu__top evo-container">
-            <Link to="/" className="site-brand">
+            <Link to="/" className="site-brand" onClick={() => setMobileMenuOpen(false)}>
               <img src="/logo.png?v=2027" alt="EVOBRAND" />
             </Link>
             <button ref={closeButtonRef} type="button" className="site-menu__close tap-target" onClick={() => setMobileMenuOpen(false)} aria-label="Close navigation menu">
