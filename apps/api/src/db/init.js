@@ -90,6 +90,19 @@ async function initializeDatabase() {
     // Add pending status to enum if not already present
     await pool.query(`ALTER TABLE support_tickets MODIFY COLUMN status ENUM('open', 'in_progress', 'pending', 'resolved', 'closed') DEFAULT 'open'`).catch(() => {});
 
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS ticket_invoices (
+        ticket_id INT PRIMARY KEY,
+        amount DECIMAL(10,2) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        sent_at DATETIME DEFAULT NULL,
+        attempts INT NOT NULL DEFAULT 0,
+        next_attempt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX invoice_retry (sent_at, next_attempt),
+        FOREIGN KEY (ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE
+      )
+    `);
+
     // Create TicketReplies table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS ticket_replies (

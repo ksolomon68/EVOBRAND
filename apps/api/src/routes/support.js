@@ -11,6 +11,22 @@ const { authenticateToken, requireAdmin } = require('../middleware/auth');
 const { createNotification, notifyAdmins } = require('../utils/notifications');
 const { sendEmail } = require('../utils/mailer');
 
+const invoices = require('../utils/ticketInvoices').ticketInvoices({ pool, sendEmail, notifyAdmins });
+setInterval(() => invoices.retry().catch(err => console.error('Ticket invoice retry failed:', err)), 60000).unref();
+
+async function updateTicket(req, res, admin, changes) {
+  const { ticket, queued, error } = await invoices.update(req.params.id, { admin, id: req.user.id }, changes);
+  if (error) {
+    res.status(error).json({ error: error === 403 ? 'Access denied' : 'Ticket not found' });
+    return null;
+  }
+  if (queued) {
+    await invoices.deliver(ticket.id).catch(err => console.error('Ticket invoice dispatch failed:', err));
+    await createNotification(ticket.user_id, 'Support invoice ready', `Payment is due for support ticket #${ticket.id}. Open the ticket to pay invoice SUP-${ticket.id}.`, '/client-portal#my-tickets', 'invoice');
+  }
+  return { currentTicket: ticket, queued };
+}
+
 // ── File upload setup ─────────────────────────────────────────────────────────
 const UPLOADS_DIR = path.join(__dirname, '../../uploads');
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -383,17 +399,12 @@ router.put('/tickets/:id', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Invalid ticket type' });
     }
 
-    const [currentTickets] = await pool.query('SELECT t.*, u.email as user_email, u.name as user_name FROM support_tickets t LEFT JOIN users u ON t.user_id = u.id WHERE t.id = ?', [ticketId]);
-    if (currentTickets.length === 0) return res.status(404).json({ error: 'Ticket not found' });
-    const currentTicket = currentTickets[0];
-
-    await pool.query(
-      'UPDATE support_tickets SET status = COALESCE(?, status), priority = COALESCE(?, priority), quoted_price = COALESCE(?, quoted_price), is_paid = COALESCE(?, is_paid), ticket_type = COALESCE(?, ticket_type) WHERE id = ?',
-      [status, priority, quoted_price, is_paid, ticket_type, ticketId]
-    );
+    const result = await updateTicket(req, res, admin, { status, priority, quoted_price, is_paid, ticket_type });
+    if (!result) return;
+    const { currentTicket, queued } = result;
 
     // Notifications
-    if (quoted_price !== undefined || is_paid !== undefined) {
+    if (!queued && (quoted_price !== undefined || is_paid !== undefined)) {
       if (currentTicket.user_id) {
         await createNotification(
           currentTicket.user_id, 
@@ -410,7 +421,7 @@ router.put('/tickets/:id', authenticateToken, async (req, res) => {
       const formattedStatus = status.replace('_', ' ').toUpperCase();
       
       // Email User
-      if (currentTicket.user_email) {
+      if (!queued && currentTicket.user_email) {
         await sendEmail({
           from: `"EVOBRAND" <${process.env.RESEND_FROM_EMAIL || 'info@evobrand.net'}>`,
           to: currentTicket.user_email,
@@ -443,21 +454,14 @@ router.post('/tickets/:id/close', authenticateToken, async (req, res) => {
   const ticketId = req.params.id;
 
   try {
-    // Verify access
-    const [tickets] = await pool.query('SELECT t.*, u.email as user_email, u.name as user_name FROM support_tickets t LEFT JOIN users u ON t.user_id = u.id WHERE t.id = ?', [ticketId]);
-    if (tickets.length === 0) return res.status(404).json({ error: 'Ticket not found' });
-    
-    const currentTicket = tickets[0];
     const admin = await isAdminUser(req.user.id);
-    if (!admin && currentTicket.user_id !== req.user.id) {
-      return res.status(403).json({ error: 'Access denied' });
-    }
-
-    await pool.query('UPDATE support_tickets SET status = "closed", updated_at = NOW() WHERE id = ?', [ticketId]);
+    const result = await updateTicket(req, res, admin, { status: 'closed' });
+    if (!result) return;
+    const { currentTicket, queued } = result;
 
     if (currentTicket.status !== 'closed') {
       // Email User
-      if (currentTicket.user_email) {
+      if (!queued && currentTicket.user_email) {
         await sendEmail({
           from: `"EVOBRAND" <${process.env.RESEND_FROM_EMAIL || 'info@evobrand.net'}>`,
           to: currentTicket.user_email,
