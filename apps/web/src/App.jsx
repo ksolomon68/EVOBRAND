@@ -92,7 +92,7 @@ function AnalyticsTracker() {
 
 function SiteLayout() {
   const { pathname } = useLocation();
-  const isPortal = pathname === '/client-portal';
+  const isPortal = !!matchPath('/client-portal', pathname);
   return (
     <>
       <ScrollToTop />
@@ -104,7 +104,7 @@ function SiteLayout() {
       >
         Skip to main content
       </a>
-      <div className="flex flex-col min-h-screen">
+      <div className={isPortal ? 'h-dvh overflow-hidden' : 'flex flex-col min-h-screen'}>
         {!isPortal && <Header />}
         <main className="flex-1" id="main-content" tabIndex={-1}>
           <Suspense fallback={<div className="min-h-[100svh]" aria-busy="true" />}>

@@ -559,7 +559,7 @@ const ClientPortalPage = () => {
         )}
       </AnimatePresence>
 
-      <div className="portal-shell h-dvh flex overflow-hidden" style={{ background: '#04080f' }}>
+      <div data-lenis-prevent className="portal-shell h-dvh flex overflow-hidden" style={{ background: '#04080f' }}>
         <Sidebar
           user={user}
           view={view}
@@ -616,7 +616,7 @@ const ClientPortalPage = () => {
           </header>
 
           {/* Scrollable content */}
-          <div className="flex-1 overflow-y-auto px-4 py-6 sm:p-6 lg:p-10">
+          <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:p-6 lg:p-10">
             <div className="max-w-6xl mx-auto">
               {ticketsError && <div role="alert" className="portal-notice mb-6">Support information could not be refreshed. <button className="portal-text-link" onClick={() => fetchTickets()}>Try again</button></div>}
               <AnimatePresence mode="wait">

@@ -69,6 +69,27 @@ export default function ClientOverview({ user, tickets, setView }) {
       <p className="portal-muted">Your projects, next steps, and conversations with our team.</p>
     </div>
 
+    <section className="portal-card" aria-labelledby="one-heading">
+      <div className="portal-card-heading">
+        <h2 id="one-heading"><Grid2X2 size={18} aria-hidden="true" /> Explore EVOBRAND ONE</h2>
+      </div>
+      <ul className="grid gap-2 p-3 sm:grid-cols-2 xl:grid-cols-4">
+        {platforms.map(({ title, link, summary }) => (
+          <li key={link}>
+            <a href={link} target="_blank" rel="noopener noreferrer"
+              className="relative block h-full rounded-lg border border-evo-cyan/30 bg-evo-cyan/5 px-3 py-2.5 transition-colors hover:border-evo-cyan hover:bg-white/5 focus-visible:outline-evo-cyan">
+              <span className="flex items-center justify-between gap-2 text-sm font-semibold text-evo-cyan">
+                {title}
+                <ExternalLink className="text-evo-cyan" size={16} aria-hidden="true" />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </span>
+              <span className="portal-muted mt-1 hidden sm:block">{summary}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
     {failed.length > 0 && <div role="alert" className="portal-notice">
       We couldn't load your {failed.join(', ')}.
       <button className="portal-text-link ml-3" onClick={() => setAttempt(n => n + 1)}>Try again</button>
@@ -120,26 +141,5 @@ export default function ClientOverview({ user, tickets, setView }) {
         <button onClick={() => setView('my-tickets')}><MessageSquare size={20} /><span><strong>Support</strong><span className="portal-muted">{activeTickets.length ? `${activeTickets.length} active conversation${activeTickets.length === 1 ? '' : 's'} with our team` : 'Questions, changes, and updates'}</span></span><ArrowRight size={16} /></button>
       </div>
     </>}
-
-    <section className="portal-card" aria-labelledby="one-heading">
-      <div className="portal-card-heading">
-        <h2 id="one-heading"><Grid2X2 size={18} aria-hidden="true" /> Explore EVOBRAND ONE</h2>
-      </div>
-      <ul className="grid gap-3 p-4 sm:grid-cols-2">
-        {platforms.map(({ title, link, summary }) => (
-          <li key={link}>
-            <a href={link} target="_blank" rel="noopener noreferrer"
-              className="block h-full rounded-lg border border-white/10 p-4 transition-colors hover:border-evo-cyan hover:bg-white/5 focus-visible:outline-evo-cyan">
-              <span className="flex items-center justify-between gap-3 font-semibold">
-                {title}
-                <ExternalLink className="text-evo-cyan" size={16} aria-hidden="true" />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </span>
-              <span className="portal-muted mt-1 block">{summary}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
   </div>;
 }
