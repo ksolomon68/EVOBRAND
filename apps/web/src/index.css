@@ -553,6 +553,18 @@ html {
 .evo-resources a { text-decoration: underline; text-underline-offset: 4px; }
 .portal-shell { color: var(--evo-text); }
 .portal-shell :focus-visible, .evo-home :focus-visible { outline: 2px solid var(--evo-accent); outline-offset: 4px; }
+/* The portal sidebar needs height as well as width. Short windows (a phone on
+   its side, a zoomed-in laptop) get the menu button and drawer instead. */
+.portal-wide-only { display: none !important; }
+@media (min-width: 768px) and (min-height: 600px) {
+  .portal-wide-only { display: flex !important; }
+  .portal-compact-only { display: none !important; }
+}
+/* Too short to pin the account box: scroll the whole menu as one piece. */
+@media (max-height: 599.98px) {
+  .portal-nav { overflow-y: auto; }
+  .portal-nav-links { flex: none; overflow: visible; }
+}
 .portal-muted { color: var(--evo-muted); line-height: 1.65; font-size: 14px; }
 .portal-nav-label { color: var(--evo-muted); font-size: 10px; letter-spacing: .13em; text-transform: uppercase; padding: 0 12px; margin-bottom: 10px; }
 .portal-page-heading h1 { font-size: clamp(28px, 3vw, 38px); letter-spacing: -.025em; line-height: 1.2; margin-bottom: 12px; }

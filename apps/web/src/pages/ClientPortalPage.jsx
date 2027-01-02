@@ -148,8 +148,8 @@ function Sidebar({ user, view, setView, setSelectedTicket, openTicketCount, hand
       .join('') ?? 'U';
 
   const navContent = (
-    <div className="flex flex-col h-full min-h-0">
-        <div className="p-5 flex-1 overflow-y-auto min-h-0">
+    <div className="portal-nav flex flex-col h-full min-h-0">
+        <div className="portal-nav-links p-5 flex-1 overflow-y-auto min-h-0">
           <div className="flex flex-col items-start gap-4 mb-8">
             <Link to="/" aria-label="EVOBRAND home" className="block w-fit">
               <img src="/logo.png?v=2027" alt="EVOBRAND" className="h-10 object-contain" />
@@ -197,11 +197,11 @@ function Sidebar({ user, view, setView, setSelectedTicket, openTicketCount, hand
     <>
       {/* Mobile overlay */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setMobileOpen(false)}
+        <div className="portal-compact-only fixed inset-0 z-40" onClick={() => setMobileOpen(false)}
           style={{ background: 'rgba(0,0,0,0.7)' }} />
       )}
       {/* Mobile drawer */}
-      <div ref={drawerRef} role="dialog" aria-label="Workspace navigation" aria-modal={mobileOpen || undefined} aria-hidden={!mobileOpen} inert={mobileOpen ? undefined : ''} className={`fixed inset-y-0 left-0 z-50 w-72 flex flex-col transition-transform duration-300 md:hidden ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
+      <div ref={drawerRef} role="dialog" aria-label="Workspace navigation" aria-modal={mobileOpen || undefined} aria-hidden={!mobileOpen} inert={mobileOpen ? undefined : ''} className={`portal-compact-only fixed inset-y-0 left-0 z-50 w-72 flex flex-col transition-transform duration-300 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
         style={{ background: '#04080f', borderRight: '1px solid rgba(255,255,255,0.05)' }}>
         <button onClick={() => setMobileOpen(false)}
           aria-label="Close navigation"
@@ -212,7 +212,7 @@ function Sidebar({ user, view, setView, setSelectedTicket, openTicketCount, hand
       </div>
       {/* Desktop sidebar */}
       <aside
-        className="w-72 border-r hidden md:flex flex-col"
+        className="portal-wide-only w-72 border-r flex flex-col"
         style={{ background: '#04080f', borderColor: 'rgba(255,255,255,0.05)' }}
         aria-label="Portal navigation"
       >
@@ -580,7 +580,7 @@ const ClientPortalPage = () => {
           >
             <div className="flex items-center gap-3">
               <button onClick={() => setMobileNavOpen(true)}
-                className="md:hidden p-2.5 rounded-xl transition-colors"
+                className="portal-compact-only p-2.5 rounded-xl transition-colors"
                 style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.6)' }}
                 aria-label="Open navigation">
                 <Menu size={20} />
@@ -593,7 +593,7 @@ const ClientPortalPage = () => {
               <NotificationDropdown onNavigate={(v) => { setView(v === 'my-tickets' && isAdmin ? 'admin' : v); setMobileNavOpen(false); }} />
               <button
                 onClick={handleSignOut}
-                className="md:hidden p-2.5 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400"
+                className="portal-compact-only p-2.5 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400"
                 style={{ background: 'rgba(255,255,255,0.04)', color: 'var(--fog)' }}
                 aria-label="Sign out"
                 onMouseEnter={(e) => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.background = 'rgba(248,113,113,0.08)'; }}
@@ -615,8 +615,9 @@ const ClientPortalPage = () => {
             </div>
           </header>
 
-          {/* Scrollable content */}
-          <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:p-6 lg:p-10">
+          {/* Scrollable content. No overscroll-contain: on a pinch-zoomed phone it
+              blocks panning back to the top bar, which hides the menu button. */}
+          <div className="relative flex-1 overflow-y-auto px-4 py-6 sm:p-6 lg:p-10">
             <div className="max-w-6xl mx-auto">
               {ticketsError && <div role="alert" className="portal-notice mb-6">Support information could not be refreshed. <button className="portal-text-link" onClick={() => fetchTickets()}>Try again</button></div>}
               <AnimatePresence mode="wait">
